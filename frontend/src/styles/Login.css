@@ -514,26 +514,25 @@
   color: #FFFFFF;
 }
 
-.brand-mark {
-  width: 58px;
-  height: 58px;
-  display: grid;
-  place-items: center;
-  margin-bottom: 28px;
-  border: 1px solid rgba(255, 255, 255, 0.55);
-  border-radius: 17px;
-  color: #10069F;
+.brand-logo-wrap {
+  width: 100%;
+  max-width: 330px;
+  min-height: 112px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 30px;
+  padding: 18px;
+  border-radius: 16px;
   background: #FFFFFF;
-  font-size: 30px;
-  font-weight: 900;
-  letter-spacing: -2px;
 }
 
-.login-brand-panel .brand-name {
-  margin: 0 0 14px;
-  color: #FFFFFF;
-  font-size: 38px;
-  letter-spacing: -1.5px;
+.brand-logo {
+  display: block;
+  width: 100%;
+  max-width: 290px;
+  height: auto;
+  object-fit: contain;
 }
 
 .brand-tagline {
@@ -600,17 +599,16 @@
     text-align: center;
   }
 
-  .brand-mark {
-    width: 46px;
-    height: 46px;
-    margin-bottom: 12px;
-    border-radius: 14px;
-    font-size: 24px;
+  .brand-logo-wrap {
+    max-width: 270px;
+    min-height: 82px;
+    margin-bottom: 14px;
+    padding: 12px;
+    border-radius: 12px;
   }
 
-  .login-brand-panel .brand-name {
-    margin-bottom: 6px;
-    font-size: 29px;
+  .brand-logo {
+    max-width: 240px;
   }
 
   .brand-tagline {
