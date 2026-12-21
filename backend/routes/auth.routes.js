@@ -4,9 +4,6 @@ import bcrypt from "bcryptjs";
 import { OAuth2Client } from "google-auth-library";
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
-import speakeasy from "speakeasy";
-import QRCode from "qrcode";
-import { createHash, randomBytes, createCipheriv, createDecipheriv } from "node:crypto";
 
 import User from "../models/User.js";
 import sendVerificationEmail, {
@@ -25,43 +22,6 @@ import {
 
 const router = Router();
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
-
-const getTotpKey = () => {
-  const key = process.env.TOTP_ENCRYPTION_KEY;
-  if (!key || !/^[a-f0-9]{64}$/i.test(key)) {
-    throw new Error("TOTP_ENCRYPTION_KEY must be a 64-character hexadecimal key");
-  }
-  return Buffer.from(key, "hex");
-};
-
-const encryptTotpSecret = (secret) => {
-  const iv = randomBytes(12);
-  const cipher = createCipheriv("aes-256-gcm", getTotpKey(), iv);
-  const encrypted = Buffer.concat([cipher.update(secret, "utf8"), cipher.final()]);
-  return `${iv.toString("hex")}:${cipher.getAuthTag().toString("hex")}:${encrypted.toString("hex")}`;
-};
-
-const decryptTotpSecret = (value) => {
-  const [ivHex, tagHex, encryptedHex] = String(value).split(":");
-  const decipher = createDecipheriv("aes-256-gcm", getTotpKey(), Buffer.from(ivHex, "hex"));
-  decipher.setAuthTag(Buffer.from(tagHex, "hex"));
-  return Buffer.concat([
-    decipher.update(Buffer.from(encryptedHex, "hex")),
-    decipher.final(),
-  ]).toString("utf8");
-};
-
-const hashRecoveryCode = (code) =>
-  createHash("sha256").update(code.toUpperCase()).digest("hex");
-
-const authenticatedUser = async (req) => {
-  if (!req.session?.userId) return null;
-  return User.findOne({ _id: req.session.userId, accountStatus: "active" });
-};
-
-const twoFactorCodeSchema = z.object({
-  code: z.string().trim().regex(/^(?:\d{6}|[A-F0-9]{4}(?:-[A-F0-9]{4}){3})$/i),
-});
 
 const registrationLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -474,19 +434,6 @@ router.post(
         });
       }
 
-      if (user.twoFactorEnabled) {
-        req.session.pendingTwoFactorUserId = user._id.toString();
-        req.session.pendingTwoFactorAt = Date.now();
-        return req.session.save((saveError) => {
-          if (saveError) return next(saveError);
-          return res.status(200).json({
-            success: true,
-            requiresTwoFactor: true,
-            message: "Enter your authenticator or recovery code to finish signing in.",
-          });
-        });
-      }
-
       req.session.regenerate((error) => {
         if (error) return next(error);
 
@@ -513,7 +460,6 @@ router.post(
               name: user.name,
               email: user.email,
               emailVerified: user.emailVerified,
-              twoFactorEnabled: user.twoFactorEnabled,
             },
           });
         });
@@ -598,19 +544,6 @@ router.post(
         });
       }
 
-      if (user.twoFactorEnabled) {
-        req.session.pendingTwoFactorUserId = user._id.toString();
-        req.session.pendingTwoFactorAt = Date.now();
-        return req.session.save((saveError) => {
-          if (saveError) return next(saveError);
-          return res.status(200).json({
-            success: true,
-            requiresTwoFactor: true,
-            message: "Enter your authenticator or recovery code to finish signing in.",
-          });
-        });
-      }
-
       req.session.regenerate((error) => {
         if (error) return next(error);
 
@@ -636,7 +569,6 @@ router.post(
               name: user.name,
               email: user.email,
               emailVerified: user.emailVerified,
-              twoFactorEnabled: user.twoFactorEnabled,
             },
           });
         });
@@ -656,182 +588,6 @@ router.post(
 );
 
 
-
-// POST /api/auth/2fa/login/verify
-router.post("/2fa/login/verify", verificationLimiter, csrfSynchronisedProtection, async (req, res, next) => {
-  try {
-    const validation = twoFactorCodeSchema.safeParse(req.body);
-    if (!validation.success || !req.session?.pendingTwoFactorUserId) {
-      return res.status(400).json({ success: false, message: "A valid sign-in challenge and code are required." });
-    }
-
-    const challengeAge = Date.now() - Number(req.session.pendingTwoFactorAt || 0);
-    if (challengeAge > 5 * 60 * 1000 || challengeAge < 0) {
-      delete req.session.pendingTwoFactorUserId;
-      delete req.session.pendingTwoFactorAt;
-      return req.session.save(() => res.status(401).json({ success: false, message: "Your sign-in challenge expired. Please sign in again." }));
-    }
-
-    const account = await User.findById(req.session.pendingTwoFactorUserId).select("+totpSecret +recoveryCodes");
-    if (!account || account.accountStatus !== "active" || !account.twoFactorEnabled || !account.totpSecret) {
-      return res.status(401).json({ success: false, message: "The sign-in challenge is no longer valid. Please sign in again." });
-    }
-
-    const supplied = validation.data.code.toUpperCase();
-    let verified = false;
-    let usedRecoveryCode = false;
-    if (/^\\d{6}$/.test(supplied)) {
-      verified = speakeasy.totp.verify({
-        secret: decryptTotpSecret(account.totpSecret),
-        encoding: "base32",
-        token: supplied,
-        window: 1,
-      });
-    } else {
-      const digest = hashRecoveryCode(supplied);
-      const index = account.recoveryCodes.indexOf(digest);
-      if (index !== -1) {
-        account.recoveryCodes.splice(index, 1);
-        await account.save();
-        verified = true;
-        usedRecoveryCode = true;
-      }
-    }
-
-    if (!verified) return res.status(401).json({ success: false, message: "The authenticator or recovery code is invalid." });
-
-    const userId = account._id.toString();
-    req.session.regenerate((error) => {
-      if (error) return next(error);
-      req.session.userId = userId;
-      req.session.authenticatedAt = Date.now();
-      req.session.save((saveError) => {
-        if (saveError) return next(saveError);
-        sendLoginAlertEmail({ email: account.email, name: account.name }).catch((emailError) => {
-          console.error("2FA login notification email failed:", emailError.message);
-        });
-        return res.status(200).json({
-          success: true,
-          authenticated: true,
-          message: usedRecoveryCode
-            ? "Sign-in successful. Your recovery code has been used."
-            : "Sign-in successful.",
-        });
-      });
-    });
-  } catch (error) { next(error); }
-});
-
-// GET /api/auth/2fa/status
-router.get("/2fa/status", async (req, res, next) => {
-  try {
-    const user = await authenticatedUser(req);
-    if (!user) return res.status(401).json({ success: false, message: "Authentication required" });
-    return res.status(200).json({ success: true, enabled: user.twoFactorEnabled });
-  } catch (error) { next(error); }
-});
-
-// POST /api/auth/2fa/setup
-router.post("/2fa/setup", verificationLimiter, csrfSynchronisedProtection, async (req, res, next) => {
-  try {
-    const user = await authenticatedUser(req);
-    if (!user) return res.status(401).json({ success: false, message: "Authentication required" });
-    if (user.twoFactorEnabled) return res.status(409).json({ success: false, message: "Two-factor authentication is already enabled." });
-
-    const secret = speakeasy.generateSecret({ name: `Krammer (${user.email})`, issuer: "Krammer", length: 20 });
-    user.totpPendingSecret = encryptTotpSecret(secret.base32);
-    await user.save();
-
-    const qrCodeDataUrl = await QRCode.toDataURL(secret.otpauth_url);
-    return res.status(200).json({
-      success: true,
-      qrCodeDataUrl,
-      manualEntryKey: secret.base32,
-      message: "Scan the QR code with your authenticator app, then enter its six-digit code to enable 2FA.",
-    });
-  } catch (error) { next(error); }
-});
-
-// POST /api/auth/2fa/enable
-router.post("/2fa/enable", verificationLimiter, csrfSynchronisedProtection, async (req, res, next) => {
-  try {
-    const validation = twoFactorCodeSchema.safeParse(req.body);
-    if (!validation.success || !/^\d{6}$/.test(validation.data?.code || "")) {
-      return res.status(400).json({ success: false, message: "Enter a valid six-digit authenticator code." });
-    }
-
-    const user = await authenticatedUser(req);
-    if (!user) return res.status(401).json({ success: false, message: "Authentication required" });
-
-    const account = await User.findById(user._id).select("+totpPendingSecret");
-    if (!account?.totpPendingSecret) return res.status(400).json({ success: false, message: "Start 2FA setup before enabling it." });
-
-    const secret = decryptTotpSecret(account.totpPendingSecret);
-    const verified = speakeasy.totp.verify({ secret, encoding: "base32", token: validation.data.code, window: 1 });
-    if (!verified) return res.status(400).json({ success: false, message: "The code is incorrect or expired. Try the latest code." });
-
-    const recoveryCodes = Array.from({ length: 10 }, () => {
-      const raw = randomBytes(8).toString("hex").toUpperCase();
-      return raw.match(/.{1,4}/g).join("-");
-    });
-
-    account.totpSecret = encryptTotpSecret(secret);
-    account.totpPendingSecret = undefined;
-    account.recoveryCodes = recoveryCodes.map(hashRecoveryCode);
-    account.twoFactorEnabled = true;
-    await account.save();
-
-    return res.status(200).json({
-      success: true,
-      message: "Two-factor authentication enabled. Save these recovery codes now; they will not be shown again.",
-      recoveryCodes,
-    });
-  } catch (error) { next(error); }
-});
-
-// POST /api/auth/2fa/disable
-router.post("/2fa/disable", verificationLimiter, csrfSynchronisedProtection, async (req, res, next) => {
-  try {
-    const validation = twoFactorCodeSchema.safeParse(req.body);
-    if (!validation.success) return res.status(400).json({ success: false, message: "Enter a valid authenticator or recovery code." });
-
-    const user = await authenticatedUser(req);
-    if (!user) return res.status(401).json({ success: false, message: "Authentication required" });
-
-    const account = await User.findById(user._id).select("+totpSecret +recoveryCodes");
-    if (!account?.twoFactorEnabled || !account.totpSecret) {
-      return res.status(400).json({ success: false, message: "Two-factor authentication is not enabled." });
-    }
-
-    const supplied = validation.data.code.toUpperCase();
-    let verified = false;
-    if (/^\d{6}$/.test(supplied)) {
-      verified = speakeasy.totp.verify({
-        secret: decryptTotpSecret(account.totpSecret),
-        encoding: "base32",
-        token: supplied,
-        window: 1,
-      });
-    } else {
-      const digest = hashRecoveryCode(supplied);
-      const index = account.recoveryCodes.indexOf(digest);
-      if (index !== -1) {
-        account.recoveryCodes.splice(index, 1);
-        verified = true;
-      }
-    }
-
-    if (!verified) return res.status(401).json({ success: false, message: "The code is invalid." });
-
-    account.twoFactorEnabled = false;
-    account.totpSecret = undefined;
-    account.totpPendingSecret = undefined;
-    account.recoveryCodes = [];
-    await account.save();
-
-    return res.status(200).json({ success: true, message: "Two-factor authentication disabled." });
-  } catch (error) { next(error); }
-});
 
 // GET /api/auth/me
 router.get("/me", async (req, res, next) => {
