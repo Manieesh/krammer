@@ -475,10 +475,15 @@ router.post(
       }
 
       if (user.twoFactorEnabled) {
-        return res.status(403).json({
-          success: false,
-          message: "Two-factor authentication is required",
-          requiresTwoFactor: true,
+        req.session.pendingTwoFactorUserId = user._id.toString();
+        req.session.pendingTwoFactorAt = Date.now();
+        return req.session.save((saveError) => {
+          if (saveError) return next(saveError);
+          return res.status(200).json({
+            success: true,
+            requiresTwoFactor: true,
+            message: "Enter your authenticator or recovery code to finish signing in.",
+          });
         });
       }
 
@@ -594,10 +599,15 @@ router.post(
       }
 
       if (user.twoFactorEnabled) {
-        return res.status(403).json({
-          success: false,
-          message: "Two-factor authentication is required for this account.",
-          requiresTwoFactor: true,
+        req.session.pendingTwoFactorUserId = user._id.toString();
+        req.session.pendingTwoFactorAt = Date.now();
+        return req.session.save((saveError) => {
+          if (saveError) return next(saveError);
+          return res.status(200).json({
+            success: true,
+            requiresTwoFactor: true,
+            message: "Enter your authenticator or recovery code to finish signing in.",
+          });
         });
       }
 
@@ -645,6 +655,72 @@ router.post(
   }
 );
 
+
+
+// POST /api/auth/2fa/login/verify
+router.post("/2fa/login/verify", verificationLimiter, csrfSynchronisedProtection, async (req, res, next) => {
+  try {
+    const validation = twoFactorCodeSchema.safeParse(req.body);
+    if (!validation.success || !req.session?.pendingTwoFactorUserId) {
+      return res.status(400).json({ success: false, message: "A valid sign-in challenge and code are required." });
+    }
+
+    const challengeAge = Date.now() - Number(req.session.pendingTwoFactorAt || 0);
+    if (challengeAge > 5 * 60 * 1000 || challengeAge < 0) {
+      delete req.session.pendingTwoFactorUserId;
+      delete req.session.pendingTwoFactorAt;
+      return req.session.save(() => res.status(401).json({ success: false, message: "Your sign-in challenge expired. Please sign in again." }));
+    }
+
+    const account = await User.findById(req.session.pendingTwoFactorUserId).select("+totpSecret +recoveryCodes");
+    if (!account || account.accountStatus !== "active" || !account.twoFactorEnabled || !account.totpSecret) {
+      return res.status(401).json({ success: false, message: "The sign-in challenge is no longer valid. Please sign in again." });
+    }
+
+    const supplied = validation.data.code.toUpperCase();
+    let verified = false;
+    let usedRecoveryCode = false;
+    if (/^\\d{6}$/.test(supplied)) {
+      verified = speakeasy.totp.verify({
+        secret: decryptTotpSecret(account.totpSecret),
+        encoding: "base32",
+        token: supplied,
+        window: 1,
+      });
+    } else {
+      const digest = hashRecoveryCode(supplied);
+      const index = account.recoveryCodes.indexOf(digest);
+      if (index !== -1) {
+        account.recoveryCodes.splice(index, 1);
+        await account.save();
+        verified = true;
+        usedRecoveryCode = true;
+      }
+    }
+
+    if (!verified) return res.status(401).json({ success: false, message: "The authenticator or recovery code is invalid." });
+
+    const userId = account._id.toString();
+    req.session.regenerate((error) => {
+      if (error) return next(error);
+      req.session.userId = userId;
+      req.session.authenticatedAt = Date.now();
+      req.session.save((saveError) => {
+        if (saveError) return next(saveError);
+        sendLoginAlertEmail({ email: account.email, name: account.name }).catch((emailError) => {
+          console.error("2FA login notification email failed:", emailError.message);
+        });
+        return res.status(200).json({
+          success: true,
+          authenticated: true,
+          message: usedRecoveryCode
+            ? "Sign-in successful. Your recovery code has been used."
+            : "Sign-in successful.",
+        });
+      });
+    });
+  } catch (error) { next(error); }
+});
 
 // GET /api/auth/2fa/status
 router.get("/2fa/status", async (req, res, next) => {
