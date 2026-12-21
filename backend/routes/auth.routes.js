@@ -5,7 +5,7 @@ import rateLimit from "express-rate-limit";
 import { z } from "zod";
 
 import User from "../models/User.js";
-import sendVerificationEmail, { sendPasswordResetEmail } from "../config/email.js";
+import sendVerificationEmail, {\n  sendPasswordResetEmail,\n  sendPasswordChangedEmail,\n  sendLoginAlertEmail,\n} from "../config/email.js";
 import {
   generateToken,
   csrfSynchronisedProtection,
@@ -361,6 +361,15 @@ router.post(
       user.passwordResetExpires = undefined;
       await user.save();
 
+      try {
+        await sendPasswordChangedEmail({
+          email: user.email,
+          name: user.name,
+        });
+      } catch (emailError) {
+        console.error("Password changed notification email failed:", emailError.message);
+      }
+
       return res.status(200).json({
         success: true,
         message: "Password reset successfully. Please log in with your new password.",
@@ -435,6 +444,14 @@ router.post(
 
         req.session.save((saveError) => {
           if (saveError) return next(saveError);
+
+          // Security notification is best-effort: email delivery must not block login.
+          sendLoginAlertEmail({
+            email: user.email,
+            name: user.name,
+          }).catch((emailError) => {
+            console.error("Login notification email failed:", emailError.message);
+          });
 
           return res.status(200).json({
             success: true,
