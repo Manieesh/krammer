@@ -64,7 +64,7 @@ function VerifyEmail() {
     <main className="login-page">
       <section className="login-card auth-secondary-card">
         <header className="login-header">
-          <h1 className="brand-name">Krammer</h1>
+          <div className="auth-brand-logo"><img src="/krammer-logo.png" alt="Krammer" /></div>
           <div className={`auth-result-icon ${status}`}>
             <StatusIcon size={34} strokeWidth={1.8} />
           </div>
