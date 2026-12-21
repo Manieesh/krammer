@@ -1,6 +1,7 @@
 
 import { Router } from "express";
 import bcrypt from "bcryptjs";
+import { OAuth2Client } from "google-auth-library";
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
 
@@ -20,6 +21,7 @@ import {
 } from "../utils/emailVerification.js";
 
 const router = Router();
+const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
 const registrationLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -472,6 +474,132 @@ router.post(
         });
       });
     } catch (error) {
+      next(error);
+    }
+  }
+);
+
+
+// POST /api/auth/google
+router.post(
+  "/google",
+  loginLimiter,
+  csrfSynchronisedProtection,
+  async (req, res, next) => {
+    try {
+      if (!process.env.GOOGLE_CLIENT_ID) {
+        return res.status(503).json({
+          success: false,
+          message: "Google sign-in is not configured on the server.",
+        });
+      }
+
+      const validation = z.object({
+        credential: z.string().min(1).max(4096),
+      }).safeParse(req.body);
+
+      if (!validation.success) {
+        return res.status(400).json({
+          success: false,
+          message: "A valid Google credential is required.",
+        });
+      }
+
+      const ticket = await googleClient.verifyIdToken({
+        idToken: validation.data.credential,
+        audience: process.env.GOOGLE_CLIENT_ID,
+      });
+      const payload = ticket.getPayload();
+
+      if (!payload?.sub || !payload.email || payload.email_verified !== true) {
+        return res.status(401).json({
+          success: false,
+          message: "Google could not verify this account's email address.",
+        });
+      }
+
+      const email = payload.email.toLowerCase();
+      let user = await User.findOne({ googleId: payload.sub }).select("+googleId");
+
+      if (!user) {
+        user = await User.findOne({ email }).select("+googleId");
+
+        if (user) {
+          if (user.accountStatus !== "active") {
+            return res.status(403).json({
+              success: false,
+              message: "This account is currently disabled.",
+            });
+          }
+
+          user.googleId = payload.sub;
+          user.emailVerified = true;
+          await user.save();
+        } else {
+          user = await User.create({
+            name: (payload.name || email.split("@")[0]).trim().slice(0, 80),
+            email,
+            googleId: payload.sub,
+            emailVerified: true,
+            accountStatus: "active",
+          });
+        }
+      }
+
+      if (user.accountStatus !== "active") {
+        return res.status(403).json({
+          success: false,
+          message: "This account is currently disabled.",
+        });
+      }
+
+      if (user.twoFactorEnabled) {
+        return res.status(403).json({
+          success: false,
+          message: "Two-factor authentication is required for this account.",
+          requiresTwoFactor: true,
+        });
+      }
+
+      req.session.regenerate((error) => {
+        if (error) return next(error);
+
+        req.session.userId = user._id.toString();
+        req.session.authenticatedAt = Date.now();
+
+        req.session.save((saveError) => {
+          if (saveError) return next(saveError);
+
+          sendLoginAlertEmail({
+            email: user.email,
+            name: user.name,
+          }).catch((emailError) => {
+            console.error("Google login notification email failed:", emailError.message);
+          });
+
+          return res.status(200).json({
+            success: true,
+            message: "Google sign-in successful",
+            authenticated: true,
+            user: {
+              id: user._id,
+              name: user.name,
+              email: user.email,
+              emailVerified: user.emailVerified,
+              twoFactorEnabled: user.twoFactorEnabled,
+            },
+          });
+        });
+      });
+    } catch (error) {
+      if (error.message?.includes("Token used too late") ||
+          error.message?.includes("Invalid token") ||
+          error.message?.includes("Wrong recipient")) {
+        return res.status(401).json({
+          success: false,
+          message: "Google sign-in could not be verified. Please try again.",
+        });
+      }
       next(error);
     }
   }
