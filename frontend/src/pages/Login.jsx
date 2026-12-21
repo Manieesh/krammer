@@ -43,7 +43,7 @@ function Login() {
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       nextErrors.email = "Enter a valid email address";
     }
-    if (!password) {
+    if (mode !== "forgot" && !password) {
       nextErrors.password = "Password is required";
     } else if (mode === "register" && (password.length < 8 || password.length > 128)) {
       nextErrors.password = "Password must be between 8 and 128 characters";
@@ -63,10 +63,10 @@ function Login() {
     setLoading(true);
     try {
       const csrfToken = await getCsrfToken();
-      const endpoint = mode === "register" ? "register" : "login";
+      const endpoint = mode === "register" ? "register" : mode === "forgot" ? "forgot-password" : "login";
       const body = mode === "register"
         ? { name: name.trim(), email: email.trim(), password }
-        : { email: email.trim(), password };
+        : mode === "forgot" ? { email: email.trim() } : { email: email.trim(), password };
 
       const response = await fetch(`${API_URL}/auth/${endpoint}`, {
         method: "POST",
@@ -90,7 +90,9 @@ function Login() {
       }
 
       setMessageType("success");
-      if (mode === "register") {
+      if (mode === "forgot") {
+        setMessage(data.message || "If an eligible account exists, reset instructions will be sent.");
+      } else if (mode === "register") {
         setMessage(
           data.verificationEmailSent
             ? "Account created! Check your inbox for the Krammer verification email."
@@ -154,8 +156,8 @@ function Login() {
       <section className="login-card">
         <header className="login-header">
           <h1 className="brand-name">Krammer</h1>
-          <h2>{mode === "login" ? "Welcome Back!" : "Create Account"}</h2>
-          <p>{mode === "login" ? "Please login to your account" : "Create your Krammer account"}</p>
+          <h2>{mode === "login" ? "Welcome Back!" : mode === "register" ? "Create Account" : "Forgot Password?"}</h2>
+          <p>{mode === "login" ? "Please login to your account" : mode === "register" ? "Create your Krammer account" : "Enter your email to receive a reset link"}</p>
         </header>
 
         <form onSubmit={submitForm} noValidate>
@@ -181,7 +183,7 @@ function Login() {
             autoComplete="email"
           />
 
-          <InputField
+          {mode !== "forgot" && <InputField
             label="Password"
             type="password"
             placeholder={mode === "register" ? "Create a password (8+ characters)" : "Enter your password"}
@@ -191,7 +193,7 @@ function Login() {
             showPassword={showPassword}
             onTogglePassword={() => setShowPassword((previous) => !previous)}
             autoComplete={mode === "register" ? "new-password" : "current-password"}
-          />
+          />}
 
           {mode === "register" && (
             <InputField
@@ -212,13 +214,13 @@ function Login() {
               <a href="#forgot-password" onClick={(event) => {
                 event.preventDefault();
                 setMessageType("info");
-                setMessage("Password recovery will be added later.");
+                switchMode("forgot");
               }}>Forgot Password?</a>
             </div>
           )}
 
           <button type="submit" className="login-button" disabled={loading}>
-            {loading ? "PLEASE WAIT..." : mode === "login" ? "LOGIN" : "CREATE ACCOUNT"}
+            {loading ? "PLEASE WAIT..." : mode === "login" ? "LOGIN" : mode === "register" ? "CREATE ACCOUNT" : "SEND RESET LINK"}
           </button>
 
           {message && <p className={`status-message ${messageType}`} role="status">{message}</p>}
