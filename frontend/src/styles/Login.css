@@ -535,27 +535,6 @@
   object-fit: contain;
 }
 
-.brand-tagline {
-  max-width: 250px;
-  color: rgba(255, 255, 255, 0.9);
-  font-size: 17px;
-  line-height: 1.55;
-}
-
-.brand-panel-rule {
-  width: 46px;
-  height: 3px;
-  margin: 34px 0 18px;
-  border-radius: 3px;
-  background: #FFFFFF;
-}
-
-.brand-panel-caption {
-  color: rgba(255, 255, 255, 0.78);
-  font-size: 12px;
-  line-height: 1.6;
-}
-
 .login-form-panel {
   display: flex;
   flex-direction: column;
@@ -613,11 +592,6 @@
 
   .brand-tagline {
     font-size: 14px;
-  }
-
-  .brand-panel-rule,
-  .brand-panel-caption {
-    display: none;
   }
 
   .login-form-panel {
