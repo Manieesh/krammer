@@ -647,3 +647,9 @@
     max-width: 100%;
   }
 }
+
+
+/* TWO-FACTOR LOGIN CHALLENGE */
+.two-factor-login { display: flex; flex-direction: column; gap: 12px; }
+.two-factor-login-help { margin: 0 0 4px; color: #666; font-size: 11px; line-height: 1.6; text-align: center; }
+.two-factor-login .two-factor-code-input { margin: 0 0 4px; }
