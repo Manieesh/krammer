@@ -5,7 +5,7 @@ import rateLimit from "express-rate-limit";
 import { z } from "zod";
 
 import User from "../models/User.js";
-import sendVerificationEmail from "../config/email.js";
+import sendVerificationEmail, { sendPasswordResetEmail } from "../config/email.js";
 import {
   generateToken,
   csrfSynchronisedProtection,
@@ -51,6 +51,15 @@ const loginSchema = z.object({
 
 const verifySchema = z.object({
   token: z.string().length(64).regex(/^[a-f0-9]+$/i),
+});
+
+const forgotPasswordSchema = z.object({
+  email: z.string().trim().email().max(254),
+});
+
+const resetPasswordSchema = z.object({
+  token: z.string().length(64).regex(/^[a-f0-9]+$/i),
+  password: z.string().min(8).max(128),
 });
 
 // GET /api/auth/csrf-token
@@ -252,6 +261,110 @@ router.post(
       }
 
       return res.status(200).json(genericResponse);
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+// POST /api/auth/forgot-password
+router.post(
+  "/forgot-password",
+  verificationLimiter,
+  csrfSynchronisedProtection,
+  async (req, res, next) => {
+    try {
+      const validation = forgotPasswordSchema.safeParse(req.body);
+
+      if (!validation.success) {
+        return res.status(400).json({
+          success: false,
+          message: "Please provide a valid email address.",
+        });
+      }
+
+      const genericResponse = {
+        success: true,
+        message:
+          "If an eligible account exists for that email, password reset instructions will be sent.",
+      };
+
+      const email = validation.data.email.toLowerCase();
+      const user = await User.findOne({
+        email,
+        emailVerified: true,
+        accountStatus: "active",
+      });
+
+      if (!user || !user.passwordHash) {
+        return res.status(200).json(genericResponse);
+      }
+
+      const { token, tokenHash, expiresAt } = createVerificationToken();
+
+      user.passwordResetTokenHash = tokenHash;
+      user.passwordResetExpires = expiresAt;
+      await user.save();
+
+      try {
+        await sendPasswordResetEmail({
+          email: user.email,
+          name: user.name,
+          token,
+        });
+      } catch (emailError) {
+        console.error("Password reset email delivery failed:", emailError.message);
+        user.passwordResetTokenHash = undefined;
+        user.passwordResetExpires = undefined;
+        await user.save();
+      }
+
+      return res.status(200).json(genericResponse);
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+// POST /api/auth/reset-password
+router.post(
+  "/reset-password",
+  verificationLimiter,
+  csrfSynchronisedProtection,
+  async (req, res, next) => {
+    try {
+      const validation = resetPasswordSchema.safeParse(req.body);
+
+      if (!validation.success) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid or expired password reset link, or password does not meet requirements.",
+        });
+      }
+
+      const tokenHash = hashVerificationToken(validation.data.token);
+      const user = await User.findOne({
+        passwordResetTokenHash: tokenHash,
+        passwordResetExpires: { $gt: new Date() },
+        accountStatus: "active",
+      }).select("+passwordResetTokenHash +passwordResetExpires +passwordHash");
+
+      if (!user || !user.passwordHash) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid or expired password reset link.",
+        });
+      }
+
+      user.passwordHash = await bcrypt.hash(validation.data.password, 12);
+      user.passwordResetTokenHash = undefined;
+      user.passwordResetExpires = undefined;
+      await user.save();
+
+      return res.status(200).json({
+        success: true,
+        message: "Password reset successfully. Please log in with your new password.",
+      });
     } catch (error) {
       next(error);
     }
