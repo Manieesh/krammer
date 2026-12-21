@@ -58,6 +58,13 @@ const userSchema = new mongoose.Schema(
     },
 
 
+    // Incremented after password changes to invalidate previously issued sessions.
+    sessionVersion: {
+      type: Number,
+      default: 0,
+      select: false,
+    },
+
     accountStatus: {
       type: String,
       enum: ["active", "disabled"],
