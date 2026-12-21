@@ -1,31 +1,14 @@
-
 import { Router } from "express";
 import bcrypt from "bcryptjs";
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
+
+import User from "../models/User.js";
 import {
   generateToken,
   csrfSynchronisedProtection,
 } from "../config/csrf.js";
-import User from "../models/User.js";
-// GET /api/auth/csrf-token
-router.get("/csrf-token", (req, res) => {
-  const csrfToken = generateToken(req);
 
-  req.session.save((error) => {
-    if (error) {
-      return res.status(500).json({
-        success: false,
-        message: "Unable to initialize security token",
-      });
-    }
-
-    return res.status(200).json({
-      success: true,
-      csrfToken,
-    });
-  });
-});
 const router = Router();
 
 const registrationLimiter = rateLimit({
@@ -33,6 +16,7 @@ const registrationLimiter = rateLimit({
   limit: 5,
   standardHeaders: "draft-8",
   legacyHeaders: false,
+  message: { success: false, message: "Too many registration attempts. Try again later." },
 });
 
 const loginLimiter = rateLimit({
@@ -40,6 +24,7 @@ const loginLimiter = rateLimit({
   limit: 5,
   standardHeaders: "draft-8",
   legacyHeaders: false,
+  message: { success: false, message: "Too many login attempts. Try again later." },
 });
 
 const registerSchema = z.object({
@@ -53,12 +38,22 @@ const loginSchema = z.object({
   password: z.string().min(1).max(128),
 });
 
-// ==========================================
-// REGISTER
-// POST /api/auth/register
-// ==========================================
+// GET /api/auth/csrf-token
+router.get("/csrf-token", (req, res, next) => {
+  try {
+    const csrfToken = generateToken(req);
 
-router.post("/register", registrationLimiter, async (req, res, next) => {
+    req.session.save((error) => {
+      if (error) return next(error);
+      return res.status(200).json({ success: true, csrfToken });
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// POST /api/auth/register
+router.post("/register", registrationLimiter, csrfSynchronisedProtection, async (req, res, next) => {
   try {
     const validation = registerSchema.safeParse(req.body);
 
@@ -66,6 +61,10 @@ router.post("/register", registrationLimiter, async (req, res, next) => {
       return res.status(400).json({
         success: false,
         message: "Invalid registration details",
+        errors: validation.error.issues.map((issue) => ({
+          field: issue.path.join("."),
+          message: issue.message,
+        })),
       });
     }
 
@@ -73,7 +72,6 @@ router.post("/register", registrationLimiter, async (req, res, next) => {
     const email = validation.data.email.toLowerCase();
 
     const existingUser = await User.findOne({ email });
-
     if (existingUser) {
       return res.status(409).json({
         success: false,
@@ -82,12 +80,7 @@ router.post("/register", registrationLimiter, async (req, res, next) => {
     }
 
     const passwordHash = await bcrypt.hash(password, 12);
-
-    const user = await User.create({
-      name,
-      email,
-      passwordHash,
-    });
+    const user = await User.create({ name, email, passwordHash });
 
     return res.status(201).json({
       success: true,
@@ -106,20 +99,14 @@ router.post("/register", registrationLimiter, async (req, res, next) => {
         message: "An account with this email already exists",
       });
     }
-
     next(error);
   }
 });
 
-// ==========================================
-// LOGIN
 // POST /api/auth/login
-// ==========================================
-
-router.post("/login", loginLimiter, async (req, res, next) => {
+router.post("/login", loginLimiter, csrfSynchronisedProtection, async (req, res, next) => {
   try {
     const validation = loginSchema.safeParse(req.body);
-
     if (!validation.success) {
       return res.status(400).json({
         success: false,
@@ -129,7 +116,6 @@ router.post("/login", loginLimiter, async (req, res, next) => {
 
     const email = validation.data.email.toLowerCase();
     const { password } = validation.data;
-
     const user = await User.findOne({ email }).select("+passwordHash");
 
     if (!user || !user.passwordHash) {
@@ -139,11 +125,7 @@ router.post("/login", loginLimiter, async (req, res, next) => {
       });
     }
 
-    const passwordMatches = await bcrypt.compare(
-      password,
-      user.passwordHash
-    );
-
+    const passwordMatches = await bcrypt.compare(password, user.passwordHash);
     if (!passwordMatches || user.accountStatus !== "active") {
       return res.status(401).json({
         success: false,
@@ -159,7 +141,6 @@ router.post("/login", loginLimiter, async (req, res, next) => {
       });
     }
 
-    // Regenerate session ID to prevent session fixation
     req.session.regenerate((error) => {
       if (error) return next(error);
 
@@ -188,11 +169,7 @@ router.post("/login", loginLimiter, async (req, res, next) => {
   }
 });
 
-// ==========================================
-// CURRENT USER
 // GET /api/auth/me
-// ==========================================
-
 router.get("/me", async (req, res, next) => {
   try {
     if (!req.session?.userId) {
@@ -203,9 +180,10 @@ router.get("/me", async (req, res, next) => {
     }
 
     const user = await User.findById(req.session.userId);
-
     if (!user || user.accountStatus !== "active") {
-      return req.session.destroy(() => {
+      return req.session.destroy((error) => {
+        if (error) return next(error);
+
         res.clearCookie("krammer.sid", {
           httpOnly: true,
           secure: process.env.NODE_ENV === "production",
@@ -235,12 +213,8 @@ router.get("/me", async (req, res, next) => {
   }
 });
 
-// ==========================================
-// LOGOUT
 // POST /api/auth/logout
-// ==========================================
-
-router.post("/logout", (req, res, next) => {
+router.post("/logout", csrfSynchronisedProtection, (req, res, next) => {
   if (!req.session) {
     return res.status(200).json({
       success: true,
