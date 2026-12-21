@@ -190,8 +190,13 @@ function Login() {
     <main className="login-page">
       <section className="login-card">
         <aside className="login-brand-panel">
-          <div className="brand-mark">K</div>
-          <h1 className="brand-name">Krammer</h1>
+          <div className="brand-logo-wrap">
+            <img
+              className="brand-logo"
+              src="/krammer-logo.png"
+              alt="Krammer"
+            />
+          </div>
           <p className="brand-tagline">A simpler way to stay connected.</p>
           <div className="brand-panel-rule" />
           <p className="brand-panel-caption">Your space. Your people. Your Krammer.</p>
