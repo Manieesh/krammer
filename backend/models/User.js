@@ -68,6 +68,11 @@ const userSchema = new mongoose.Schema(
       select: false,
     },
 
+    totpPendingSecret: {
+      type: String,
+      select: false,
+    },
+
     recoveryCodes: {
       type: [String],
       select: false,
