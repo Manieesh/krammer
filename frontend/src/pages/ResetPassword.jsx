@@ -7,6 +7,7 @@ function ResetPassword() {
   const [token] = useState(() => new URLSearchParams(window.location.search).get("token") || "");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [status, setStatus] = useState(token ? "ready" : "error");
   const [message, setMessage] = useState(token ? "" : "Password reset token is missing.");
   const [loading, setLoading] = useState(false);
@@ -75,9 +76,15 @@ function ResetPassword() {
         {status !== "success" && token && (
           <form onSubmit={submit}>
             <label style={styles.label} htmlFor="new-password">New Password</label>
-            <input id="new-password" style={styles.input} type="password" autoComplete="new-password" minLength={8} maxLength={128} value={password} onChange={(event) => setPassword(event.target.value)} required />
+            <div style={styles.passwordField}>
+              <input id="new-password" style={styles.input} type={showPassword ? "text" : "password"} autoComplete="new-password" minLength={8} maxLength={128} value={password} onChange={(event) => setPassword(event.target.value)} required />
+              <button type="button" style={styles.toggle} onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? "Hide password" : "Show password"}>{showPassword ? "Hide" : "Show"}</button>
+            </div>
             <label style={styles.label} htmlFor="confirm-password">Confirm New Password</label>
-            <input id="confirm-password" style={styles.input} type="password" autoComplete="new-password" minLength={8} maxLength={128} value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} required />
+            <div style={styles.passwordField}>
+              <input id="confirm-password" style={styles.input} type={showPassword ? "text" : "password"} autoComplete="new-password" minLength={8} maxLength={128} value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} required />
+              <button type="button" style={styles.toggle} onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? "Hide password" : "Show password"}>{showPassword ? "Hide" : "Show"}</button>
+            </div>
             <button style={styles.button} type="submit" disabled={loading}>{loading ? "PLEASE WAIT..." : "RESET PASSWORD"}</button>
           </form>
         )}
@@ -94,7 +101,9 @@ const styles = {
   brand: { color: "#10069F", marginBottom: 20 },
   description: { color: "#777", fontSize: 13, margin: "10px 0 24px" },
   label: { display: "block", textAlign: "left", fontSize: 12, fontWeight: 700, margin: "14px 0 7px" },
-  input: { width: "100%", height: 42, border: "1px solid #d6d6d6", borderRadius: 7, padding: "0 11px", fontSize: 13 },
+  passwordField: { position: "relative", width: "100%" },
+  input: { width: "100%", height: 42, boxSizing: "border-box", border: "1px solid #d6d6d6", borderRadius: 7, padding: "0 58px 0 11px", fontSize: 13 },
+  toggle: { position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)", border: 0, background: "transparent", color: "#10069F", fontSize: 11, fontWeight: 700, cursor: "pointer" },
   button: { width: "100%", height: 43, marginTop: 20, border: 0, borderRadius: 7, background: "#10069F", color: "#fff", fontWeight: 700, cursor: "pointer" },
   message: { fontSize: 13, lineHeight: 1.5, marginTop: 18 },
   link: { display: "inline-block", marginTop: 22, color: "#10069F", fontSize: 12, fontWeight: 700, textDecoration: "none" },
