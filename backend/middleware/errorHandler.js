@@ -1,13 +1,21 @@
 export default function errorHandler(error, req, res, next) {
   if (res.headersSent) return next(error);
 
+  const candidateStatus = error.statusCode ?? error.status;
   const statusCode =
-    Number.isInteger(error.statusCode) && error.statusCode >= 400
-      ? error.statusCode
+    Number.isInteger(candidateStatus) &&
+    candidateStatus >= 400 &&
+    candidateStatus <= 599
+      ? candidateStatus
       : 500;
 
-  if (process.env.NODE_ENV !== "production") {
-    console.error(error);
+  if (statusCode >= 500) {
+    console.error("Request failed with an internal server error.", {
+      method: req.method,
+      path: req.path,
+    });
+  } else if (process.env.NODE_ENV !== "production") {
+    console.warn("Request rejected:", error.message);
   }
 
   res.status(statusCode).json({
