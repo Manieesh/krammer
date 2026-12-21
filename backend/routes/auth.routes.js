@@ -363,6 +363,7 @@ router.post(
       }
 
       user.passwordHash = await bcrypt.hash(validation.data.password, 12);
+      user.sessionVersion = (user.sessionVersion || 0) + 1;
       user.passwordResetTokenHash = undefined;
       user.passwordResetExpires = undefined;
       await user.save();
@@ -438,6 +439,7 @@ router.post(
         if (error) return next(error);
 
         req.session.userId = user._id.toString();
+        req.session.sessionVersion = user.sessionVersion || 0;
         req.session.authenticatedAt = Date.now();
 
         req.session.save((saveError) => {
@@ -601,7 +603,11 @@ router.get("/me", async (req, res, next) => {
 
     const user = await User.findById(req.session.userId);
 
-    if (!user || user.accountStatus !== "active") {
+    if (
+      !user ||
+      user.accountStatus !== "active" ||
+      (req.session.sessionVersion ?? 0) !== (user.sessionVersion || 0)
+    ) {
       return req.session.destroy((error) => {
         if (error) return next(error);
 
