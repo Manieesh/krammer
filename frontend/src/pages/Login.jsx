@@ -146,9 +146,44 @@ function Login() {
     setConfirmPassword("");
   };
 
-  const handleGoogleLogin = () => {
-    setMessageType("info");
-    setMessage("Google authentication has not been configured yet.");
+  const handleGoogleLogin = async (googleResponse) => {
+    if (!googleResponse?.credential) {
+      setMessageType("error");
+      setMessage("Google sign-in is not configured yet. Add the Google Client ID to your environment settings.");
+      return;
+    }
+
+    setLoading(true);
+    setMessage("");
+    try {
+      const csrfToken = await getCsrfToken();
+      const response = await fetch(`${API_URL}/auth/google`, {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRF-Token": csrfToken,
+        },
+        body: JSON.stringify({ credential: googleResponse.credential }),
+      });
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Google sign-in failed. Please try again.");
+      }
+
+      window.location.assign("/dashboard");
+    } catch (error) {
+      setMessageType("error");
+      setMessage(error.message || "Google sign-in failed.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleGoogleError = () => {
+    setMessageType("error");
+    setMessage("Google sign-in was cancelled or could not be started. Please try again.");
   };
 
   return (
@@ -234,7 +269,7 @@ function Login() {
         {mode === "login" && (
           <>
             <div className="separator"><span></span><p>OR</p><span></span></div>
-            <GoogleButton onClick={handleGoogleLogin} />
+            <GoogleButton onSuccess={handleGoogleLogin} onError={handleGoogleError} />
           </>
         )}
 
