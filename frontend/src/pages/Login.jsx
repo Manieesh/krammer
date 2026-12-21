@@ -1,79 +1,182 @@
-
 import { useState } from "react";
 import { ShieldCheck } from "lucide-react";
 import InputField from "../components/InputField";
 import GoogleButton from "../components/GoogleButton";
 import "../styles/Login.css";
 
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+
+async function getCsrfToken() {
+  const response = await fetch(`${API_URL}/auth/csrf-token`, {
+    credentials: "include",
+  });
+  const data = await response.json();
+  if (!response.ok || !data.csrfToken) {
+    throw new Error(data.message || "Unable to start a secure request.");
+  }
+  return data.csrfToken;
+}
+
 function Login() {
+  const [mode, setMode] = useState("login");
+  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState("");
+  const [messageType, setMessageType] = useState("info");
+  const [loading, setLoading] = useState(false);
 
-  const validateForm = () => {
-    const newErrors = {};
-
-    if (!email.trim()) {
-      newErrors.email = "Email address is required";
-    } else if (
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
-    ) {
-      newErrors.email = "Enter a valid email address";
-    }
-
-    if (!password) {
-      newErrors.password = "Password is required";
-    }
-
-    setErrors(newErrors);
-
-    return Object.keys(newErrors).length === 0;
+  const clearFieldError = (field) => {
+    setErrors((previous) => ({ ...previous, [field]: "" }));
   };
 
-  const handleLogin = (event) => {
+  const validateForm = () => {
+    const nextErrors = {};
+    if (mode === "register" && name.trim().length < 2) {
+      nextErrors.name = "Name must contain at least 2 characters";
+    }
+    if (!email.trim()) {
+      nextErrors.email = "Email address is required";
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      nextErrors.email = "Enter a valid email address";
+    }
+    if (!password) {
+      nextErrors.password = "Password is required";
+    } else if (mode === "register" && (password.length < 8 || password.length > 128)) {
+      nextErrors.password = "Password must be between 8 and 128 characters";
+    }
+    if (mode === "register" && password !== confirmPassword) {
+      nextErrors.confirmPassword = "Passwords do not match";
+    }
+    setErrors(nextErrors);
+    return Object.keys(nextErrors).length === 0;
+  };
+
+  const submitForm = async (event) => {
     event.preventDefault();
     setMessage("");
-
     if (!validateForm()) return;
 
-    // Backend authentication will be connected in Phase 3.
-    setMessage(
-      "Frontend validation successful. Backend authentication is not connected yet."
-    );
+    setLoading(true);
+    try {
+      const csrfToken = await getCsrfToken();
+      const endpoint = mode === "register" ? "register" : "login";
+      const body = mode === "register"
+        ? { name: name.trim(), email: email.trim(), password }
+        : { email: email.trim(), password };
+
+      const response = await fetch(`${API_URL}/auth/${endpoint}`, {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRF-Token": csrfToken,
+        },
+        body: JSON.stringify(body),
+      });
+      const data = await response.json();
+
+      if (!response.ok) {
+        if (data.requiresEmailVerification) {
+          setMessageType("error");
+          setMessage("Please verify your email before logging in. You can request another verification email below.");
+        } else {
+          throw new Error(data.message || "Request failed. Please try again.");
+        }
+        return;
+      }
+
+      setMessageType("success");
+      if (mode === "register") {
+        setMessage(
+          data.verificationEmailSent
+            ? "Account created! Check your inbox for the Krammer verification email."
+            : data.message || "Account created. Please request a verification email."
+        );
+        setMode("login");
+        setPassword("");
+        setConfirmPassword("");
+      } else {
+        setMessage("Login successful. Your account is authenticated.");
+      }
+    } catch (error) {
+      setMessageType("error");
+      setMessage(error.message || "Something went wrong.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const resendVerification = async () => {
+    setLoading(true);
+    setMessage("");
+    try {
+      const csrfToken = await getCsrfToken();
+      const response = await fetch(`${API_URL}/auth/resend-verification`, {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRF-Token": csrfToken,
+        },
+        body: JSON.stringify({ email: email.trim() }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Unable to resend email.");
+      setMessageType("success");
+      setMessage(data.message);
+    } catch (error) {
+      setMessageType("error");
+      setMessage(error.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const switchMode = (nextMode) => {
+    setMode(nextMode);
+    setErrors({});
+    setMessage("");
+    setPassword("");
+    setConfirmPassword("");
   };
 
   const handleGoogleLogin = () => {
-    setMessage("Google authentication will be configured in Phase 3.");
+    setMessageType("info");
+    setMessage("Google authentication has not been configured yet.");
   };
 
   return (
     <main className="login-page">
       <section className="login-card">
-
         <header className="login-header">
           <h1 className="brand-name">Krammer</h1>
-
-          <h2>Welcome Back!</h2>
-
-          <p>Please login to your account</p>
+          <h2>{mode === "login" ? "Welcome Back!" : "Create Account"}</h2>
+          <p>{mode === "login" ? "Please login to your account" : "Create your Krammer account"}</p>
         </header>
 
-        <form onSubmit={handleLogin} noValidate>
+        <form onSubmit={submitForm} noValidate>
+          {mode === "register" && (
+            <InputField
+              label="Full Name"
+              type="text"
+              placeholder="Enter your full name"
+              value={name}
+              onChange={(event) => { setName(event.target.value); clearFieldError("name"); }}
+              error={errors.name}
+              autoComplete="name"
+            />
+          )}
 
           <InputField
             label="Email Address"
             type="email"
             placeholder="Enter your email"
             value={email}
-            onChange={(e) => {
-              setEmail(e.target.value);
-              setErrors((prev) => ({
-                ...prev,
-                email: "",
-              }));
-            }}
+            onChange={(event) => { setEmail(event.target.value); clearFieldError("email"); }}
             error={errors.email}
             autoComplete="email"
           />
@@ -81,73 +184,67 @@ function Login() {
           <InputField
             label="Password"
             type="password"
-            placeholder="Enter your password"
+            placeholder={mode === "register" ? "Create a password (8+ characters)" : "Enter your password"}
             value={password}
-            onChange={(e) => {
-              setPassword(e.target.value);
-              setErrors((prev) => ({
-                ...prev,
-                password: "",
-              }));
-            }}
+            onChange={(event) => { setPassword(event.target.value); clearFieldError("password"); }}
             error={errors.password}
             showPassword={showPassword}
-            onTogglePassword={() =>
-              setShowPassword((prev) => !prev)
-            }
-            autoComplete="current-password"
+            onTogglePassword={() => setShowPassword((previous) => !previous)}
+            autoComplete={mode === "register" ? "new-password" : "current-password"}
           />
 
-          <div className="forgot-password">
-            <a
-              href="#forgot-password"
-              onClick={(e) => {
-                e.preventDefault();
-                setMessage("Password recovery will be added later.");
-              }}
-            >
-              Forgot Password?
-            </a>
-          </div>
-
-          <button type="submit" className="login-button">
-            LOGIN
-          </button>
-
-          {message && (
-            <p className="status-message" role="status">
-              {message}
-            </p>
+          {mode === "register" && (
+            <InputField
+              label="Confirm Password"
+              type="password"
+              placeholder="Re-enter your password"
+              value={confirmPassword}
+              onChange={(event) => { setConfirmPassword(event.target.value); clearFieldError("confirmPassword"); }}
+              error={errors.confirmPassword}
+              showPassword={showPassword}
+              onTogglePassword={() => setShowPassword((previous) => !previous)}
+              autoComplete="new-password"
+            />
           )}
 
+          {mode === "login" && (
+            <div className="forgot-password">
+              <a href="#forgot-password" onClick={(event) => {
+                event.preventDefault();
+                setMessageType("info");
+                setMessage("Password recovery will be added later.");
+              }}>Forgot Password?</a>
+            </div>
+          )}
+
+          <button type="submit" className="login-button" disabled={loading}>
+            {loading ? "PLEASE WAIT..." : mode === "login" ? "LOGIN" : "CREATE ACCOUNT"}
+          </button>
+
+          {message && <p className={`status-message ${messageType}`} role="status">{message}</p>}
+          {mode === "login" && message.includes("verify your email") && (
+            <button type="button" className="text-action" onClick={resendVerification} disabled={loading}>
+              Resend verification email
+            </button>
+          )}
         </form>
 
-        <div className="separator">
-          <span></span>
-          <p>OR</p>
-          <span></span>
-        </div>
-
-        <GoogleButton onClick={handleGoogleLogin} />
+        {mode === "login" && (
+          <>
+            <div className="separator"><span></span><p>OR</p><span></span></div>
+            <GoogleButton onClick={handleGoogleLogin} />
+          </>
+        )}
 
         <footer className="login-footer">
-          <p>Don't have an account?</p>
-          <a
-            href="#create-account"
-            onClick={(e) => {
-              e.preventDefault();
-              setMessage("Registration will be added later.");
-            }}
-          >
-            Create Account
-          </a>
+          <p>{mode === "login" ? "Don't have an account?" : "Already have an account?"}</p>
+          <a href={mode === "login" ? "#create-account" : "#login"} onClick={(event) => {
+            event.preventDefault();
+            switchMode(mode === "login" ? "register" : "login");
+          }}>{mode === "login" ? "Create Account" : "Back to Login"}</a>
         </footer>
 
-        <div className="security-note">
-          <ShieldCheck size={15} />
-          <span>Secure Authentication</span>
-        </div>
-
+        <div className="security-note"><ShieldCheck size={15} /><span>Secure Authentication</span></div>
       </section>
     </main>
   );
