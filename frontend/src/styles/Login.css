@@ -490,3 +490,153 @@
   font-size: 12px;
   text-align: center;
 }
+
+
+/* DISTINCTIVE SPLIT-PANEL LOGIN LAYOUT */
+.login-card {
+  display: grid;
+  grid-template-columns: 0.9fr 1.1fr;
+  max-width: 860px;
+  min-height: 560px;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 22px;
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.2);
+}
+
+.login-brand-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 54px 46px;
+  background: #10069F;
+  color: #FFFFFF;
+}
+
+.brand-mark {
+  width: 58px;
+  height: 58px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 17px;
+  color: #10069F;
+  background: #FFFFFF;
+  font-size: 30px;
+  font-weight: 900;
+  letter-spacing: -2px;
+}
+
+.login-brand-panel .brand-name {
+  margin: 0 0 14px;
+  color: #FFFFFF;
+  font-size: 38px;
+  letter-spacing: -1.5px;
+}
+
+.brand-tagline {
+  max-width: 250px;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 17px;
+  line-height: 1.55;
+}
+
+.brand-panel-rule {
+  width: 46px;
+  height: 3px;
+  margin: 34px 0 18px;
+  border-radius: 3px;
+  background: #FFFFFF;
+}
+
+.brand-panel-caption {
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.login-form-panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  padding: 48px 54px;
+  background: #FFFFFF;
+}
+
+.login-form-panel .login-header {
+  margin-bottom: 30px;
+}
+
+.login-form-panel .login-header h2 {
+  font-size: 25px;
+  letter-spacing: -0.5px;
+}
+
+.login-form-panel .login-header p {
+  font-size: 13px;
+}
+
+.login-form-panel .login-footer {
+  margin-top: 25px;
+}
+
+.login-form-panel .security-note {
+  margin-top: 20px;
+}
+
+@media (max-width: 760px) {
+  .login-card {
+    grid-template-columns: 1fr;
+    max-width: 480px;
+    min-height: 0;
+  }
+
+  .login-brand-panel {
+    align-items: center;
+    padding: 28px 24px;
+    text-align: center;
+  }
+
+  .brand-mark {
+    width: 46px;
+    height: 46px;
+    margin-bottom: 12px;
+    border-radius: 14px;
+    font-size: 24px;
+  }
+
+  .login-brand-panel .brand-name {
+    margin-bottom: 6px;
+    font-size: 29px;
+  }
+
+  .brand-tagline {
+    font-size: 14px;
+  }
+
+  .brand-panel-rule,
+  .brand-panel-caption {
+    display: none;
+  }
+
+  .login-form-panel {
+    padding: 34px 32px 30px;
+  }
+
+  .login-form-panel .login-header {
+    margin-bottom: 24px;
+  }
+}
+
+@media (max-width: 420px) {
+  .login-card {
+    border-radius: 17px;
+  }
+
+  .login-form-panel {
+    padding: 28px 22px 24px;
+  }
+}
