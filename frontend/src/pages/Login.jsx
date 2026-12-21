@@ -28,6 +28,8 @@ function Login() {
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState("info");
   const [loading, setLoading] = useState(false);
+  const [twoFactorChallenge, setTwoFactorChallenge] = useState(false);
+  const [twoFactorCode, setTwoFactorCode] = useState("");
 
   const clearFieldError = (field) => {
     setErrors((previous) => ({ ...previous, [field]: "" }));
@@ -78,6 +80,13 @@ function Login() {
         body: JSON.stringify(body),
       });
       const data = await response.json();
+
+      if (data.requiresTwoFactor) {
+        setTwoFactorChallenge(true);
+        setMessageType("info");
+        setMessage(data.message || "Enter your authenticator code to continue.");
+        return;
+      }
 
       if (!response.ok) {
         if (data.requiresEmailVerification) {
@@ -168,6 +177,13 @@ function Login() {
       });
       const data = await response.json();
 
+      if (data.requiresTwoFactor) {
+        setTwoFactorChallenge(true);
+        setMessageType("info");
+        setMessage(data.message || "Enter your authenticator code to continue.");
+        return;
+      }
+
       if (!response.ok) {
         throw new Error(data.message || "Google sign-in failed. Please try again.");
       }
@@ -176,6 +192,29 @@ function Login() {
     } catch (error) {
       setMessageType("error");
       setMessage(error.message || "Google sign-in failed.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const verifyTwoFactorLogin = async (event) => {
+    event.preventDefault();
+    setLoading(true);
+    setMessage("");
+    try {
+      const csrfToken = await getCsrfToken();
+      const response = await fetch(API_URL + "/auth/2fa/login/verify", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken },
+        body: JSON.stringify({ code: twoFactorCode.trim() }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Verification failed.");
+      window.location.assign("/dashboard");
+    } catch (error) {
+      setMessageType("error");
+      setMessage(error.message || "Unable to verify your code.");
     } finally {
       setLoading(false);
     }
@@ -191,11 +230,21 @@ function Login() {
       <section className="login-card">
         <header className="login-header">
           <h1 className="brand-name">Krammer</h1>
-          <h2>{mode === "login" ? "Welcome Back!" : mode === "register" ? "Create Account" : "Forgot Password?"}</h2>
-          <p>{mode === "login" ? "Please login to your account" : mode === "register" ? "Create your Krammer account" : "Enter your email to receive a reset link"}</p>
+          <h2>{twoFactorChallenge ? "Two-Step Verification" : mode === "login" ? "Welcome Back!" : mode === "register" ? "Create Account" : "Forgot Password?"}</h2>
+          <p>{twoFactorChallenge ? "Verify it is really you" : mode === "login" ? "Please login to your account" : mode === "register" ? "Create your Krammer account" : "Enter your email to receive a reset link"}</p>
         </header>
 
-        <form onSubmit={submitForm} noValidate>
+        <form onSubmit={twoFactorChallenge ? verifyTwoFactorLogin : submitForm} noValidate>
+          {twoFactorChallenge && (
+            <div className="two-factor-login">
+              <p className="two-factor-login-help">Enter the six-digit code from your authenticator app, or use an unused recovery code.</p>
+              <label className="input-label" htmlFor="login-2fa-code">Authenticator or recovery code</label>
+              <input id="login-2fa-code" className="two-factor-code-input" value={twoFactorCode} onChange={(event) => setTwoFactorCode(event.target.value.toUpperCase().slice(0, 19))} placeholder="000000 or XXXX-XXXX-XXXX-XXXX" autoComplete="one-time-code" />
+              <button type="submit" className="login-button" disabled={loading || !twoFactorCode.trim()}>{loading ? "VERIFYING..." : "VERIFY AND SIGN IN"}</button>
+              <button type="button" className="text-action" onClick={() => { setTwoFactorChallenge(false); setTwoFactorCode(""); setMessage(""); }}>Back to login</button>
+            </div>
+          )}
+          {!twoFactorChallenge && (
           {mode === "register" && (
             <InputField
               label="Full Name"
@@ -264,9 +313,10 @@ function Login() {
               Resend verification email
             </button>
           )}
+          )}
         </form>
 
-        {mode === "login" && (
+        {!twoFactorChallenge && mode === "login" && (
           <>
             <div className="separator"><span></span><p>OR</p><span></span></div>
             <GoogleButton onSuccess={handleGoogleLogin} onError={handleGoogleError} />
