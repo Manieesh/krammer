@@ -4,11 +4,11 @@ import cors from "cors";
 import helmet from "helmet";
 import cookieParser from "cookie-parser";
 import rateLimit from "express-rate-limit";
-
+import authRoutes from "./routes/auth.routes.js";
 import healthRoutes from "./routes/health.routes.js";
 import notFound from "./middleware/notFound.js";
 import errorHandler from "./middleware/errorHandler.js";
-
+import sessionMiddleware from "./config/session.js";
 const app = express();
 
 app.disable("x-powered-by");
@@ -36,6 +36,9 @@ app.use(express.json({ limit: "10kb" }));
 app.use(express.urlencoded({ extended: false, limit: "10kb" }));
 app.use(cookieParser());
 
+// Session middleware must run before authentication routes
+app.use(sessionMiddleware);
+
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 100,
@@ -47,8 +50,17 @@ const apiLimiter = rateLimit({
   },
 });
 
+app.use(express.json({ limit: "10kb" }));
+app.use(express.urlencoded({ extended: false, limit: "10kb" }));
+app.use(cookieParser());
+
+app.use(sessionMiddleware);
+
 app.use("/api", apiLimiter);
+
 app.use("/api/health", healthRoutes);
+app.use("/api/auth", authRoutes);
+
 app.use(notFound);
 app.use(errorHandler);
 
