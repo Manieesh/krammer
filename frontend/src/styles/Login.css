@@ -848,3 +848,123 @@
     max-width: 260px;
   }
 }
+
+
+/* REGISTRATION, FORGOT PASSWORD AND SECONDARY PAGE POLISH */
+.login-form-panel form {
+  width: 100%;
+}
+
+.login-form-panel .status-message {
+  padding: 10px 12px;
+  border-radius: 7px;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.login-form-panel .status-message.success {
+  background: #F0FDF4;
+}
+
+.login-form-panel .status-message.error {
+  background: #FEF2F2;
+}
+
+.register-card {
+  min-height: 640px;
+}
+
+.register-card .login-form-panel {
+  padding-top: 38px;
+  padding-bottom: 34px;
+}
+
+.register-card .login-form-panel .login-header {
+  margin-bottom: 22px;
+}
+
+.register-card .form-group {
+  margin-bottom: 13px;
+}
+
+.register-card .login-footer {
+  margin-top: 20px;
+}
+
+.auth-secondary-card .login-header h2 {
+  font-size: 22px;
+  line-height: 1.3;
+}
+
+.auth-secondary-card .login-header p {
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.auth-secondary-card .form-group {
+  margin-bottom: 18px;
+}
+
+.auth-secondary-card .login-button {
+  margin-top: 4px;
+}
+
+.auth-secondary-card .status-message {
+  padding: 11px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.auth-secondary-card .status-message.success {
+  background: #F0FDF4;
+}
+
+.auth-secondary-card .status-message.error {
+  background: #FEF2F2;
+}
+
+.auth-secondary-card .security-note {
+  margin-top: 24px;
+}
+
+.auth-result-icon {
+  margin-top: 24px;
+  margin-bottom: 18px;
+}
+
+@media (max-width: 760px) {
+  .register-card {
+    min-height: 0;
+  }
+
+  .register-card .login-form-panel {
+    padding: 30px 28px 28px;
+  }
+}
+
+@media (max-width: 420px) {
+  .register-card .login-form-panel {
+    padding: 26px 20px 24px;
+  }
+
+  .auth-secondary-card .login-header h2 {
+    font-size: 20px;
+  }
+}
+
+@media (max-height: 760px) {
+  .register-card {
+    min-height: 0;
+  }
+
+  .register-card .login-brand-panel {
+    padding-top: 34px;
+    padding-bottom: 34px;
+  }
+
+  .register-card .login-form-panel {
+    padding-top: 28px;
+    padding-bottom: 24px;
+  }
+}
