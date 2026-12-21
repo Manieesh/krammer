@@ -60,7 +60,7 @@ const authenticatedUser = async (req) => {
 };
 
 const twoFactorCodeSchema = z.object({
-  code: z.string().trim().regex(/^(?:\\d{6}|[A-F0-9]{4}(?:-[A-F0-9]{4}){3})$/i),
+  code: z.string().trim().regex(/^(?:\d{6}|[A-F0-9]{4}(?:-[A-F0-9]{4}){3})$/i),
 });
 
 const registrationLimiter = rateLimit({
@@ -680,7 +680,7 @@ router.post("/2fa/setup", verificationLimiter, csrfSynchronisedProtection, async
 router.post("/2fa/enable", verificationLimiter, csrfSynchronisedProtection, async (req, res, next) => {
   try {
     const validation = twoFactorCodeSchema.safeParse(req.body);
-    if (!validation.success || !/^\\d{6}$/.test(validation.data?.code || "")) {
+    if (!validation.success || !/^\d{6}$/.test(validation.data?.code || "")) {
       return res.status(400).json({ success: false, message: "Enter a valid six-digit authenticator code." });
     }
 
@@ -729,7 +729,7 @@ router.post("/2fa/disable", verificationLimiter, csrfSynchronisedProtection, asy
 
     const supplied = validation.data.code.toUpperCase();
     let verified = false;
-    if (/^\\d{6}$/.test(supplied)) {
+    if (/^\d{6}$/.test(supplied)) {
       verified = speakeasy.totp.verify({
         secret: decryptTotpSecret(account.totpSecret),
         encoding: "base32",
