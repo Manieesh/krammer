@@ -245,6 +245,7 @@ function Login() {
             </div>
           )}
           {!twoFactorChallenge && (
+            <>
           {mode === "register" && (
             <InputField
               label="Full Name"
@@ -313,6 +314,7 @@ function Login() {
               Resend verification email
             </button>
           )}
+            </>
           )}
         </form>
 
