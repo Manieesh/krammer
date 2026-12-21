@@ -311,3 +311,42 @@
     transition: none !important;
   }
 }
+
+
+/* API FEEDBACK AND FORM ACTIONS */
+.login-button:disabled,
+.text-action:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.status-message {
+  margin-top: 12px;
+  font-size: 11px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.status-message.success {
+  color: #15803D;
+}
+
+.status-message.error {
+  color: #B91C1C;
+}
+
+.status-message.info {
+  color: #555555;
+}
+
+.text-action {
+  display: block;
+  margin: 10px auto 0;
+  border: 0;
+  background: transparent;
+  color: #10069F;
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: underline;
+}
