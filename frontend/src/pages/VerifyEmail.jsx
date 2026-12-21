@@ -1,13 +1,19 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const API_URL = "http://localhost:5000/api/auth";
 
 function VerifyEmail() {
+  const verificationStarted = useRef(false);
   const [status, setStatus] = useState("verifying");
   const [message, setMessage] = useState("Verifying your email...");
 
   useEffect(() => {
+    // React StrictMode re-runs effects in development. A one-time token
+    // must only be submitted once from this page instance.
+    if (verificationStarted.current) return;
+    verificationStarted.current = true;
+
     const verifyEmail = async () => {
       const token = new URLSearchParams(window.location.search).get("token");
 
