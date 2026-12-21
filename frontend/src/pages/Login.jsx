@@ -197,9 +197,6 @@ function Login() {
               alt="Krammer"
             />
           </div>
-          <p className="brand-tagline">A simpler way to stay connected.</p>
-          <div className="brand-panel-rule" />
-          <p className="brand-panel-caption">Your space. Your people. Your Krammer.</p>
         </aside>
 
         <div className="login-form-panel">
