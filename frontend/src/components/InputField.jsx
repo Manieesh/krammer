@@ -1,4 +1,4 @@
-
+import { useId } from "react";
 import { Eye, EyeOff } from "lucide-react";
 
 function InputField({
@@ -12,14 +12,18 @@ function InputField({
   onTogglePassword,
   autoComplete,
 }) {
+  const generatedId = useId();
+  const inputId = `input-${generatedId}`;
+  const errorId = `${inputId}-error`;
   const isPassword = type === "password";
 
   return (
     <div className="form-group">
-      <label className="input-label">{label}</label>
+      <label className="input-label" htmlFor={inputId}>{label}</label>
 
       <div className={`input-wrapper ${error ? "input-error" : ""}`}>
         <input
+          id={inputId}
           type={
             isPassword
               ? showPassword
@@ -32,6 +36,7 @@ function InputField({
           onChange={onChange}
           autoComplete={autoComplete}
           aria-invalid={Boolean(error)}
+          aria-describedby={error ? errorId : undefined}
         />
 
         {isPassword && (
@@ -52,7 +57,7 @@ function InputField({
         )}
       </div>
 
-      {error && <span className="field-error">{error}</span>}
+      {error && <span id={errorId} className="field-error">{error}</span>}
     </div>
   );
 }
