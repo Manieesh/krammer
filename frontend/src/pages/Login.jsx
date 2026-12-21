@@ -189,8 +189,16 @@ function Login() {
   return (
     <main className="login-page">
       <section className="login-card">
-        <header className="login-header">
+        <aside className="login-brand-panel">
+          <div className="brand-mark">K</div>
           <h1 className="brand-name">Krammer</h1>
+          <p className="brand-tagline">A simpler way to stay connected.</p>
+          <div className="brand-panel-rule" />
+          <p className="brand-panel-caption">Your space. Your people. Your Krammer.</p>
+        </aside>
+
+        <div className="login-form-panel">
+        <header className="login-header">
           <h2>{mode === "login" ? "Welcome Back!" : mode === "register" ? "Create Account" : "Forgot Password?"}</h2>
           <p>{mode === "login" ? "Please login to your account" : mode === "register" ? "Create your Krammer account" : "Enter your email to receive a reset link"}</p>
         </header>
@@ -282,6 +290,7 @@ function Login() {
         </footer>
 
         <div className="security-note"><ShieldCheck size={15} /><span>Secure Authentication</span></div>
+        </div>
       </section>
     </main>
   );
