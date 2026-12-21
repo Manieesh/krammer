@@ -1,13 +1,19 @@
+
 import { Router } from "express";
 import bcrypt from "bcryptjs";
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
 
 import User from "../models/User.js";
+import sendVerificationEmail from "../config/email.js";
 import {
   generateToken,
   csrfSynchronisedProtection,
 } from "../config/csrf.js";
+import {
+  createVerificationToken,
+  hashVerificationToken,
+} from "../utils/emailVerification.js";
 
 const router = Router();
 
@@ -16,7 +22,6 @@ const registrationLimiter = rateLimit({
   limit: 5,
   standardHeaders: "draft-8",
   legacyHeaders: false,
-  message: { success: false, message: "Too many registration attempts. Try again later." },
 });
 
 const loginLimiter = rateLimit({
@@ -24,7 +29,13 @@ const loginLimiter = rateLimit({
   limit: 5,
   standardHeaders: "draft-8",
   legacyHeaders: false,
-  message: { success: false, message: "Too many login attempts. Try again later." },
+});
+
+const verificationLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
 });
 
 const registerSchema = z.object({
@@ -36,6 +47,10 @@ const registerSchema = z.object({
 const loginSchema = z.object({
   email: z.string().trim().email().max(254),
   password: z.string().min(1).max(128),
+});
+
+const verifySchema = z.object({
+  token: z.string().length(64).regex(/^[a-f0-9]+$/i),
 });
 
 // GET /api/auth/csrf-token
@@ -53,121 +68,213 @@ router.get("/csrf-token", (req, res, next) => {
 });
 
 // POST /api/auth/register
-router.post("/register", registrationLimiter, csrfSynchronisedProtection, async (req, res, next) => {
-  try {
-    const validation = registerSchema.safeParse(req.body);
+router.post(
+  "/register",
+  registrationLimiter,
+  csrfSynchronisedProtection,
+  async (req, res, next) => {
+    try {
+      const validation = registerSchema.safeParse(req.body);
 
-    if (!validation.success) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid registration details",
-        errors: validation.error.issues.map((issue) => ({
-          field: issue.path.join("."),
-          message: issue.message,
-        })),
+      if (!validation.success) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid registration details",
+        });
+      }
+
+      const { name, password } = validation.data;
+      const email = validation.data.email.toLowerCase();
+
+      const existingUser = await User.findOne({ email });
+
+      if (existingUser) {
+        return res.status(409).json({
+          success: false,
+          message: "An account with this email already exists",
+        });
+      }
+
+      const passwordHash = await bcrypt.hash(password, 12);
+
+      const {
+        token,
+        tokenHash,
+        expiresAt,
+      } = createVerificationToken();
+
+      const user = await User.create({
+        name,
+        email,
+        passwordHash,
+        emailVerificationTokenHash: tokenHash,
+        emailVerificationExpires: expiresAt,
       });
-    }
 
-    const { name, password } = validation.data;
-    const email = validation.data.email.toLowerCase();
+      try {
+        await sendVerificationEmail({ email, name, token });
+      } catch (emailError) {
+        console.error("Verification email delivery failed:", emailError.message);
 
-    const existingUser = await User.findOne({ email });
-    if (existingUser) {
-      return res.status(409).json({
-        success: false,
-        message: "An account with this email already exists",
-      });
-    }
+        return res.status(201).json({
+          success: true,
+          message:
+            "Account created, but verification email could not be sent. Please try resending it later.",
+          emailVerified: false,
+          verificationEmailSent: false,
+        });
+      }
 
-    const passwordHash = await bcrypt.hash(password, 12);
-    const user = await User.create({ name, email, passwordHash });
-
-    return res.status(201).json({
-      success: true,
-      message: "Account created successfully",
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
+      return res.status(201).json({
+        success: true,
+        message: "Account created. Please check your email to verify it.",
         emailVerified: user.emailVerified,
-      },
-    });
-  } catch (error) {
-    if (error.code === 11000) {
-      return res.status(409).json({
-        success: false,
-        message: "An account with this email already exists",
+        verificationEmailSent: true,
       });
+    } catch (error) {
+      if (error.code === 11000) {
+        return res.status(409).json({
+          success: false,
+          message: "An account with this email already exists",
+        });
+      }
+
+      next(error);
     }
-    next(error);
   }
-});
+);
+
+// POST /api/auth/verify-email
+router.post(
+  "/verify-email",
+  verificationLimiter,
+  csrfSynchronisedProtection,
+  async (req, res, next) => {
+    try {
+      const validation = verifySchema.safeParse(req.body);
+
+      if (!validation.success) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid or expired verification link",
+        });
+      }
+
+      const tokenHash = hashVerificationToken(validation.data.token);
+
+      const user = await User.findOne({
+        emailVerificationTokenHash: tokenHash,
+        emailVerificationExpires: { $gt: new Date() },
+        emailVerified: false,
+      }).select("+emailVerificationTokenHash +emailVerificationExpires");
+
+      if (!user) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid or expired verification link",
+        });
+      }
+
+      user.emailVerified = true;
+      user.emailVerificationTokenHash = undefined;
+      user.emailVerificationExpires = undefined;
+
+      await user.save();
+
+      return res.status(200).json({
+        success: true,
+        message: "Email verified successfully. You can now log in.",
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
 
 // POST /api/auth/login
-router.post("/login", loginLimiter, csrfSynchronisedProtection, async (req, res, next) => {
-  try {
-    const validation = loginSchema.safeParse(req.body);
-    if (!validation.success) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid email or password format",
-      });
-    }
+router.post(
+  "/login",
+  loginLimiter,
+  csrfSynchronisedProtection,
+  async (req, res, next) => {
+    try {
+      const validation = loginSchema.safeParse(req.body);
 
-    const email = validation.data.email.toLowerCase();
-    const { password } = validation.data;
-    const user = await User.findOne({ email }).select("+passwordHash");
+      if (!validation.success) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid email or password format",
+        });
+      }
 
-    if (!user || !user.passwordHash) {
-      return res.status(401).json({
-        success: false,
-        message: "Invalid email or password",
-      });
-    }
+      const email = validation.data.email.toLowerCase();
+      const { password } = validation.data;
 
-    const passwordMatches = await bcrypt.compare(password, user.passwordHash);
-    if (!passwordMatches || user.accountStatus !== "active") {
-      return res.status(401).json({
-        success: false,
-        message: "Invalid email or password",
-      });
-    }
+      const user = await User.findOne({ email }).select("+passwordHash");
 
-    if (user.twoFactorEnabled) {
-      return res.status(403).json({
-        success: false,
-        message: "Two-factor authentication is required",
-        requiresTwoFactor: true,
-      });
-    }
+      if (!user || !user.passwordHash) {
+        return res.status(401).json({
+          success: false,
+          message: "Invalid email or password",
+        });
+      }
 
-    req.session.regenerate((error) => {
-      if (error) return next(error);
+      const passwordMatches = await bcrypt.compare(
+        password,
+        user.passwordHash
+      );
 
-      req.session.userId = user._id.toString();
-      req.session.authenticatedAt = Date.now();
+      if (!passwordMatches || user.accountStatus !== "active") {
+        return res.status(401).json({
+          success: false,
+          message: "Invalid email or password",
+        });
+      }
 
-      req.session.save((saveError) => {
-        if (saveError) return next(saveError);
+      if (!user.emailVerified) {
+        return res.status(403).json({
+          success: false,
+          message: "Please verify your email before logging in.",
+          requiresEmailVerification: true,
+        });
+      }
 
-        return res.status(200).json({
-          success: true,
-          message: "Login successful",
-          authenticated: true,
-          user: {
-            id: user._id,
-            name: user.name,
-            email: user.email,
-            emailVerified: user.emailVerified,
-            twoFactorEnabled: user.twoFactorEnabled,
-          },
+      if (user.twoFactorEnabled) {
+        return res.status(403).json({
+          success: false,
+          message: "Two-factor authentication is required",
+          requiresTwoFactor: true,
+        });
+      }
+
+      req.session.regenerate((error) => {
+        if (error) return next(error);
+
+        req.session.userId = user._id.toString();
+        req.session.authenticatedAt = Date.now();
+
+        req.session.save((saveError) => {
+          if (saveError) return next(saveError);
+
+          return res.status(200).json({
+            success: true,
+            message: "Login successful",
+            authenticated: true,
+            user: {
+              id: user._id,
+              name: user.name,
+              email: user.email,
+              emailVerified: user.emailVerified,
+              twoFactorEnabled: user.twoFactorEnabled,
+            },
+          });
         });
       });
-    });
-  } catch (error) {
-    next(error);
+    } catch (error) {
+      next(error);
+    }
   }
-});
+);
 
 // GET /api/auth/me
 router.get("/me", async (req, res, next) => {
@@ -180,6 +287,7 @@ router.get("/me", async (req, res, next) => {
     }
 
     const user = await User.findById(req.session.userId);
+
     if (!user || user.accountStatus !== "active") {
       return req.session.destroy((error) => {
         if (error) return next(error);
