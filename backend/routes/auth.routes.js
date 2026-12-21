@@ -5,7 +5,11 @@ import rateLimit from "express-rate-limit";
 import { z } from "zod";
 
 import User from "../models/User.js";
-import sendVerificationEmail, {\n  sendPasswordResetEmail,\n  sendPasswordChangedEmail,\n  sendLoginAlertEmail,\n} from "../config/email.js";
+import sendVerificationEmail, {
+  sendPasswordResetEmail,
+  sendPasswordChangedEmail,
+  sendLoginAlertEmail,
+} from "../config/email.js";
 import {
   generateToken,
   csrfSynchronisedProtection,
