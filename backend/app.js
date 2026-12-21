@@ -4,11 +4,13 @@ import cors from "cors";
 import helmet from "helmet";
 import cookieParser from "cookie-parser";
 import rateLimit from "express-rate-limit";
+
 import authRoutes from "./routes/auth.routes.js";
 import healthRoutes from "./routes/health.routes.js";
 import notFound from "./middleware/notFound.js";
 import errorHandler from "./middleware/errorHandler.js";
 import sessionMiddleware from "./config/session.js";
+
 const app = express();
 
 app.disable("x-powered-by");
@@ -22,7 +24,6 @@ if (!allowedOrigin) {
 app.use(
   cors({
     origin(origin, callback) {
-      // Permit requests without an Origin header (health checks and server tools).
       if (!origin || origin === allowedOrigin) return callback(null, true);
       return callback(new Error("Origin not allowed by CORS"));
     },
@@ -36,7 +37,7 @@ app.use(express.json({ limit: "10kb" }));
 app.use(express.urlencoded({ extended: false, limit: "10kb" }));
 app.use(cookieParser());
 
-// Session middleware must run before authentication routes
+// Session must be initialized before routes and CSRF token generation.
 app.use(sessionMiddleware);
 
 const apiLimiter = rateLimit({
@@ -50,14 +51,7 @@ const apiLimiter = rateLimit({
   },
 });
 
-app.use(express.json({ limit: "10kb" }));
-app.use(express.urlencoded({ extended: false, limit: "10kb" }));
-app.use(cookieParser());
-
-app.use(sessionMiddleware);
-
 app.use("/api", apiLimiter);
-
 app.use("/api/health", healthRoutes);
 app.use("/api/auth", authRoutes);
 
