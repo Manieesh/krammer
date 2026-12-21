@@ -76,7 +76,7 @@ function Dashboard() {
     <main className="login-page">
       <section className="login-card dashboard-card">
         <header className="login-header">
-          <h1 className="brand-name">Krammer</h1>
+          <div className="auth-brand-logo"><img src="/krammer-logo.png" alt="Krammer" /></div>
           <div className="dashboard-avatar"><UserRound size={30} /></div>
           <h2>Welcome, {user.name}!</h2>
           <p>You are securely signed in to your account.</p>
