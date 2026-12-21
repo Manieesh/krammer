@@ -550,6 +550,7 @@ router.post(
         if (error) return next(error);
 
         req.session.userId = user._id.toString();
+        req.session.sessionVersion = user.sessionVersion || 0;
         req.session.authenticatedAt = Date.now();
 
         req.session.save((saveError) => {
