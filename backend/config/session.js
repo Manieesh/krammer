@@ -24,7 +24,7 @@ const sessionMiddleware = session({
   store: MongoStore.create({
     mongoUrl: process.env.MONGODB_URI,
     collectionName: "sessions",
-    ttl: 60 * 60 * 24 * 7,
+    ttl: 60 * 60 * 24,
     autoRemove: "native",
   }),
 
@@ -32,7 +32,7 @@ const sessionMiddleware = session({
     httpOnly: true,
     secure: isProduction,
     sameSite: "lax",
-    maxAge: 1000 * 60 * 60 * 24 * 7,
+    maxAge: 1000 * 60 * 60 * 24,
     path: "/",
   },
 });
