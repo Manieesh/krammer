@@ -191,6 +191,73 @@ router.post(
   }
 );
 
+// POST /api/auth/resend-verification
+router.post(
+  "/resend-verification",
+  verificationLimiter,
+  csrfSynchronisedProtection,
+  async (req, res, next) => {
+    try {
+      const emailSchema = z.object({
+        email: z.string().trim().email().max(254),
+      });
+
+      const validation = emailSchema.safeParse(req.body);
+
+      if (!validation.success) {
+        return res.status(400).json({
+          success: false,
+          message: "Please provide a valid email address.",
+        });
+      }
+
+      const email = validation.data.email.toLowerCase();
+
+      const genericResponse = {
+        success: true,
+        message:
+          "If an unverified account exists, a verification email will be sent.",
+      };
+
+      const user = await User.findOne({ email });
+
+      if (!user || user.emailVerified || user.accountStatus !== "active") {
+        return res.status(200).json(genericResponse);
+      }
+
+      const { token, tokenHash, expiresAt } = createVerificationToken();
+
+      user.emailVerificationTokenHash = tokenHash;
+      user.emailVerificationExpires = expiresAt;
+
+      await user.save();
+
+      try {
+        await sendVerificationEmail({
+          email: user.email,
+          name: user.name,
+          token,
+        });
+      } catch (emailError) {
+        console.error(
+          "Resend verification email failed:",
+          emailError.message
+        );
+
+        return res.status(503).json({
+          success: false,
+          message:
+            "Unable to send the verification email. Please try again later.",
+        });
+      }
+
+      return res.status(200).json(genericResponse);
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
 // POST /api/auth/login
 router.post(
   "/login",
