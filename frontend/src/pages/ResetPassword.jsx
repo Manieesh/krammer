@@ -71,7 +71,7 @@ function ResetPassword() {
     <main className="login-page">
       <section className="login-card auth-secondary-card">
         <header className="login-header">
-          <h1 className="brand-name">Krammer</h1>
+          <div className="auth-brand-logo"><img src="/krammer-logo.png" alt="Krammer" /></div>
           <h2>Reset Password</h2>
           <p>Choose a new password for your account</p>
         </header>
