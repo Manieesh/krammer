@@ -129,7 +129,7 @@ router.post(
       try {
         await sendVerificationEmail({ email, name, token });
       } catch (emailError) {
-        console.error("Verification email delivery failed:", emailError.message);
+        console.error("Verification email delivery failed.");
 
         return res.status(201).json({
           success: true,
@@ -254,10 +254,7 @@ router.post(
           token,
         });
       } catch (emailError) {
-        console.error(
-          "Resend verification email failed:",
-          emailError.message
-        );
+        console.error("Resend verification email failed.");
 
         return res.status(503).json({
           success: false,
@@ -319,7 +316,7 @@ router.post(
           token,
         });
       } catch (emailError) {
-        console.error("Password reset email delivery failed:", emailError.message);
+        console.error("Password reset email delivery failed.");
         user.passwordResetTokenHash = undefined;
         user.passwordResetExpires = undefined;
         await user.save();
@@ -374,7 +371,7 @@ router.post(
           name: user.name,
         });
       } catch (emailError) {
-        console.error("Password changed notification email failed:", emailError.message);
+        console.error("Password changed notification email failed.");
       }
 
       return res.status(200).json({
@@ -450,7 +447,7 @@ router.post(
             email: user.email,
             name: user.name,
           }).catch((emailError) => {
-            console.error("Login notification email failed:", emailError.message);
+            console.error("Login notification email failed.");
           });
 
           return res.status(200).json({
@@ -560,7 +557,7 @@ router.post(
             email: user.email,
             name: user.name,
           }).catch((emailError) => {
-            console.error("Google login notification email failed:", emailError.message);
+            console.error("Google login notification email failed.");
           });
 
           return res.status(200).json({
