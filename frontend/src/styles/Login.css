@@ -815,3 +815,36 @@
     padding: 24px 18px 20px;
   }
 }
+
+
+/* DASHBOARD LOGO DISPLAY OVERRIDE */
+.dashboard-card .auth-brand-logo {
+  display: flex;
+  width: 100%;
+  max-width: 360px;
+  min-height: 0;
+  height: auto;
+  margin: 0 auto 24px;
+  padding: 0;
+  background: transparent;
+}
+
+.dashboard-card .auth-brand-logo img {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  height: auto;
+  max-height: none;
+  object-fit: contain;
+}
+
+@media (max-width: 420px) {
+  .dashboard-card .auth-brand-logo {
+    max-width: 280px;
+    margin-bottom: 20px;
+  }
+
+  .dashboard-card .auth-brand-logo img {
+    max-width: 260px;
+  }
+}
