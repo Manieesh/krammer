@@ -612,3 +612,154 @@
     padding: 28px 22px 24px;
   }
 }
+
+
+/* CONSISTENT BRANDING AND SINGLE-COLUMN AUTHENTICATION PAGES */
+.auth-brand-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 210px;
+  min-height: 72px;
+  margin: 0 auto 22px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: #FFFFFF;
+}
+
+.auth-brand-logo img {
+  display: block;
+  width: 100%;
+  max-width: 180px;
+  height: auto;
+  object-fit: contain;
+}
+
+.auth-secondary-card {
+  display: block;
+  width: 100%;
+  max-width: 460px;
+  min-height: 0;
+  padding: 42px 40px 30px;
+  background: #FFFFFF;
+}
+
+.auth-secondary-card .login-header {
+  text-align: center;
+}
+
+.auth-secondary-card .auth-brand-logo {
+  margin-bottom: 24px;
+}
+
+.dashboard-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 680px;
+  min-height: 0;
+  padding: 48px 56px 40px;
+  background: #FFFFFF;
+  text-align: center;
+}
+
+.dashboard-card .login-header {
+  width: 100%;
+  margin-bottom: 28px;
+}
+
+.dashboard-card .auth-brand-logo {
+  max-width: 220px;
+  margin-bottom: 24px;
+}
+
+.dashboard-card .login-header h2 {
+  font-size: 24px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.dashboard-card .login-header p {
+  margin-top: 8px;
+}
+
+.dashboard-avatar {
+  margin: 0 auto 16px;
+}
+
+.dashboard-account {
+  width: 100%;
+  max-width: 480px;
+  gap: 10px;
+  padding: 22px 24px;
+  border-radius: 12px;
+  background: #FFFFFF;
+}
+
+.dashboard-field-label {
+  font-size: 11px;
+}
+
+.dashboard-account strong {
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.dashboard-verified {
+  font-size: 12px;
+}
+
+.dashboard-card .dashboard-logout {
+  width: 100%;
+  max-width: 480px;
+  margin-top: 22px;
+}
+
+.dashboard-card .security-note {
+  margin-top: 26px;
+}
+
+.dashboard-card .status-message {
+  width: 100%;
+  max-width: 480px;
+}
+
+.dashboard-loading-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  min-height: 220px;
+}
+
+@media (max-width: 760px) {
+  .dashboard-card {
+    max-width: 520px;
+    padding: 36px 28px 30px;
+  }
+
+  .auth-secondary-card {
+    max-width: 460px;
+    padding: 34px 28px 26px;
+  }
+}
+
+@media (max-width: 420px) {
+  .dashboard-card,
+  .auth-secondary-card {
+    padding: 30px 20px 24px;
+    border-radius: 17px;
+  }
+
+  .dashboard-card .login-header h2 {
+    font-size: 20px;
+  }
+
+  .dashboard-account {
+    padding: 17px;
+  }
+}
