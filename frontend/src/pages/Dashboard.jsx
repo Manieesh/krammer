@@ -65,11 +65,26 @@ function Dashboard() {
   };
 
   if (loading) {
-    return <main className="login-page"><section className="login-card auth-secondary-card"><h1 className="brand-name">Krammer</h1><p className="dashboard-loading">Checking your secure session...</p></section></main>;
+    return (
+      <main className="login-page">
+        <section className="login-card auth-secondary-card dashboard-loading-card">
+          <div className="auth-brand-logo"><img src="/krammer-logo.png" alt="Krammer" /></div>
+          <p className="dashboard-loading">Checking your secure session...</p>
+        </section>
+      </main>
+    );
   }
 
   if (!user) {
-    return <main className="login-page"><section className="login-card auth-secondary-card"><h1 className="brand-name">Krammer</h1><p className="status-message error">{error || "Please sign in again."}</p><a className="auth-return-link" href="/">Return to Login</a></section></main>;
+    return (
+      <main className="login-page">
+        <section className="login-card auth-secondary-card dashboard-loading-card">
+          <div className="auth-brand-logo"><img src="/krammer-logo.png" alt="Krammer" /></div>
+          <p className="status-message error" role="alert">{error || "Please sign in again."}</p>
+          <a className="auth-return-link" href="/">Return to Login</a>
+        </section>
+      </main>
+    );
   }
 
   return (
