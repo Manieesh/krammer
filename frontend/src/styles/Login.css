@@ -350,3 +350,70 @@
   font-weight: 700;
   text-decoration: underline;
 }
+
+
+/* SHARED SECONDARY AUTHENTICATION PAGES */
+.auth-secondary-card .login-header {
+  margin-bottom: 24px;
+}
+
+.auth-secondary-card .login-header h2 {
+  font-size: 19px;
+}
+
+.auth-secondary-card .login-header p {
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.auth-return-link {
+  display: block;
+  width: fit-content;
+  margin: 20px auto 0;
+  color: #10069F;
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.auth-return-link:hover {
+  text-decoration: underline;
+}
+
+.auth-button-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  box-sizing: border-box;
+}
+
+.auth-result-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 20px auto 14px;
+}
+
+.auth-result-icon.verifying {
+  color: #10069F;
+  animation: auth-spin 1.2s linear infinite;
+}
+
+.auth-result-icon.success {
+  color: #15803D;
+}
+
+.auth-result-icon.error {
+  color: #B91C1C;
+}
+
+@keyframes auth-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-result-icon.verifying {
+    animation: none;
+  }
+}
