@@ -58,27 +58,6 @@ const userSchema = new mongoose.Schema(
     },
 
 
-    twoFactorEnabled: {
-      type: Boolean,
-      default: false,
-    },
-
-    totpSecret: {
-      type: String,
-      select: false,
-    },
-
-    totpPendingSecret: {
-      type: String,
-      select: false,
-    },
-
-    recoveryCodes: {
-      type: [String],
-      select: false,
-      default: [],
-    },
-
     accountStatus: {
       type: String,
       enum: ["active", "disabled"],
