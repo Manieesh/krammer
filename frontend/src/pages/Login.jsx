@@ -188,7 +188,7 @@ function Login() {
 
   return (
     <main className="login-page">
-      <section className="login-card">
+      <section className={`login-card ${mode === "register" ? "register-card" : ""}`}>
         <aside className="login-brand-panel">
           <div className="brand-logo-wrap">
             <img
