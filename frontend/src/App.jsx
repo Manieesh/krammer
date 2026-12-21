@@ -1,17 +1,20 @@
 import { useEffect, useState } from "react";
 import Login from "./pages/Login";
 import VerifyEmail from "./pages/VerifyEmail";
+import ResetPassword from "./pages/ResetPassword";
 
 function App() {
-  const [isVerificationPage, setIsVerificationPage] = useState(false);
+  const [pathname, setPathname] = useState(window.location.pathname);
 
   useEffect(() => {
-    setIsVerificationPage(
-      window.location.pathname === "/verify-email"
-    );
+    const updatePath = () => setPathname(window.location.pathname);
+    window.addEventListener("popstate", updatePath);
+    return () => window.removeEventListener("popstate", updatePath);
   }, []);
 
-  return isVerificationPage ? <VerifyEmail /> : <Login />;
+  if (pathname === "/verify-email") return <VerifyEmail />;
+  if (pathname === "/reset-password") return <ResetPassword />;
+  return <Login />;
 }
 
 export default App;
