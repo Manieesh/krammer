@@ -1,0 +1,55 @@
+import "dotenv/config";
+import express from "express";
+import cors from "cors";
+import helmet from "helmet";
+import cookieParser from "cookie-parser";
+import rateLimit from "express-rate-limit";
+
+import healthRoutes from "./routes/health.routes.js";
+import notFound from "./middleware/notFound.js";
+import errorHandler from "./middleware/errorHandler.js";
+
+const app = express();
+
+app.disable("x-powered-by");
+app.use(helmet());
+
+const allowedOrigin = process.env.FRONTEND_URL;
+if (!allowedOrigin) {
+  throw new Error("FRONTEND_URL is not configured");
+}
+
+app.use(
+  cors({
+    origin(origin, callback) {
+      // Permit requests without an Origin header (health checks and server tools).
+      if (!origin || origin === allowedOrigin) return callback(null, true);
+      return callback(new Error("Origin not allowed by CORS"));
+    },
+    credentials: true,
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "X-CSRF-Token"],
+  })
+);
+
+app.use(express.json({ limit: "10kb" }));
+app.use(express.urlencoded({ extended: false, limit: "10kb" }));
+app.use(cookieParser());
+
+const apiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 100,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: "Too many requests. Please try again later.",
+  },
+});
+
+app.use("/api", apiLimiter);
+app.use("/api/health", healthRoutes);
+app.use(notFound);
+app.use(errorHandler);
+
+export default app;
