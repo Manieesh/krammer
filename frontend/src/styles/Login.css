@@ -763,3 +763,55 @@
     padding: 17px;
   }
 }
+
+
+/* DASHBOARD SPACING REFINEMENT */
+.dashboard-card {
+  padding: 30px 48px 26px;
+}
+
+.dashboard-card .login-header {
+  margin-bottom: 20px;
+}
+
+.dashboard-card .auth-brand-logo {
+  max-width: 190px;
+  min-height: 58px;
+  margin-bottom: 16px;
+  padding: 8px 14px;
+}
+
+.dashboard-card .auth-brand-logo img {
+  max-width: 160px;
+  max-height: 46px;
+}
+
+.dashboard-card .dashboard-avatar {
+  width: 50px;
+  height: 50px;
+  margin: 0 auto 12px;
+}
+
+.dashboard-card .dashboard-account {
+  padding: 17px 20px;
+}
+
+.dashboard-card .dashboard-logout {
+  margin-top: 17px;
+}
+
+.dashboard-card .security-note {
+  margin-top: 18px;
+}
+
+@media (max-width: 760px) {
+  .dashboard-card {
+    padding: 28px 26px 24px;
+  }
+}
+
+@media (max-width: 420px) {
+  .dashboard-card {
+    padding: 24px 18px 20px;
+  }
+}
