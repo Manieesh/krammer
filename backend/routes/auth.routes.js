@@ -294,7 +294,7 @@ router.post(
         email,
         emailVerified: true,
         accountStatus: "active",
-      });
+      }).select("+passwordHash");
 
       if (!user || !user.passwordHash) {
         return res.status(200).json(genericResponse);
