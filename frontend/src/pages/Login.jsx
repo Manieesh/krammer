@@ -102,7 +102,7 @@ function Login() {
         setPassword("");
         setConfirmPassword("");
       } else {
-        setMessage("Login successful. Your account is authenticated.");
+        window.location.assign("/dashboard");
       }
     } catch (error) {
       setMessageType("error");
