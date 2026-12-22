@@ -283,6 +283,32 @@ function Login() {
     }
   };
 
+  const resendRegistrationOtp = async () => {
+    if (loading) return;
+    setLoading(true);
+    setLoadingAction("registration-resend");
+    setMessage("");
+    try {
+      const csrfToken = await getCsrfToken();
+      const response = await fetch(`${API_URL}/auth/register/resend-phone-otp`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken },
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Unable to resend the registration OTP.");
+      setPhoneDeliveryStatus("pending");
+      setMessageType("info");
+      setMessage(data.message || "MSG91 accepted the resend request. Delivery is not confirmed yet.");
+    } catch (error) {
+      setMessageType("error");
+      setMessage(error.message || "Unable to resend the registration OTP.");
+    } finally {
+      setLoading(false);
+      setLoadingAction("");
+    }
+  };
+
   const checkPhoneOtpStatus = async () => {
     if (loading) return;
     setLoading(true);
@@ -440,6 +466,21 @@ function Login() {
                 error={errors.registrationOtp}
                 autoComplete="one-time-code"
               />
+            )}
+
+            {mode === "register" && registrationOtpSent && (
+              <div className="registration-otp-actions">
+                <button type="button" className="text-action" disabled={loading} onClick={resendRegistrationOtp}>
+                  {loading && loadingAction === "registration-resend"
+                    ? <LoadingContent>RESENDING OTP...</LoadingContent>
+                    : "Resend verification code"}
+                </button>
+                <button type="button" className="text-action phone-status-action" disabled={loading} onClick={checkPhoneOtpStatus}>
+                  {loading && loadingAction === "phone-status"
+                    ? <LoadingContent>CHECKING DELIVERY...</LoadingContent>
+                    : "Check SMS delivery"}
+                </button>
+              </div>
             )}
 
             {mode === "register" && (
