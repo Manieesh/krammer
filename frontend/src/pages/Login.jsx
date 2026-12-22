@@ -67,10 +67,10 @@ function Login() {
     } else if (mode === "register" && (password.length < 8 || password.length > 128)) {
       nextErrors.password = "Password must be between 8 and 128 characters";
     }
-    if (mode === "register" && registrationPhoneNumber.trim() && !/^\\+[1-9]\\d{7,14}$/.test(registrationPhoneNumber.replace(/[\\s()-]/g, ""))) {
+    if (mode === "register" && registrationPhoneNumber.trim() && !/^\+[1-9]\d{7,14}$/.test(registrationPhoneNumber.replace(/[\s()-]/g, ""))) {
       nextErrors.registrationPhoneNumber = "Enter a valid phone number with country code, or leave it blank.";
     }
-    if (mode === "register" && registrationOtpSent && !/^\\d{6}$/.test(registrationOtp)) {
+    if (mode === "register" && registrationOtpSent && !/^\d{6}$/.test(registrationOtp)) {
       nextErrors.registrationOtp = "Enter the 6-digit verification code.";
     }
     if (mode === "register" && password !== confirmPassword) {
@@ -90,7 +90,7 @@ function Login() {
     setLoadingAction(action);
     try {
       const csrfToken = await getCsrfToken();
-      const normalizedRegistrationPhone = registrationPhoneNumber.replace(/[\\s()-]/g, "");
+      const normalizedRegistrationPhone = registrationPhoneNumber.replace(/[\s()-]/g, "");
       const phoneRegistration = mode === "register" && Boolean(normalizedRegistrationPhone);
       const endpoint = mode === "register"
         ? phoneRegistration
@@ -436,7 +436,7 @@ function Login() {
                 type="text"
                 placeholder="Enter 6-digit OTP"
                 value={registrationOtp}
-                onChange={(event) => { setRegistrationOtp(event.target.value.replace(/\\D/g, "").slice(0, 6)); clearFieldError("registrationOtp"); }}
+                onChange={(event) => { setRegistrationOtp(event.target.value.replace(/\D/g, "").slice(0, 6)); clearFieldError("registrationOtp"); }}
                 error={errors.registrationOtp}
                 autoComplete="one-time-code"
               />
