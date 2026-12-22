@@ -622,7 +622,7 @@ async function msg91Request(url, method = "GET") {
   }
   const response = await fetch(url, {
     method,
-    headers: { authkey: authKey, "Content-Type": "application/json" },
+    headers: { authkey: authKey, "Content-Type": "application/json", accept: "application/json" },
     signal: AbortSignal.timeout(10000),
   });
   const result = await response.json().catch(() => ({}));
@@ -657,6 +657,7 @@ router.post(
         mobile: phoneNumber.replace("+", ""),
         otp_length: "6",
         otp_expiry: "5",
+        realTimeResponse: "1",
       });
       const sendResult = await msg91Request(`https://control.msg91.com/api/v5/otp?${query.toString()}`, "POST");
       if (sendResult.type !== "success" || !sendResult.request_id) {
