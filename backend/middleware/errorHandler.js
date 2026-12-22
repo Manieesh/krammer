@@ -21,8 +21,10 @@ export default function errorHandler(error, req, res, next) {
   res.status(statusCode).json({
     success: false,
     message:
-      statusCode >= 500
-        ? "Internal server error"
-        : error.message || "Request failed",
+      error.expose === true
+        ? error.message
+        : statusCode >= 500
+          ? "Internal server error"
+          : error.message || "Request failed",
   });
 }
