@@ -32,6 +32,9 @@ function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [registrationPhoneNumber, setRegistrationPhoneNumber] = useState("");
+  const [registrationOtp, setRegistrationOtp] = useState("");
+  const [registrationOtpSent, setRegistrationOtpSent] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState("");
@@ -64,6 +67,12 @@ function Login() {
     } else if (mode === "register" && (password.length < 8 || password.length > 128)) {
       nextErrors.password = "Password must be between 8 and 128 characters";
     }
+    if (mode === "register" && registrationPhoneNumber.trim() && !/^\\+[1-9]\\d{7,14}$/.test(registrationPhoneNumber.replace(/[\\s()-]/g, ""))) {
+      nextErrors.registrationPhoneNumber = "Enter a valid phone number with country code, or leave it blank.";
+    }
+    if (mode === "register" && registrationOtpSent && !/^\\d{6}$/.test(registrationOtp)) {
+      nextErrors.registrationOtp = "Enter the 6-digit verification code.";
+    }
     if (mode === "register" && password !== confirmPassword) {
       nextErrors.confirmPassword = "Passwords do not match";
     }
@@ -81,9 +90,17 @@ function Login() {
     setLoadingAction(action);
     try {
       const csrfToken = await getCsrfToken();
-      const endpoint = mode === "register" ? "register" : mode === "forgot" ? "forgot-password" : "login";
+      const normalizedRegistrationPhone = registrationPhoneNumber.replace(/[\\s()-]/g, "");
+      const phoneRegistration = mode === "register" && Boolean(normalizedRegistrationPhone);
+      const endpoint = mode === "register"
+        ? phoneRegistration
+          ? registrationOtpSent ? "register/verify-phone-otp" : "register/send-phone-otp"
+          : "register"
+        : mode === "forgot" ? "forgot-password" : "login";
       const body = mode === "register"
-        ? { name: name.trim(), email: email.trim(), password }
+        ? phoneRegistration && registrationOtpSent
+          ? { phoneNumber: normalizedRegistrationPhone, otp: registrationOtp }
+          : { name: name.trim(), email: email.trim(), password, ...(phoneRegistration ? { phoneNumber: normalizedRegistrationPhone } : {}) }
         : mode === "forgot" ? { email: email.trim() } : { email: email.trim(), password };
 
       const response = await fetch(`${API_URL}/auth/${endpoint}`, {
@@ -111,14 +128,21 @@ function Login() {
       if (mode === "forgot") {
         setMessage(data.message || "If an eligible account exists, reset instructions will be sent.");
       } else if (mode === "register") {
-        setMessage(
-          data.verificationEmailSent
+        if (phoneRegistration && !registrationOtpSent) {
+          setRegistrationOtpSent(true);
+          setMessageType("info");
+          setMessage(data.message || "OTP request accepted. Check the SMS delivery status before entering the code.");
+        } else {
+          setMessage(data.message || (data.verificationEmailSent
             ? "Account created! Check your inbox for the Krammer verification email."
-            : data.message || "Account created. Please request a verification email."
-        );
-        setMode("login");
-        setPassword("");
-        setConfirmPassword("");
+            : "Account created. Please request a verification email."));
+          setRegistrationOtpSent(false);
+          setRegistrationOtp("");
+          setRegistrationPhoneNumber("");
+          setMode("login");
+          setPassword("");
+          setConfirmPassword("");
+        }
       } else {
         window.location.assign("/dashboard");
       }
@@ -167,6 +191,8 @@ function Login() {
     setPhoneOtpSent(false);
     setPhoneOtp("");
     setPhoneDeliveryStatus("");
+    setRegistrationOtpSent(false);
+    setRegistrationOtp("");
     setErrors({});
     setMessage("");
     setPassword("");
@@ -313,7 +339,7 @@ function Login() {
   };
 
 
-  const submitLabel = mode === "login" ? "LOGIN" : mode === "register" ? "CREATE ACCOUNT" : "SEND RESET LINK";
+  const submitLabel = mode === "login" ? "LOGIN" : mode === "register" ? registrationOtpSent ? "VERIFY PHONE & CREATE ACCOUNT" : registrationPhoneNumber.trim() ? "SEND OTP & CONTINUE" : "CREATE ACCOUNT" : "SEND RESET LINK";
   const loadingLabel = loadingAction === "login"
     ? "LOGGING IN..."
     : loadingAction === "register"
@@ -389,6 +415,30 @@ function Login() {
                 showPassword={showPassword}
                 onTogglePassword={() => setShowPassword((previous) => !previous)}
                 autoComplete={mode === "register" ? "new-password" : "current-password"}
+              />
+            )}
+
+            {mode === "register" && (
+              <InputField
+                label="Mobile Number (Optional)"
+                type="tel"
+                placeholder="+91 9876543210"
+                value={registrationPhoneNumber}
+                onChange={(event) => { setRegistrationPhoneNumber(event.target.value); clearFieldError("registrationPhoneNumber"); }}
+                error={errors.registrationPhoneNumber}
+                autoComplete="tel"
+              />
+            )}
+
+            {mode === "register" && registrationOtpSent && (
+              <InputField
+                label="Phone Verification Code"
+                type="text"
+                placeholder="Enter 6-digit OTP"
+                value={registrationOtp}
+                onChange={(event) => { setRegistrationOtp(event.target.value.replace(/\\D/g, "").slice(0, 6)); clearFieldError("registrationOtp"); }}
+                error={errors.registrationOtp}
+                autoComplete="one-time-code"
               />
             )}
 
