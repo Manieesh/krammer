@@ -163,6 +163,10 @@ function Login() {
   const switchMode = (nextMode) => {
     if (loading) return;
     setMode(nextMode);
+    setPhoneMode(false);
+    setPhoneOtpSent(false);
+    setPhoneOtp("");
+    setPhoneDeliveryStatus("");
     setErrors({});
     setMessage("");
     setPassword("");
@@ -444,7 +448,7 @@ function Login() {
             <section className="phone-auth-panel" aria-label="Phone number login">
               <div className="phone-auth-heading">
                 <h3>{phoneOtpSent ? "Verify your number" : "Sign in with your phone"}</h3>
-                <p>{phoneOtpSent ? "Enter the one-time code we sent you." : "We'll send a one-time code to your mobile."}</p>
+                <p>{phoneOtpSent ? "Enter the one-time code sent to your mobile. New users will create an account after verification." : "New to Krammer? Your account will be created after verification. Existing phone accounts can sign in here."}</p>
               </div>
               <form onSubmit={phoneOtpSent ? verifyPhoneOtp : sendPhoneOtp} noValidate>
                 {!phoneOtpSent ? (
