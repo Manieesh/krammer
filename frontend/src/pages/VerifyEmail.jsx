@@ -66,7 +66,7 @@ function VerifyEmail() {
         <header className="login-header">
           <div className="auth-brand-logo"><img src="/krammer-logo.png" alt="Krammer" /></div>
           <div className={`auth-result-icon ${status}`}>
-            <StatusIcon size={34} strokeWidth={1.8} />
+            <StatusIcon className={status === "verifying" ? "loading-spinner" : undefined} size={34} strokeWidth={1.8} />
           </div>
           <h2>
             {status === "verifying"
@@ -75,7 +75,7 @@ function VerifyEmail() {
                 ? "Email Verified!"
                 : "Verification Failed"}
           </h2>
-          <p>{message}</p>
+          <p role="status" aria-live="polite">{message}</p>
         </header>
 
         {(status === "success" || status === "error") && (
