@@ -736,6 +736,56 @@ router.post(
 );
 
 router.post(
+  "/register/resend-phone-otp",
+  phoneSendLimiter,
+  csrfSynchronisedProtection,
+  async (req, res, next) => {
+    try {
+      const pending = req.session.pendingPhoneRegistration;
+      if (!pending?.phoneNumber || !pending?.email) {
+        return res.status(400).json({ success: false, message: "Your registration session expired. Please start registration again." });
+      }
+      const lastSentAt = req.session.phoneOtpSentAt || 0;
+      if (Date.now() - lastSentAt < 30 * 1000) {
+        return res.status(429).json({ success: false, message: "Please wait 30 seconds before requesting another OTP." });
+      }
+      const query = new URLSearchParams({
+        template_id: process.env.MSG91_OTP_TEMPLATE_ID,
+        mobile: pending.phoneNumber.replace("+", ""),
+        otp_length: "6",
+        otp_expiry: "5",
+        realTimeResponse: "1",
+      });
+      const sendResult = await msg91Request(`https://control.msg91.com/api/v5/otp?${query.toString()}`, "POST");
+      if (sendResult.type !== "success" || !sendResult.request_id) {
+        const error = new Error("MSG91 could not accept the resend request. Check the OTP configuration and try again.");
+        error.statusCode = 502;
+        error.expose = true;
+        throw error;
+      }
+      const requestedAt = Date.now();
+      req.session.pendingPhoneRegistration.requestId = String(sendResult.request_id);
+      req.session.pendingPhoneRegistration.requestedAt = requestedAt;
+      req.session.pendingPhoneAuth = {
+        phoneNumber: pending.phoneNumber,
+        name: pending.name,
+        requestId: String(sendResult.request_id),
+        requestedAt,
+      };
+      req.session.phoneOtpSentAt = requestedAt;
+      await new Promise((resolve, reject) => req.session.save((error) => error ? reject(error) : resolve()));
+      return res.status(200).json({
+        success: true,
+        requestAccepted: true,
+        message: "MSG91 accepted the resend request. SMS delivery is not confirmed yet.",
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+router.post(
   "/register/verify-phone-otp",
   phoneVerifyLimiter,
   csrfSynchronisedProtection,
