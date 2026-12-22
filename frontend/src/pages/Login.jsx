@@ -43,6 +43,7 @@ function Login() {
   const [phoneName, setPhoneName] = useState("");
   const [phoneOtp, setPhoneOtp] = useState("");
   const [phoneOtpSent, setPhoneOtpSent] = useState(false);
+  const [phoneDeliveryStatus, setPhoneDeliveryStatus] = useState("");
 
   const clearFieldError = (field) => {
     setErrors((previous) => ({ ...previous, [field]: "" }));
@@ -238,12 +239,38 @@ function Login() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Unable to send OTP.");
       setPhoneNumber(normalizedPhone);
+      setPhoneOtp("");
       setPhoneOtpSent(true);
-      setMessageType("success");
-      setMessage(data.message || "OTP sent. It expires in 5 minutes.");
+      setPhoneDeliveryStatus("pending");
+      setMessageType("info");
+      setMessage(data.message || "MSG91 accepted the OTP request. SMS delivery is not confirmed yet.");
     } catch (error) {
       setMessageType("error");
       setMessage(error.message || "Unable to send OTP.");
+    } finally {
+      setLoading(false);
+      setLoadingAction("");
+    }
+  };
+
+  const checkPhoneOtpStatus = async () => {
+    if (loading) return;
+    setLoading(true);
+    setLoadingAction("phone-status");
+    setMessage("");
+    try {
+      const response = await fetch(`${API_URL}/auth/phone/status`, {
+        method: "GET",
+        credentials: "include",
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Unable to check SMS delivery status.");
+      setPhoneDeliveryStatus(data.status || "pending");
+      setMessageType(data.status === "failed" ? "error" : data.status === "delivered" ? "success" : "info");
+      setMessage(data.message || "Delivery status is not available yet.");
+    } catch (error) {
+      setMessageType("error");
+      setMessage(error.message || "Unable to check SMS delivery status.");
     } finally {
       setLoading(false);
       setLoadingAction("");
@@ -454,13 +481,24 @@ function Login() {
                         : "VERIFY & LOGIN"}
                     </button>
                     <button type="button" className="text-action" disabled={loading}
-                      onClick={() => { setPhoneOtpSent(false); setPhoneOtp(""); setMessage(""); }}>
+                      onClick={() => { setPhoneOtpSent(false); setPhoneOtp(""); setPhoneDeliveryStatus(""); setMessage(""); }}>
                       Change phone number
                     </button>
                     <button type="button" className="text-action" disabled={loading}
                       onClick={sendPhoneOtp}>
-                      Resend OTP
+                      {loading && loadingAction === "phone-send"
+                        ? <LoadingContent>RESENDING OTP...</LoadingContent>
+                        : "Resend OTP"}
                     </button>
+                    <button type="button" className="text-action phone-status-action" disabled={loading}
+                      onClick={checkPhoneOtpStatus}>
+                      {loading && loadingAction === "phone-status"
+                        ? <LoadingContent>CHECKING DELIVERY...</LoadingContent>
+                        : "Check SMS delivery"}
+                    </button>
+                    {phoneDeliveryStatus === "failed" && (
+                      <p className="phone-delivery-help">The SMS was not delivered. Check the MSG91 OTP logs for the failure reason, then try resending after fixing the issue.</p>
+                    )}
                   </>
                 )}
               </form>
