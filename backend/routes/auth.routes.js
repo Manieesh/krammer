@@ -647,11 +647,6 @@ router.post(
       }
 
       const { phoneNumber, name } = validation.data;
-      const existingUser = await User.findOne({ phoneNumber });
-      if (existingUser && existingUser.accountStatus !== "active") {
-        return res.status(403).json({ success: false, message: "This account is currently unavailable." });
-      }
-
       const lastSentAt = req.session.phoneOtpSentAt || 0;
       if (Date.now() - lastSentAt < 30 * 1000) {
         return res.status(429).json({ success: false, message: "Please wait 30 seconds before requesting another OTP." });
