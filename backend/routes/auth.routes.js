@@ -659,29 +659,109 @@ router.post(
         otp_expiry: "5",
       });
       const sendResult = await msg91Request(`https://control.msg91.com/api/v5/otp?${query.toString()}`, "POST");
-      if (sendResult.type !== "success") {
-        const error = new Error("Unable to send OTP. Check the phone number and try again.");
+      if (sendResult.type !== "success" || !sendResult.request_id) {
+        console.error("MSG91 did not accept the OTP request.", {
+          type: sendResult.type || "unknown",
+          message: typeof sendResult.message === "string" ? sendResult.message.slice(0, 160) : undefined,
+        });
+        const error = new Error("MSG91 could not accept the OTP request. Check your OTP template, Sender ID, DLT mapping, and Authkey.");
         error.statusCode = 502;
         throw error;
       }
 
+      const requestedAt = Date.now();
       req.session.pendingPhoneAuth = {
         phoneNumber,
         name: name || "",
-        requestedAt: Date.now(),
+        requestId: String(sendResult.request_id),
+        requestedAt,
       };
-      req.session.phoneOtpSentAt = Date.now();
+      req.session.phoneOtpSentAt = requestedAt;
       await new Promise((resolve, reject) => req.session.save((error) => error ? reject(error) : resolve()));
 
       return res.status(200).json({
         success: true,
-        message: "If the number can be used, an OTP has been sent. It expires in 5 minutes.",
+        requestAccepted: true,
+        requestId: String(sendResult.request_id),
+        message: "MSG91 accepted the OTP request. SMS delivery is not confirmed yet. You can check its delivery status below.",
+        expiresInSeconds: 300,
       });
     } catch (error) {
       next(error);
     }
   }
 );
+
+// GET /api/auth/phone/status
+// MSG91 delivery reports can lag behind the initial OTP API response.
+router.get("/phone/status", async (req, res, next) => {
+  try {
+    const pending = req.session?.pendingPhoneAuth;
+    if (!pending?.requestId || !pending?.requestedAt) {
+      return res.status(404).json({
+        success: false,
+        message: "No active OTP request was found. Request a new code.",
+      });
+    }
+
+    const requestedDate = new Date(pending.requestedAt);
+    const dateParts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Kolkata",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).formatToParts(requestedDate);
+    const date = Object.fromEntries(dateParts.map((part) => [part.type, part.value]));
+    const reportDate = `${date.year}-${date.month}-${date.day}`;
+    const query = new URLSearchParams({
+      startDate: reportDate,
+      endDate: reportDate,
+      requestId: pending.requestId,
+      fields: "requestDate,status,deliveryDate,deliveryTime,telNum,requestId,failureReason,statusCode,pauseReason",
+      limit: "10",
+    });
+    const report = await msg91Request(
+      `https://control.msg91.com/api/v5/report/logs/p/otp?${query.toString()}`
+    );
+    const rows = Array.isArray(report.data) ? report.data : [];
+    const row = rows.find((item) => String(item.requestId || "") === pending.requestId);
+
+    if (!row) {
+      return res.status(200).json({
+        success: true,
+        status: "pending",
+        message: "MSG91 has accepted the request, but its delivery report is not available yet. Please wait a little and check again.",
+      });
+    }
+
+    const providerStatus = String(row.status || "").toLowerCase();
+    if (providerStatus === "delivered" || providerStatus === "1") {
+      return res.status(200).json({
+        success: true,
+        status: "delivered",
+        message: "MSG91 reports that the OTP SMS was delivered.",
+      });
+    }
+    if (providerStatus === "failed" || providerStatus === "2") {
+      const reason = typeof row.failureReason === "string" && row.failureReason.trim()
+        ? row.failureReason.trim().slice(0, 180)
+        : "The mobile network or SMS provider rejected the message.";
+      return res.status(200).json({
+        success: true,
+        status: "failed",
+        message: `MSG91 reports that the SMS was not delivered: ${reason}`,
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      status: "pending",
+      message: "The SMS delivery report is still pending. Please check again shortly.",
+    });
+  } catch (error) {
+    next(error);
+  }
+});
 
 router.post(
   "/phone/verify-otp",
