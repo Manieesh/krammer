@@ -1194,3 +1194,26 @@
     padding: 26px 20px 24px;
   }
 }
+
+
+.phone-status-action {
+  margin-top: 8px !important;
+  text-decoration: none;
+  color: #55536A;
+}
+
+.phone-status-action:hover {
+  color: #10069F;
+}
+
+.phone-delivery-help {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border: 1px solid #FECACA;
+  border-radius: 8px;
+  background: #FEF2F2;
+  color: #991B1B;
+  font-size: 11px;
+  line-height: 1.55;
+  text-align: center;
+}
