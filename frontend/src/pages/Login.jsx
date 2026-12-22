@@ -50,7 +50,7 @@ function Login() {
     }
     if (!email.trim()) {
       nextErrors.email = "Email address is required";
-    } else if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email.trim())) {
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       nextErrors.email = "Enter a valid email address";
     }
     if (mode !== "forgot" && !password) {
