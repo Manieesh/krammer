@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { LogOut, ShieldCheck, UserRound } from "lucide-react";
+import { LoaderCircle, LogOut, ShieldCheck, UserRound } from "lucide-react";
 import "../styles/Login.css";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
@@ -53,6 +53,7 @@ function Dashboard() {
   }, []);
 
   const handleLogout = async () => {
+    if (loggingOut) return;
     setLoggingOut(true);
     setError("");
     try {
@@ -69,7 +70,8 @@ function Dashboard() {
       <main className="login-page">
         <section className="login-card auth-secondary-card dashboard-loading-card">
           <div className="auth-brand-logo"><img src="/krammer-logo.png" alt="Krammer" /></div>
-          <p className="dashboard-loading">Checking your secure session...</p>
+          <LoaderCircle className="loading-spinner dashboard-session-spinner" size={30} aria-hidden="true" />
+          <p className="dashboard-loading" role="status" aria-live="polite">Checking your secure session...</p>
         </section>
       </main>
     );
@@ -103,7 +105,14 @@ function Dashboard() {
         </div>
         {error && <p className="status-message error" role="alert">{error}</p>}
         <button className="login-button dashboard-logout" onClick={handleLogout} disabled={loggingOut}>
-          <LogOut size={16} />{loggingOut ? "SIGNING OUT..." : "SIGN OUT"}
+          {loggingOut ? (
+            <span className="button-loading-content" role="status" aria-live="polite">
+              <LoaderCircle className="loading-spinner" size={17} aria-hidden="true" />
+              <span>SIGNING OUT...</span>
+            </span>
+          ) : (
+            <><LogOut size={16} />SIGN OUT</>
+          )}
         </button>
         <div className="security-note"><ShieldCheck size={15} /><span>Protected Krammer Session</span></div>
       </section>
