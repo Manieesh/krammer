@@ -968,3 +968,48 @@
     padding-bottom: 24px;
   }
 }
+
+
+/* CONSISTENT ASYNC ACTION LOADING INDICATORS */
+.button-loading-content {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  line-height: 1;
+}
+
+.loading-spinner {
+  flex: 0 0 auto;
+  animation: krammer-spinner-rotate 0.85s linear infinite;
+  transform-origin: center;
+}
+
+@keyframes krammer-spinner-rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.login-button:disabled,
+.google-button:disabled,
+.text-action:disabled {
+  opacity: 0.72;
+  cursor: wait;
+  transform: none;
+}
+
+.google-button:disabled:hover {
+  background: #FFFFFF;
+  border-color: #DADADA;
+}
+
+.dashboard-session-spinner {
+  color: #10069F;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-spinner {
+    animation-duration: 2s;
+  }
+}
