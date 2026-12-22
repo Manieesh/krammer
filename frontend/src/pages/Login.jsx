@@ -211,7 +211,7 @@ function Login() {
     setMessage("Google sign-in was cancelled or could not be started. Please try again.");
   };
   const sendPhoneOtp = async (event) => {
-    event.preventDefault();
+    event?.preventDefault?.();
     if (loading) return;
     const normalizedPhone = phoneNumber.replace(/[\s()-]/g, "");
     if (!/^\+[1-9]\d{7,14}$/.test(normalizedPhone)) {
