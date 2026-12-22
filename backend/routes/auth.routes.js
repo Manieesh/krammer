@@ -653,6 +653,163 @@ async function msg91Request(url, method = "GET") {
   return result;
 }
 
+// Optional phone verification during email/password registration.
+// The account is created only after MSG91 confirms the OTP.
+const phoneRegistrationSchema = z.object({
+  name: z.string().trim().min(2).max(80),
+  email: z.string().trim().email().max(254),
+  password: z.string().min(8).max(128),
+  phoneNumber: phoneSchema,
+});
+
+router.post(
+  "/register/send-phone-otp",
+  phoneSendLimiter,
+  csrfSynchronisedProtection,
+  async (req, res, next) => {
+    try {
+      const validation = phoneRegistrationSchema.safeParse(req.body);
+      if (!validation.success) {
+        return res.status(400).json({ success: false, message: "Enter valid registration details and a phone number with country code." });
+      }
+
+      const { name, password, phoneNumber } = validation.data;
+      const email = validation.data.email.toLowerCase();
+      const existingEmail = await User.findOne({ email }).select("_id");
+      if (existingEmail) {
+        return res.status(409).json({ success: false, message: "An account with this email already exists. Please log in instead." });
+      }
+      const existingPhone = await User.findOne({ phoneNumber }).select("_id");
+      if (existingPhone) {
+        return res.status(409).json({ success: false, message: "This phone number is already linked to a Krammer account. Log in using the phone login option." });
+      }
+
+      const lastSentAt = req.session.phoneOtpSentAt || 0;
+      if (Date.now() - lastSentAt < 30 * 1000) {
+        return res.status(429).json({ success: false, message: "Please wait 30 seconds before requesting another OTP." });
+      }
+
+      const query = new URLSearchParams({
+        template_id: process.env.MSG91_OTP_TEMPLATE_ID,
+        mobile: phoneNumber.replace("+", ""),
+        otp_length: "6",
+        otp_expiry: "5",
+        realTimeResponse: "1",
+      });
+      const sendResult = await msg91Request(`https://control.msg91.com/api/v5/otp?${query.toString()}`, "POST");
+      if (sendResult.type !== "success" || !sendResult.request_id) {
+        const error = new Error("MSG91 could not accept the registration OTP. Check your Authkey, approved template, Sender ID and DLT mapping.");
+        error.statusCode = 502;
+        error.expose = true;
+        throw error;
+      }
+
+      const passwordHash = await bcrypt.hash(password, 12);
+      const requestedAt = Date.now();
+      req.session.pendingPhoneRegistration = {
+        name,
+        email,
+        passwordHash,
+        phoneNumber,
+        requestId: String(sendResult.request_id),
+        requestedAt,
+      };
+      req.session.pendingPhoneAuth = {
+        phoneNumber,
+        name,
+        requestId: String(sendResult.request_id),
+        requestedAt,
+      };
+      req.session.phoneOtpSentAt = requestedAt;
+      await new Promise((resolve, reject) => req.session.save((error) => error ? reject(error) : resolve()));
+
+      return res.status(200).json({
+        success: true,
+        requestAccepted: true,
+        message: "MSG91 accepted the verification request. Your account will be created only after your phone number is verified.",
+        expiresInSeconds: 300,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+router.post(
+  "/register/verify-phone-otp",
+  phoneVerifyLimiter,
+  csrfSynchronisedProtection,
+  async (req, res, next) => {
+    try {
+      const validation = verifyPhoneOtpSchema.safeParse(req.body);
+      if (!validation.success) {
+        return res.status(400).json({ success: false, message: "Enter the valid 6-digit OTP." });
+      }
+
+      const { phoneNumber, otp } = validation.data;
+      const pending = req.session.pendingPhoneRegistration;
+      if (!pending || pending.phoneNumber !== phoneNumber || Date.now() - pending.requestedAt > 5 * 60 * 1000) {
+        return res.status(400).json({ success: false, message: "Your registration OTP has expired. Request a new code to continue." });
+      }
+
+      const query = new URLSearchParams({ otp, mobile: phoneNumber.replace("+", "") });
+      const verifyResult = await msg91Request(`https://control.msg91.com/api/v5/otp/verify?${query.toString()}`);
+      if (verifyResult.type !== "success") {
+        return res.status(400).json({ success: false, message: "The OTP is incorrect or has expired. Please try again." });
+      }
+
+      const existingEmail = await User.findOne({ email: pending.email }).select("_id");
+      if (existingEmail) {
+        return res.status(409).json({ success: false, message: "An account with this email was created meanwhile. Please log in." });
+      }
+      const existingPhone = await User.findOne({ phoneNumber }).select("_id");
+      if (existingPhone) {
+        return res.status(409).json({ success: false, message: "This phone number is already linked to an account. Please use phone login." });
+      }
+
+      const { token, tokenHash, expiresAt } = createVerificationToken();
+      const user = await User.create({
+        name: pending.name,
+        email: pending.email,
+        passwordHash: pending.passwordHash,
+        phoneNumber,
+        phoneVerified: true,
+        emailVerified: false,
+        emailVerificationTokenHash: tokenHash,
+        emailVerificationExpires: expiresAt,
+      });
+
+      req.session.pendingPhoneRegistration = undefined;
+      req.session.pendingPhoneAuth = undefined;
+      req.session.phoneOtpSentAt = undefined;
+      await new Promise((resolve, reject) => req.session.save((error) => error ? reject(error) : resolve()));
+
+      let verificationEmailSent = true;
+      try {
+        await sendVerificationEmail({ email: user.email, name: user.name, token });
+      } catch (emailError) {
+        verificationEmailSent = false;
+        console.error("Registration verification email delivery failed.");
+      }
+
+      return res.status(201).json({
+        success: true,
+        message: verificationEmailSent
+          ? "Phone verified and account created. Check your email to complete email verification."
+          : "Phone verified and account created, but the verification email could not be sent. Request it again from the login page.",
+        phoneVerified: true,
+        emailVerified: false,
+        verificationEmailSent,
+      });
+    } catch (error) {
+      if (error.code === 11000) {
+        return res.status(409).json({ success: false, message: "An account already exists with this email or phone number." });
+      }
+      next(error);
+    }
+  }
+);
+
 router.post(
   "/phone/send-otp",
   phoneSendLimiter,
