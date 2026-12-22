@@ -1070,3 +1070,127 @@
 .phone-auth-panel .status-message.error {
   background: #FEF2F2;
 }
+
+
+/* LOGIN METHOD SWITCH + CLEAN PHONE OTP FLOW */
+.auth-method-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  width: 100%;
+  margin: 0 0 24px;
+  padding: 4px;
+  border: 1px solid #E8E7F2;
+  border-radius: 10px;
+  background: #F7F7FC;
+}
+
+.auth-method-switch button {
+  min-height: 40px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #666477;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background .18s ease, color .18s ease, box-shadow .18s ease;
+}
+
+.auth-method-switch button.active {
+  background: #FFFFFF;
+  color: #10069F;
+  box-shadow: 0 1px 5px rgba(20, 15, 80, .12);
+}
+
+.auth-method-switch button:focus-visible {
+  outline: 2px solid #10069F;
+  outline-offset: 2px;
+}
+
+.phone-auth-panel {
+  margin: 0;
+}
+
+.phone-auth-heading {
+  margin: 2px 0 22px;
+  text-align: center;
+}
+
+.phone-auth-heading h3 {
+  margin: 0 0 7px;
+  color: #191919;
+  font-size: 20px;
+  font-weight: 750;
+  letter-spacing: -.35px;
+}
+
+.phone-auth-heading p {
+  margin: 0;
+  color: #85838F;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.phone-auth-panel .input-label {
+  margin: 0 0 7px;
+}
+
+.phone-auth-panel .phone-label {
+  margin-top: 16px;
+}
+
+.phone-auth-panel .input-wrapper {
+  height: 48px;
+  border-radius: 8px;
+}
+
+.phone-auth-panel .input-wrapper input {
+  font-size: 14px;
+}
+
+.phone-auth-panel .phone-action {
+  height: 48px;
+  margin-top: 20px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.phone-auth-panel .phone-otp-hint {
+  margin: 0 0 18px;
+  padding: 11px 12px;
+  border: 1px solid #E8E7F2;
+  border-radius: 8px;
+  background: #F8F8FF;
+  color: #55536A;
+  font-size: 12px;
+}
+
+.phone-auth-panel .status-message {
+  margin-top: 14px;
+}
+
+.login-form-panel {
+  padding: 42px 54px;
+}
+
+.login-form-panel .login-header {
+  margin-bottom: 24px;
+}
+
+@media (max-width: 760px) {
+  .login-form-panel {
+    padding: 32px 28px 30px;
+  }
+
+  .auth-method-switch {
+    margin-bottom: 20px;
+  }
+}
+
+@media (max-width: 420px) {
+  .login-form-panel {
+    padding: 26px 20px 24px;
+  }
+}
