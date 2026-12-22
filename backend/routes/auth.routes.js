@@ -620,16 +620,34 @@ async function msg91Request(url, method = "GET") {
     error.statusCode = 503;
     throw error;
   }
-  const response = await fetch(url, {
-    method,
-    headers: { authkey: authKey, "Content-Type": "application/json", accept: "application/json" },
-    signal: AbortSignal.timeout(10000),
-  });
+  let response;
+  try {
+    response = await fetch(url, {
+      method,
+      headers: { authkey: authKey, "Content-Type": "application/json", accept: "application/json" },
+      signal: AbortSignal.timeout(10000),
+    });
+  } catch (providerError) {
+    console.error("MSG91 OTP provider request could not be reached.", {
+      name: providerError?.name || "ProviderNetworkError",
+    });
+    const error = new Error("Krammer could not reach MSG91. Check your internet connection and try again.");
+    error.statusCode = 502;
+    error.expose = true;
+    throw error;
+  }
+
   const result = await response.json().catch(() => ({}));
   if (!response.ok) {
     console.error("MSG91 OTP provider request failed.", { status: response.status });
-    const error = new Error("Unable to process phone verification. Please try again later.");
+    const message = response.status === 401
+      ? "MSG91 rejected the Authkey. Check that the backend .env contains the correct active Authkey and that its IP security allows this server."
+      : response.status === 400
+        ? "MSG91 rejected the OTP request. Check the OTP Template ID, approved template status, Sender ID, DLT mapping, and phone number format."
+        : "MSG91 is temporarily unable to process this request. Please try again later.";
+    const error = new Error(message);
     error.statusCode = 502;
+    error.expose = true;
     throw error;
   }
   return result;
@@ -667,6 +685,7 @@ router.post(
         });
         const error = new Error("MSG91 could not accept the OTP request. Check your OTP template, Sender ID, DLT mapping, and Authkey.");
         error.statusCode = 502;
+        error.expose = true;
         throw error;
       }
 
