@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ShieldCheck } from "lucide-react";
+import { LoaderCircle, ShieldCheck } from "lucide-react";
 import InputField from "../components/InputField";
 import "../styles/Login.css";
 
@@ -27,6 +27,7 @@ function ResetPassword() {
 
   const submit = async (event) => {
     event.preventDefault();
+    if (loading) return;
     setMessage("");
 
     if (password.length < 8 || password.length > 128) {
@@ -99,7 +100,12 @@ function ResetPassword() {
               autoComplete="new-password"
             />
             <button className="login-button" type="submit" disabled={loading}>
-              {loading ? "PLEASE WAIT..." : "RESET PASSWORD"}
+              {loading ? (
+                <span className="button-loading-content" role="status" aria-live="polite">
+                  <LoaderCircle className="loading-spinner" size={17} aria-hidden="true" />
+                  <span>RESETTING PASSWORD...</span>
+                </span>
+              ) : "RESET PASSWORD"}
             </button>
           </form>
         )}
