@@ -1013,3 +1013,60 @@
     animation-duration: 2s;
   }
 }
+
+
+/* PHONE NUMBER OTP AUTHENTICATION */
+.phone-auth-panel {
+  width: 100%;
+  margin-top: 2px;
+}
+
+.phone-auth-panel h3 {
+  margin: 0 0 16px;
+  color: #191919;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.phone-auth-panel .separator {
+  margin: 18px 0;
+}
+
+.phone-auth-panel .input-label {
+  margin-top: 12px;
+}
+
+.phone-auth-panel .phone-label {
+  margin-top: 14px;
+}
+
+.phone-auth-panel .phone-action {
+  margin-top: 18px;
+}
+
+.phone-otp-hint {
+  margin-bottom: 12px;
+  color: #666666;
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.phone-auth-panel .text-action {
+  margin-top: 12px;
+}
+
+.phone-auth-panel .status-message {
+  padding: 9px 10px;
+  border-radius: 7px;
+  font-size: 11px;
+}
+
+.phone-auth-panel .status-message.success {
+  background: #F0FDF4;
+}
+
+.phone-auth-panel .status-message.error {
+  background: #FEF2F2;
+}
