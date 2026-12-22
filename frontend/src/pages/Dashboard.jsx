@@ -99,9 +99,9 @@ function Dashboard() {
           <p>You are securely signed in to your account.</p>
         </header>
         <div className="dashboard-account">
-          <span className="dashboard-field-label">ACCOUNT EMAIL</span>
-          <strong>{user.email}</strong>
-          <span className="dashboard-verified"><ShieldCheck size={15} />Email verified</span>
+          <span className="dashboard-field-label">{user.email ? "ACCOUNT EMAIL" : "PHONE NUMBER"}</span>
+          <strong>{user.email || user.phoneNumber}</strong>
+          <span className="dashboard-verified"><ShieldCheck size={15} />{user.email ? "Email verified" : "Phone number verified"}</span>
         </div>
         {error && <p className="status-message error" role="alert">{error}</p>}
         <button className="login-button dashboard-logout" onClick={handleLogout} disabled={loggingOut}>
