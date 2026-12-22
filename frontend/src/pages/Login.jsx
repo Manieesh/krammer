@@ -38,6 +38,11 @@ function Login() {
   const [messageType, setMessageType] = useState("info");
   const [loading, setLoading] = useState(false);
   const [loadingAction, setLoadingAction] = useState("");
+  const [phoneMode, setPhoneMode] = useState(false);
+  const [phoneNumber, setPhoneNumber] = useState("+91");
+  const [phoneName, setPhoneName] = useState("");
+  const [phoneOtp, setPhoneOtp] = useState("");
+  const [phoneOtpSent, setPhoneOtpSent] = useState(false);
 
   const clearFieldError = (field) => {
     setErrors((previous) => ({ ...previous, [field]: "" }));
@@ -205,6 +210,77 @@ function Login() {
     setMessageType("error");
     setMessage("Google sign-in was cancelled or could not be started. Please try again.");
   };
+  const sendPhoneOtp = async (event) => {
+    event.preventDefault();
+    if (loading) return;
+    const normalizedPhone = phoneNumber.replace(/[\s()-]/g, "");
+    if (!/^\+[1-9]\d{7,14}$/.test(normalizedPhone)) {
+      setMessageType("error");
+      setMessage("Enter a valid phone number with country code, such as +919876543210.");
+      return;
+    }
+    if (phoneName.trim().length < 2) {
+      setMessageType("error");
+      setMessage("Enter your name to continue with phone verification.");
+      return;
+    }
+    setLoading(true);
+    setLoadingAction("phone-send");
+    setMessage("");
+    try {
+      const csrfToken = await getCsrfToken();
+      const response = await fetch(`${API_URL}/auth/phone/send-otp`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken },
+        body: JSON.stringify({ phoneNumber: normalizedPhone, name: phoneName.trim() }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Unable to send OTP.");
+      setPhoneNumber(normalizedPhone);
+      setPhoneOtpSent(true);
+      setMessageType("success");
+      setMessage(data.message || "OTP sent. It expires in 5 minutes.");
+    } catch (error) {
+      setMessageType("error");
+      setMessage(error.message || "Unable to send OTP.");
+    } finally {
+      setLoading(false);
+      setLoadingAction("");
+    }
+  };
+
+  const verifyPhoneOtp = async (event) => {
+    event.preventDefault();
+    if (loading) return;
+    if (!/^\d{6}$/.test(phoneOtp)) {
+      setMessageType("error");
+      setMessage("Enter the 6-digit OTP sent to your phone.");
+      return;
+    }
+    setLoading(true);
+    setLoadingAction("phone-verify");
+    setMessage("");
+    try {
+      const csrfToken = await getCsrfToken();
+      const response = await fetch(`${API_URL}/auth/phone/verify-otp`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken },
+        body: JSON.stringify({ phoneNumber, otp: phoneOtp }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Phone verification failed.");
+      window.location.assign("/dashboard");
+    } catch (error) {
+      setMessageType("error");
+      setMessage(error.message || "Phone verification failed.");
+    } finally {
+      setLoading(false);
+      setLoadingAction("");
+    }
+  };
+
 
   const submitLabel = mode === "login" ? "LOGIN" : mode === "register" ? "CREATE ACCOUNT" : "SEND RESET LINK";
   const loadingLabel = loadingAction === "login"
@@ -318,6 +394,59 @@ function Login() {
                 <GoogleButton onSuccess={handleGoogleLogin} onError={handleGoogleError} />
               )}
             </>
+          )}
+
+          {mode === "login" && (
+            <section className="phone-auth-panel" aria-label="Phone number login">
+              <div className="separator"><span></span><p>OR</p><span></span></div>
+              <h3>Continue with phone</h3>
+              <form onSubmit={phoneOtpSent ? verifyPhoneOtp : sendPhoneOtp} noValidate>
+                {!phoneOtpSent ? (
+                  <>
+                    <label className="input-label" htmlFor="phone-name">Your Name</label>
+                    <div className="input-wrapper">
+                      <input id="phone-name" type="text" autoComplete="name" placeholder="Enter your name"
+                        value={phoneName} onChange={(event) => setPhoneName(event.target.value)} />
+                    </div>
+                    <label className="input-label phone-label" htmlFor="phone-number">Mobile Number</label>
+                    <div className="input-wrapper">
+                      <input id="phone-number" type="tel" inputMode="tel" autoComplete="tel"
+                        placeholder="+919876543210" value={phoneNumber}
+                        onChange={(event) => setPhoneNumber(event.target.value)} />
+                    </div>
+                    <button type="submit" className="login-button phone-action" disabled={loading}>
+                      {loading && loadingAction === "phone-send"
+                        ? <LoadingContent>SENDING OTP...</LoadingContent>
+                        : "SEND OTP"}
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <p className="phone-otp-hint">Enter the 6-digit code sent to {phoneNumber}.</p>
+                    <label className="input-label" htmlFor="phone-otp">Verification Code</label>
+                    <div className="input-wrapper">
+                      <input id="phone-otp" type="text" inputMode="numeric" autoComplete="one-time-code"
+                        placeholder="Enter 6-digit OTP" maxLength={6} value={phoneOtp}
+                        onChange={(event) => setPhoneOtp(event.target.value.replace(/\D/g, "").slice(0, 6))} />
+                    </div>
+                    <button type="submit" className="login-button phone-action" disabled={loading}>
+                      {loading && loadingAction === "phone-verify"
+                        ? <LoadingContent>VERIFYING OTP...</LoadingContent>
+                        : "VERIFY & LOGIN"}
+                    </button>
+                    <button type="button" className="text-action" disabled={loading}
+                      onClick={() => { setPhoneOtpSent(false); setPhoneOtp(""); setMessage(""); }}>
+                      Change phone number
+                    </button>
+                    <button type="button" className="text-action" disabled={loading}
+                      onClick={sendPhoneOtp}>
+                      Resend OTP
+                    </button>
+                  </>
+                )}
+              </form>
+              {message && <p className={`status-message ${messageType}`} role="status">{message}</p>}
+            </section>
           )}
 
           <footer className="login-footer">
