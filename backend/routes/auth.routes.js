@@ -626,7 +626,7 @@ async function msg91Request(url, method = "GET") {
     signal: AbortSignal.timeout(10000),
   });
   const result = await response.json().catch(() => ({}));
-  if (!response.ok || result.type !== "success") {
+  if (!response.ok) {
     console.error("MSG91 OTP provider request failed.", { status: response.status });
     const error = new Error("Unable to process phone verification. Please try again later.");
     error.statusCode = 502;
@@ -663,7 +663,12 @@ router.post(
         otp_length: "6",
         otp_expiry: "5",
       });
-      await msg91Request(`https://control.msg91.com/api/v5/otp?${query.toString()}`, "POST");
+      const sendResult = await msg91Request(`https://control.msg91.com/api/v5/otp?${query.toString()}`, "POST");
+      if (sendResult.type !== "success") {
+        const error = new Error("Unable to send OTP. Check the phone number and try again.");
+        error.statusCode = 502;
+        throw error;
+      }
 
       req.session.pendingPhoneAuth = {
         phoneNumber,
@@ -701,7 +706,10 @@ router.post(
       }
 
       const query = new URLSearchParams({ otp, mobile: phoneNumber.replace("+", "") });
-      await msg91Request(`https://control.msg91.com/api/v5/otp/verify?${query.toString()}`);
+      const verifyResult = await msg91Request(`https://control.msg91.com/api/v5/otp/verify?${query.toString()}`);
+      if (verifyResult.type !== "success") {
+        return res.status(400).json({ success: false, message: "The OTP is incorrect or has expired. Please try again." });
+      }
 
       let user = await User.findOne({ phoneNumber });
       if (!user) {
