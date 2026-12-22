@@ -1217,3 +1217,25 @@
   line-height: 1.55;
   text-align: center;
 }
+
+
+/* VERIFIED PHONE REGISTRATION */
+.input-wrapper input:disabled {
+  color: #77738A;
+  cursor: not-allowed;
+  opacity: 1;
+}
+
+.input-wrapper:has(input:disabled) {
+  background: #F7F7FA;
+  border-color: #E7E6EE;
+}
+
+.registration-otp-actions {
+  margin: -4px 0 14px;
+  text-align: center;
+}
+
+.registration-otp-actions .text-action {
+  margin-top: 7px;
+}
