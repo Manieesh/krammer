@@ -589,6 +589,175 @@ router.post(
 
 
 
+
+// Phone OTP authentication (MSG91)
+const phoneSchema = z.string().regex(/^\+[1-9]\d{7,14}$/);
+const sendPhoneOtpSchema = z.object({
+  phoneNumber: phoneSchema,
+  name: z.string().trim().min(2).max(80).optional(),
+});
+const verifyPhoneOtpSchema = z.object({
+  phoneNumber: phoneSchema,
+  otp: z.string().regex(/^\d{6}$/),
+});
+const phoneSendLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 3,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+});
+const phoneVerifyLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+});
+
+async function msg91Request(url, method = "GET") {
+  const authKey = process.env.MSG91_AUTH_KEY;
+  if (!authKey || !process.env.MSG91_OTP_TEMPLATE_ID) {
+    const error = new Error("Phone verification is not configured on the server.");
+    error.statusCode = 503;
+    throw error;
+  }
+  const response = await fetch(url, {
+    method,
+    headers: { authkey: authKey, "Content-Type": "application/json" },
+    signal: AbortSignal.timeout(10000),
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || result.type !== "success") {
+    console.error("MSG91 OTP provider request failed.", { status: response.status });
+    const error = new Error("Unable to process phone verification. Please try again later.");
+    error.statusCode = 502;
+    throw error;
+  }
+  return result;
+}
+
+router.post(
+  "/phone/send-otp",
+  phoneSendLimiter,
+  csrfSynchronisedProtection,
+  async (req, res, next) => {
+    try {
+      const validation = sendPhoneOtpSchema.safeParse(req.body);
+      if (!validation.success) {
+        return res.status(400).json({ success: false, message: "Enter a valid phone number with country code." });
+      }
+
+      const { phoneNumber, name } = validation.data;
+      const existingUser = await User.findOne({ phoneNumber });
+      if (existingUser && existingUser.accountStatus !== "active") {
+        return res.status(403).json({ success: false, message: "This account is currently unavailable." });
+      }
+
+      const lastSentAt = req.session.phoneOtpSentAt || 0;
+      if (Date.now() - lastSentAt < 30 * 1000) {
+        return res.status(429).json({ success: false, message: "Please wait 30 seconds before requesting another OTP." });
+      }
+
+      const query = new URLSearchParams({
+        template_id: process.env.MSG91_OTP_TEMPLATE_ID,
+        mobile: phoneNumber.replace("+", ""),
+        otp_length: "6",
+        otp_expiry: "5",
+      });
+      await msg91Request(`https://control.msg91.com/api/v5/otp?${query.toString()}`, "POST");
+
+      req.session.pendingPhoneAuth = {
+        phoneNumber,
+        name: name || "",
+        requestedAt: Date.now(),
+      };
+      req.session.phoneOtpSentAt = Date.now();
+      await new Promise((resolve, reject) => req.session.save((error) => error ? reject(error) : resolve()));
+
+      return res.status(200).json({
+        success: true,
+        message: "If the number can be used, an OTP has been sent. It expires in 5 minutes.",
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+router.post(
+  "/phone/verify-otp",
+  phoneVerifyLimiter,
+  csrfSynchronisedProtection,
+  async (req, res, next) => {
+    try {
+      const validation = verifyPhoneOtpSchema.safeParse(req.body);
+      if (!validation.success) {
+        return res.status(400).json({ success: false, message: "Enter the valid 6-digit OTP." });
+      }
+
+      const { phoneNumber, otp } = validation.data;
+      const pending = req.session.pendingPhoneAuth;
+      if (!pending || pending.phoneNumber !== phoneNumber || Date.now() - pending.requestedAt > 5 * 60 * 1000) {
+        return res.status(400).json({ success: false, message: "Your OTP request has expired. Please request a new code." });
+      }
+
+      const query = new URLSearchParams({ otp, mobile: phoneNumber.replace("+", "") });
+      await msg91Request(`https://control.msg91.com/api/v5/otp/verify?${query.toString()}`);
+
+      let user = await User.findOne({ phoneNumber });
+      if (!user) {
+        if (pending.name.trim().length < 2) {
+          return res.status(400).json({ success: false, message: "Enter your name to create your Krammer account." });
+        }
+        user = await User.create({
+          name: pending.name.trim(),
+          phoneNumber,
+          phoneVerified: true,
+          emailVerified: false,
+          accountStatus: "active",
+        });
+      } else {
+        if (user.accountStatus !== "active") {
+          return res.status(403).json({ success: false, message: "This account is currently unavailable." });
+        }
+        user.phoneVerified = true;
+        await user.save();
+      }
+
+      req.session.pendingPhoneAuth = undefined;
+      req.session.phoneOtpSentAt = undefined;
+      req.session.regenerate((error) => {
+        if (error) return next(error);
+        req.session.userId = user._id.toString();
+        req.session.sessionVersion = user.sessionVersion || 0;
+        req.session.authenticatedAt = Date.now();
+        req.session.save((saveError) => {
+          if (saveError) return next(saveError);
+          if (user.email) {
+            sendLoginAlertEmail({ email: user.email, name: user.name }).catch(() => {
+              console.error("Phone login notification email failed.");
+            });
+          }
+          return res.status(200).json({
+            success: true,
+            message: "Phone number verified. Login successful.",
+            authenticated: true,
+            user: {
+              id: user._id,
+              name: user.name,
+              email: user.email || null,
+              phoneNumber: user.phoneNumber,
+              phoneVerified: user.phoneVerified,
+              emailVerified: user.emailVerified,
+            },
+          });
+        });
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
 // GET /api/auth/me
 router.get("/me", async (req, res, next) => {
   try {
@@ -629,7 +798,9 @@ router.get("/me", async (req, res, next) => {
       user: {
         id: user._id,
         name: user.name,
-        email: user.email,
+        email: user.email || null,
+        phoneNumber: user.phoneNumber || null,
+        phoneVerified: user.phoneVerified || false,
         emailVerified: user.emailVerified,
       },
     });
