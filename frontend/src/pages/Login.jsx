@@ -417,6 +417,7 @@ function Login() {
                 onChange={(event) => { setName(event.target.value); clearFieldError("name"); }}
                 error={errors.name}
                 autoComplete="name"
+                disabled={registrationOtpSent}
               />
             )}
 
@@ -428,6 +429,7 @@ function Login() {
               onChange={(event) => { setEmail(event.target.value); clearFieldError("email"); }}
               error={errors.email}
               autoComplete="email"
+              disabled={mode === "register" && registrationOtpSent}
             />
 
             {mode !== "forgot" && (
@@ -441,6 +443,7 @@ function Login() {
                 showPassword={showPassword}
                 onTogglePassword={() => setShowPassword((previous) => !previous)}
                 autoComplete={mode === "register" ? "new-password" : "current-password"}
+                disabled={mode === "register" && registrationOtpSent}
               />
             )}
 
@@ -453,6 +456,7 @@ function Login() {
                 onChange={(event) => { setRegistrationPhoneNumber(event.target.value); clearFieldError("registrationPhoneNumber"); }}
                 error={errors.registrationPhoneNumber}
                 autoComplete="tel"
+                disabled={registrationOtpSent}
               />
             )}
 
@@ -494,6 +498,7 @@ function Login() {
                 showPassword={showPassword}
                 onTogglePassword={() => setShowPassword((previous) => !previous)}
                 autoComplete="new-password"
+                disabled={registrationOtpSent}
               />
             )}
 
