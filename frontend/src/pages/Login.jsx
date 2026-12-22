@@ -308,6 +308,22 @@ function Login() {
             <p>{mode === "login" ? "Please login to your account" : mode === "register" ? "Create your Krammer account" : "Enter your email to receive a reset link"}</p>
           </header>
 
+          {mode === "login" && (
+            <div className="auth-method-switch" role="tablist" aria-label="Choose login method">
+              <button type="button" role="tab" aria-selected={!phoneMode}
+                className={!phoneMode ? "active" : ""}
+                onClick={() => { setPhoneMode(false); setMessage(""); }}>
+                Email
+              </button>
+              <button type="button" role="tab" aria-selected={phoneMode}
+                className={phoneMode ? "active" : ""}
+                onClick={() => { setPhoneMode(true); setMessage(""); }}>
+                Phone number
+              </button>
+            </div>
+          )}
+
+          {(!phoneMode || mode !== "login") && (
           <form onSubmit={submitForm} noValidate>
             {mode === "register" && (
               <InputField
@@ -382,8 +398,9 @@ function Login() {
               </button>
             )}
           </form>
+          )}
 
-          {mode === "login" && (
+          {mode === "login" && !phoneMode && (
             <>
               <div className="separator"><span></span><p>OR</p><span></span></div>
               {loading && loadingAction === "google" ? (
@@ -396,10 +413,12 @@ function Login() {
             </>
           )}
 
-          {mode === "login" && (
+          {mode === "login" && phoneMode && (
             <section className="phone-auth-panel" aria-label="Phone number login">
-              <div className="separator"><span></span><p>OR</p><span></span></div>
-              <h3>Continue with phone</h3>
+              <div className="phone-auth-heading">
+                <h3>{phoneOtpSent ? "Verify your number" : "Sign in with your phone"}</h3>
+                <p>{phoneOtpSent ? "Enter the one-time code we sent you." : "We'll send a one-time code to your mobile."}</p>
+              </div>
               <form onSubmit={phoneOtpSent ? verifyPhoneOtp : sendPhoneOtp} noValidate>
                 {!phoneOtpSent ? (
                   <>
