@@ -1990,7 +1990,7 @@
   border: 1px solid #e4e7ee;
   border-radius: 8px;
   background: #fafbfd;
-  font: 11px inherit;
+  font: 11px Inter, Arial, sans-serif;
 }
 .iot-dashboard .manage-table th{
   padding: 14px 13px;
