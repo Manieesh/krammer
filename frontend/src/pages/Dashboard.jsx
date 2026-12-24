@@ -1,37 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import { LoaderCircle, LogOut, ShieldCheck, UserRound } from "lucide-react";
+import { LoaderCircle } from "lucide-react";
 import "../styles/Login.css";
 import IoTDashboard from "./IoTDashboard";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
-async function getCsrfToken() {
-  const response = await fetch(`${API_URL}/auth/csrf-token`, { credentials: "include" });
-  const data = await response.json();
-  if (!response.ok || !data.csrfToken) throw new Error(data.message || "Unable to start a secure request.");
-  return data.csrfToken;
-}
-
-async function securePost(path) {
-  const csrfToken = await getCsrfToken();
-  const response = await fetch(`${API_URL}/auth/${path}`, {
-    method: "POST",
-    credentials: "include",
-    headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken },
-    body: JSON.stringify({}),
-  });
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.message || "The request could not be completed.");
-  return data;
-}
-
 function Dashboard() {
   const started = useRef(false);
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [loggingOut, setLoggingOut] = useState(false);
   const [error, setError] = useState("");
-  const [showIoT, setShowIoT] = useState(false);
 
   useEffect(() => {
     if (started.current) return;
@@ -53,19 +31,6 @@ function Dashboard() {
     };
     loadCurrentUser();
   }, []);
-
-  const handleLogout = async () => {
-    if (loggingOut) return;
-    setLoggingOut(true);
-    setError("");
-    try {
-      await securePost("logout");
-      window.location.replace("/");
-    } catch (logoutError) {
-      setError(logoutError.message || "Unable to log out. Please try again.");
-      setLoggingOut(false);
-    }
-  };
 
   if (loading) {
     return (
@@ -91,40 +56,7 @@ function Dashboard() {
     );
   }
 
-  if (showIoT) return <IoTDashboard onExit={() => setShowIoT(false)} />;
-
-  return (
-    <main className="login-page">
-      <section className="login-card dashboard-card">
-        <header className="login-header">
-          <div className="auth-brand-logo"><img src="/krammer-logo.png" alt="Krammer" /></div>
-          <div className="dashboard-avatar"><UserRound size={30} /></div>
-          <h2>Welcome, {user.name}!</h2>
-          <p>You are securely signed in to your account.</p>
-        </header>
-        <div className="dashboard-account">
-          <span className="dashboard-field-label">ACCOUNT EMAIL</span>
-          <strong>{user.email}</strong>
-          <span className="dashboard-verified"><ShieldCheck size={15} />Email verified</span>
-        </div>
-        {error && <p className="status-message error" role="alert">{error}</p>}
-        <button className="login-button" onClick={() => setShowIoT(true)} style={{ marginTop: 18 }}>
-          OPEN IOT DEVICE DASHBOARD
-        </button>
-        <button className="login-button dashboard-logout" onClick={handleLogout} disabled={loggingOut}>
-          {loggingOut ? (
-            <span className="button-loading-content" role="status" aria-live="polite">
-              <LoaderCircle className="loading-spinner" size={17} aria-hidden="true" />
-              <span>SIGNING OUT...</span>
-            </span>
-          ) : (
-            <><LogOut size={16} />SIGN OUT</>
-          )}
-        </button>
-        <div className="security-note"><ShieldCheck size={15} /><span>Protected Krammer Session</span></div>
-      </section>
-    </main>
-  );
+  return <IoTDashboard user={user} />;
 }
 
 export default Dashboard;
