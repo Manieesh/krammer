@@ -3267,3 +3267,128 @@ select,
 .iot-dashboard .iot-message-row .incoming,.iot-dashboard .iot-message-row .outgoing{font-size:9px;font-weight:800;letter-spacing:.5px}
 .iot-dashboard .iot-message-row .incoming{color:#15803d}.iot-dashboard .iot-message-row .outgoing{color:#10069f}
 @media(max-width:650px){.iot-dashboard .iot-demo-actions{align-items:flex-start;flex-direction:column}.iot-dashboard .iot-message-row{grid-template-columns:1fr;gap:5px}}
+
+
+/* Contrast and visibility fixes for Krammer's integrated IoT screens */
+.iot-dashboard .manage-devices-page > .dashboard-header > .add-device-btn {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 132px;
+  min-height: 42px;
+  padding: 0 17px !important;
+  background: #10069f !important;
+  border: 1px solid #10069f !important;
+  color: #ffffff !important;
+  font-size: 12px !important;
+  font-weight: 750 !important;
+  line-height: 1.2;
+  white-space: nowrap;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+.iot-dashboard .manage-devices-page > .dashboard-header > .add-device-btn:hover {
+  background: #2118b5 !important;
+  color: #ffffff !important;
+}
+.iot-dashboard .iot-sidebar-brand img {
+  width: auto !important;
+  max-width: 54px;
+  height: 32px !important;
+  object-fit: contain;
+  flex: 0 0 auto;
+}
+.iot-dashboard .manage-table,
+.iot-dashboard .manage-table th,
+.iot-dashboard .manage-table td,
+.iot-dashboard .manage-table td strong {
+  color: #344054;
+}
+.iot-dashboard .manage-table th {
+  color: #667085 !important;
+  background: #f4f6fa !important;
+}
+.iot-dashboard .manage-table td strong {
+  color: #172033 !important;
+}
+.iot-dashboard input,
+.iot-dashboard select,
+.iot-dashboard textarea {
+  color: #172033 !important;
+  background-color: #ffffff;
+  caret-color: #10069f;
+}
+.iot-dashboard input::placeholder,
+.iot-dashboard textarea::placeholder {
+  color: #8992a3 !important;
+  opacity: 1;
+}
+.iot-dashboard select option {
+  color: #172033;
+  background: #ffffff;
+}
+.iot-dashboard label {
+  color: #475467;
+}
+.iot-dashboard .feature-card,
+.iot-dashboard .feature-card p,
+.iot-dashboard .feature-note,
+.iot-dashboard .panel-heading p,
+.iot-dashboard .management-heading p,
+.iot-dashboard .controller-details dt,
+.iot-dashboard .detail-card dt {
+  color: #667085;
+}
+.iot-dashboard .feature-card h3,
+.iot-dashboard .panel-heading h3,
+.iot-dashboard .management-heading h2,
+.iot-dashboard .detail-card h2,
+.iot-dashboard .response-heading h2 {
+  color: #172033;
+}
+.iot-dashboard .sms-preview,
+.iot-dashboard .sms-preview p,
+.iot-dashboard .sms-safety-note {
+  color: #475467;
+}
+.iot-dashboard .sms-command-output {
+  display: block;
+  color: #10069f;
+  background: #f5f4ff;
+  overflow-wrap: anywhere;
+}
+.iot-dashboard .controller-tab {
+  color: #344054 !important;
+}
+.iot-dashboard .controller-tab.active {
+  color: #ffffff !important;
+}
+.iot-dashboard .table-action {
+  color: #10069f !important;
+  background: #ffffff !important;
+}
+.iot-dashboard .table-action.danger {
+  color: #b42318 !important;
+}
+.iot-dashboard .dialog-close,
+.iot-dashboard .dialog-cancel {
+  color: #344054 !important;
+}
+.iot-dashboard .dialog-actions .add-device-btn {
+  color: #ffffff !important;
+  background: #10069f !important;
+}
+.iot-dashboard .iot-account-trigger,
+.iot-dashboard .iot-account-menu {
+  color: #172033;
+}
+.iot-dashboard .iot-account-trigger-text strong {
+  color: #172033 !important;
+}
+@media (max-width: 650px) {
+  .iot-dashboard .iot-sidebar-brand img {
+    max-width: 36px;
+    height: 28px !important;
+  }
+}
