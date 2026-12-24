@@ -537,6 +537,7 @@ function Controller({ device, label, onExecute, isAdmin }) {
 }
 
 function Details({ device, label, onBack, onCommand, onControllerCommand, onUpdateLimits, busy, result, isAdmin }) {
+  const [showAllActivity, setShowAllActivity] = useState(false);
   const today = new Date().toISOString().slice(0, 10);
   const usage = device.valveUsage?.date === today ? device.valveUsage : { openCount: 0, closeCount: 0 };
   const openLimit = device.valveLimits?.open ?? 4;
@@ -667,12 +668,21 @@ function Details({ device, label, onBack, onCommand, onControllerCommand, onUpda
           <h2>Recent Activity</h2>
         </div>
         <div className="iot-message-list">
-          {(device.activity || []).length ? device.activity.map((entry) => (
-            <div className="iot-message-row" key={entry.id}>
-              <span className={entry.direction === "INCOMING" ? "incoming" : "outgoing"}>{entry.direction}</span>
-              <code>{entry.command}</code><small>{entry.time}</small><b>{entry.status}</b>
-            </div>
-          )) : <p className="activity-empty">No commands yet. Use the simulated controller tools to generate activity.</p>}
+          {(device.activity || []).length ? (
+            <>
+              {(showAllActivity ? device.activity : device.activity.slice(0, 3)).map((entry) => (
+                <div className="iot-message-row" key={entry.id}>
+                  <span className={entry.direction === "INCOMING" ? "incoming" : "outgoing"}>{entry.direction}</span>
+                  <code>{entry.command}</code><small>{entry.time}</small><b>{entry.status}</b>
+                </div>
+              ))}
+              {device.activity.length > 3 && (
+                <button type="button" className="activity-view-more" onClick={() => setShowAllActivity((value) => !value)}>
+                  {showAllActivity ? "View less" : "View more (" + (device.activity.length - 3) + " more)"}
+                </button>
+              )}
+            </>
+          ) : <p className="activity-empty">No commands yet. Use the simulated controller tools to generate activity.</p>}
         </div>
       </article>
     </section>
