@@ -54,7 +54,7 @@ function DeviceForm({ device, onSave, onClose }) {
   const set = (k, x) => setV((s) => ({ ...s, [k]: x }));
   return (
     <div className="dialog-backdrop">
-      <dialog open className="device-dialog react-dialog">
+      <dialog open aria-modal="true" aria-labelledby="device-dialog-title" className="device-dialog react-dialog">
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -63,7 +63,7 @@ function DeviceForm({ device, onSave, onClose }) {
         >
           <div className="dialog-heading">
             <div>
-              <h2>{device ? "Edit Device" : "Add Device"}</h2>
+              <h2 id="device-dialog-title">{device ? "Edit Device" : "Add Device"}</h2>
               <p>Enter the device and SIM details.</p>
             </div>
             <button type="button" className="dialog-close" onClick={onClose}>
@@ -876,7 +876,12 @@ export default function IoTDashboard({ user, onLogout }) {
                     role="button"
                     tabIndex="0"
                     onClick={() => openDevice(d.id)}
-                    onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && openDevice(d.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        openDevice(d.id);
+                      }
+                    }}
                   >
                     <div className="device-top">
                       <div className="device-name">{label(d)}</div>
