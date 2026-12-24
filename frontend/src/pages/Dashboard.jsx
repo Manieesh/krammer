@@ -32,6 +32,25 @@ function Dashboard() {
     loadCurrentUser();
   }, []);
 
+  const handleLogout = async () => {
+    try {
+      const tokenResponse = await fetch(`${API_URL}/auth/csrf-token`, { credentials: "include" });
+      const tokenData = await tokenResponse.json();
+      if (!tokenResponse.ok || !tokenData.csrfToken) throw new Error(tokenData.message || "Unable to start a secure request.");
+      const response = await fetch(`${API_URL}/auth/logout`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": tokenData.csrfToken },
+        body: JSON.stringify({}),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Unable to sign out.");
+      window.location.replace("/");
+    } catch (logoutError) {
+      window.alert(logoutError.message || "Unable to sign out. Please try again.");
+    }
+  };
+
   if (loading) {
     return (
       <main className="login-page">
@@ -56,7 +75,7 @@ function Dashboard() {
     );
   }
 
-  return <IoTDashboard user={user} />;
+  return <IoTDashboard user={user} onLogout={handleLogout} />;
 }
 
 export default Dashboard;
