@@ -599,7 +599,7 @@ function Details({ device, label, onBack, onCommand, busy, result }) {
   );
 }
 
-export default function IoTDashboard({ onExit }) {
+export default function IoTDashboard({ user, onLogout }) {
   const [devices, setDevices] = useState(read),
     [deviceLoadError, setDeviceLoadError] = useState("Live telemetry is not connected. Devices added here are stored only in this browser."),
     [page, setPage] = useState("dashboard"),
@@ -609,7 +609,7 @@ export default function IoTDashboard({ onExit }) {
     [manageSearch, setManageSearch] = useState(""),
     [editing, setEditing] = useState(null),
     [busy, setBusy] = useState(false),
-    [result, setResult] = useState(null);
+    [result, setResult] = useState(null),\n    [accountOpen, setAccountOpen] = useState(false);
 
 
   const selected = devices.find((d) => d.id === selectedId),
@@ -744,13 +744,38 @@ export default function IoTDashboard({ onExit }) {
                 <h1>Device Overview</h1>
                 <p>Monitor connected hardware and valve status across the fleet.</p>
               </div>
-              <div className="dashboard-search">
-                <input
-                  type="search"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search device or SIM"
-                />
+              <div className="dashboard-header-actions">
+                <div className="dashboard-search">
+                  <input
+                    type="search"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Search device or SIM"
+                  />
+                </div>
+                <div className="iot-account-wrap">
+                  <button
+                    type="button"
+                    className="iot-account-trigger"
+                    aria-expanded={accountOpen}
+                    aria-haspopup="true"
+                    onClick={() => setAccountOpen((open) => !open)}
+                  >
+                    <span className="iot-account-avatar">{(user?.name || "U").trim().charAt(0).toUpperCase()}</span>
+                    <span className="iot-account-trigger-text"><strong>{user?.name || "Account"}</strong><small>Account</small></span>
+                    <span className="iot-account-chevron">⌄</span>
+                  </button>
+                  {accountOpen && (
+                    <div className="iot-account-menu" role="menu">
+                      <div className="iot-account-details">
+                        <strong>{user?.name || "Krammer user"}</strong>
+                        <span>{user?.email || ""}</span>
+                        <small>Signed in to Krammer</small>
+                      </div>
+                      <button type="button" role="menuitem" onClick={onLogout}>Sign out</button>
+                    </div>
+                  )}
+                </div>
               </div>
             </header>
             <section className="content dashboard-content">
