@@ -857,7 +857,7 @@ export default function IoTDashboard({ user, onLogout }) {
                   <span>Simulated offline</span>
                 </article>
               </div>
-              <div className="iot-demo-actions"><span><strong>Local device inventory</strong> · Device records are saved in this browser. Controller responses are simulated.</span><button type="button" onClick={() => { if (confirm("Clear all devices saved in this browser? This cannot be undone.")) { if (persist([])) { setSelectedId(null); setResult(null); setBusy(false); setPage("dashboard"); } } }}>Clear inventory</button></div>
+              <div className="iot-demo-actions"><span role="status" aria-live="polite">{deviceLoadError}</span><button type="button" onClick={() => { if (confirm("Clear all devices saved in this browser? This cannot be undone.")) { if (persist([])) { setSelectedId(null); setResult(null); setBusy(false); setPage("dashboard"); } } }}>Clear inventory</button></div>
               <div className="devices-toolbar">
                 <div>
                   <h2>Connected Devices</h2>
