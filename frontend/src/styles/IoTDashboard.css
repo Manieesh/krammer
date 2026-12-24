@@ -4013,3 +4013,29 @@ select,
   font-weight: 750;
   cursor: pointer;
 }
+
+
+/* Dedicated, high-contrast Admin Dashboard Manage Devices action. */
+.iot-dashboard .dashboard-header-actions .admin-manage-devices-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex: 0 0 auto !important;
+  min-width: 132px !important;
+  min-height: 42px !important;
+  padding: 0 16px !important;
+  border: 1px solid #10069f !important;
+  border-radius: 8px !important;
+  background: #10069f !important;
+  color: #ffffff !important;
+  font: 700 12px Inter, Arial, sans-serif !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  cursor: pointer !important;
+}
+.iot-dashboard .dashboard-header-actions .admin-manage-devices-btn:hover {
+  background: #2118b5 !important;
+  color: #ffffff !important;
+}
