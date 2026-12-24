@@ -842,28 +842,61 @@ export default function IoTDashboard({ user, onLogout }) {
     scrollTo(0, 0);
   }
   async function sendCommand(action) {
-    if (!selected || busy) return;
-    setBusy(true);
+    if (!selected || busy || !["open", "close"].includes(action)) return;
+    const targetId = selected.id;
+    const commandType = action === "open" ? "VALVE_OPEN" : "VALVE_CLOSE";
     const command = action === "open" ? "*VALVEOPEN$" : "*VALVECLOSE$";
+    setBusy(true);
+    setResult({
+      processing: "Processing · Simulation",
+      outgoingSms: "Not sent · Software simulation",
+      incomingSms: "Waiting for simulated controller response…",
+      acknowledgement: "No hardware acknowledgement",
+      command,
+      timestamp: new Date().toLocaleString(),
+    });
     try {
-      const data = await apiRequest("/devices/" + selected.id + "/commands", {
+      const data = await apiRequest("/devices/" + targetId + "/commands", {
         method: "POST",
-        body: JSON.stringify({ commandType: action === "open" ? "VALVE_OPEN" : "VALVE_CLOSE", commandPayload: command, parameters: {} }),
+        body: JSON.stringify({ commandType, commandPayload: command, parameters: {} }),
       });
+      if (!data?.success || !data.device || !data.command) {
+        throw new Error(data?.message || "The server did not confirm the valve command.");
+      }
       const saved = mapApiDevice(data.device);
-      setDevices((current) => current.map((d) => d.id === saved.id ? saved : d));
-      setResult({ processing: "Completed · Simulated", outgoingSms: "Not sent · Software simulation", incomingSms: data.command.response, acknowledgement: "Simulated response · No hardware acknowledgement", command, timestamp: formatDeviceDate(data.command.createdAt) });
-      const history = await apiRequest("/devices/" + selected.id + "/commands?limit=50");
-      const activity = (history.commands || []).flatMap((entry) => {
-        const time = formatDeviceDate(entry.createdAt);
-        const rows = [{ id: entry._id + "-out", time, direction: "OUTGOING", command: entry.commandPayload, status: "Processed · Simulated" }];
-        if (entry.response) rows.push({ id: entry._id + "-in", time: formatDeviceDate(entry.processedAt || entry.updatedAt), direction: "INCOMING", command: entry.response, status: "Controller reply · Simulated" });
-        return rows;
+      setDevices((current) => current.map((d) => d.id === saved.id ? { ...d, ...saved } : d));
+      setResult({
+        processing: "Completed · Simulated",
+        outgoingSms: "Not sent · Software simulation",
+        incomingSms: data.command.response || "No simulated response returned.",
+        acknowledgement: "Simulated response · No hardware acknowledgement",
+        command,
+        timestamp: formatDeviceDate(data.command.createdAt),
       });
-      setDevices((current) => current.map((d) => d.id === selected.id ? { ...d, activity } : d));
+      try {
+        const history = await apiRequest("/devices/" + targetId + "/commands?limit=50");
+        const activity = (history.commands || []).flatMap((entry) => {
+          const time = formatDeviceDate(entry.createdAt);
+          const rows = [{ id: entry._id + "-out", time, direction: "OUTGOING", command: entry.commandPayload, status: "Processed · Simulated" }];
+          if (entry.response) rows.push({ id: entry._id + "-in", time: formatDeviceDate(entry.processedAt || entry.updatedAt), direction: "INCOMING", command: entry.response, status: "Controller reply · Simulated" });
+          return rows;
+        });
+        setDevices((current) => current.map((d) => d.id === targetId ? { ...d, activity } : d));
+      } catch {
+        // The valve state is already saved; a history refresh failure must not undo it.
+      }
     } catch (error) {
-      setResult({ processing: "Failed", outgoingSms: "Not sent", incomingSms: error.message || "Command request failed.", acknowledgement: "Not acknowledged", command, timestamp: new Date().toLocaleString() });
-    } finally { setBusy(false); }
+      setResult({
+        processing: "Failed",
+        outgoingSms: "Not sent",
+        incomingSms: error.message || "Valve command failed.",
+        acknowledgement: "Not acknowledged",
+        command,
+        timestamp: new Date().toLocaleString(),
+      });
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function simulateControllerCommand(command, feature, parameters = {}) {
