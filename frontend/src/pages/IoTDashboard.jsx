@@ -1,55 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import "../styles/IoTDashboard.css";
-
-const EMPTY_DEVICES = [];
-
-
-const read = () => {
-  try {
-    const stored = JSON.parse(localStorage.getItem("iotDashboardDevices"));
-    if (!Array.isArray(stored)) return EMPTY_DEVICES;
-
-    // Ignore malformed records before they reach dashboard filters and actions.
-    const validDevices = stored.filter((device) =>
-      device &&
-      typeof device === "object" &&
-      Number.isSafeInteger(device.id) &&
-      device.id > 0 &&
-      typeof device.name === "string" &&
-      typeof device.hardwareId === "string" &&
-      typeof device.sim === "string" &&
-      typeof device.online === "boolean" &&
-      typeof device.open === "boolean"
-    ).map((device) => ({
-      ...device,
-      activity: Array.isArray(device.activity)
-        ? device.activity.filter((entry) =>
-            entry &&
-            typeof entry === "object" &&
-            typeof entry.command === "string" &&
-            typeof entry.time === "string"
-          ).slice(0, 30)
-        : [],
-    }));
-
-    if (validDevices.length !== stored.length) {
-      try {
-        localStorage.setItem("iotDashboardDevices", JSON.stringify(validDevices));
-      } catch {
-        // Keep the validated records usable in memory if storage is unavailable.
-      }
-    }
-    return validDevices;
-  } catch {
-    // Remove malformed saved data so the next page load starts cleanly.
-    try {
-      localStorage.removeItem("iotDashboardDevices");
-    } catch {
-      // Storage may be unavailable; keep the dashboard usable in memory.
-    }
-    return EMPTY_DEVICES;
-  }
-};
+import { apiRequest } from "../api.js";
 
 const tabs = [
   ["configuration", "⚙", "Configuration"],
@@ -730,8 +681,8 @@ function Details({ device, label, onBack, onCommand, onControllerCommand, busy, 
 }
 
 export default function IoTDashboard({ user, onLogout }) {
-  const [devices, setDevices] = useState(read),
-    [deviceLoadError, setDeviceLoadError] = useState("DEVICE MANAGEMENT · Add a device to get started. Controller responses remain simulated."),
+  const [devices, setDevices] = useState([]),
+    [deviceLoadError, setDeviceLoadError] = useState("Loading devices from MongoDB…"),
     [page, setPage] = useState("dashboard"),
     [selectedId, setSelectedId] = useState(null),
     [filter, setFilter] = useState("all"),
@@ -756,18 +707,32 @@ export default function IoTDashboard({ user, onLogout }) {
 
 
   const selected = devices.find((d) => d.id === selectedId),
-    label = (d) => d.name || "Device " + String(d.id).padStart(2, "0");
-  function persist(next) {
+    label = (d) => d.name || "Device " + String(d.id).slice(-6);
+  const formatDate = (value) => value ? new Date(value).toLocaleString() : "Not yet communicated";
+  const mapDevice = (device) => ({ ...device, id: device._id || device.id, lastCommunication: formatDate(device.lastCommunication), activity: device.activity || [] });
+  const loadDevices = async () => {
     try {
-      localStorage.setItem("iotDashboardDevices", JSON.stringify(next));
-      setDevices(next);
-      setDeviceLoadError("DEVICE MANAGEMENT · Changes are saved in this browser. Controller responses remain simulated.");
-      return true;
-    } catch {
-      setDeviceLoadError("Unable to save demo data in this browser. Check storage permissions and available space.");
-      return false;
-    }
-  }
+      const data = await apiRequest("/devices");
+      setDevices((data.devices || []).map(mapDevice));
+      setDeviceLoadError("DEVICE MANAGEMENT · Devices are stored in MongoDB. Controller responses remain simulated.");
+    } catch (error) { setDeviceLoadError(error.message || "Unable to load devices from MongoDB."); }
+  };
+  useEffect(() => { loadDevices(); }, []);
+  useEffect(() => {
+    if (!selectedId) return;
+    let active = true;
+    apiRequest("/devices/" + selectedId + "/commands?limit=50").then((data) => {
+      if (!active) return;
+      const activity = (data.commands || []).flatMap((entry) => {
+        const time = formatDate(entry.createdAt);
+        const rows = [{ id: entry._id + "-out", time, direction: "OUTGOING", command: entry.commandPayload, status: "Processed · Simulated" }];
+        if (entry.response) rows.push({ id: entry._id + "-in", time: formatDate(entry.processedAt || entry.updatedAt), direction: "INCOMING", command: entry.response, status: "Controller reply · Simulated" });
+        return rows;
+      });
+      setDevices((current) => current.map((device) => device.id === selectedId ? { ...device, activity } : device));
+    }).catch((error) => { if (active) setDeviceLoadError(error.message || "Unable to load command history."); });
+    return () => { active = false; };
+  }, [selectedId]);
   const visible = useMemo(
     () =>
       devices.filter((d) => {
@@ -795,33 +760,18 @@ export default function IoTDashboard({ user, onLogout }) {
       ),
     [devices, manageSearch]
   );
-  function saveDevice(v) {
-    if (!v.name.trim() || !v.hardwareId.trim() || !v.sim.trim()) {
-      alert("Please complete all device fields.");
-      return;
-    }
-    if (
-      devices.some(
-        (d) =>
-          d.id !== editing?.id &&
-          (d.hardwareId.toLowerCase() === v.hardwareId.trim().toLowerCase() ||
-            d.sim.toLowerCase() === v.sim.trim().toLowerCase())
-      )
-    ) {
-      alert("A device with this Hardware ID or SIM number already exists.");
-      return;
-    }
-    const next = editing?.id
-      ? devices.map((d) => (d.id === editing.id ? { ...d, ...v } : d))
-      : [
-          ...devices,
-          {
-            id: Math.max(0, ...devices.map((d) => d.id)) + 1,
-            ...v,
-            lastCommunication: "Not yet communicated",
-          },
-        ];
-    if (persist(next)) setEditing(null);
+  async function saveDevice(v) {
+    if (!v.name.trim() || !v.hardwareId.trim() || !v.sim.trim()) { alert("Please complete all device fields."); return; }
+    const existing = Boolean(editing?._id || editing?.id);
+    try {
+      const data = await apiRequest(existing ? "/devices/" + (editing._id || editing.id) : "/devices", {
+        method: existing ? "PATCH" : "POST", body: JSON.stringify(v),
+      });
+      const saved = mapDevice(data.device);
+      setDevices((current) => existing ? current.map((d) => d.id === saved.id ? saved : d) : [saved, ...current]);
+      setDeviceLoadError("DEVICE MANAGEMENT · Changes saved to MongoDB. Controller responses remain simulated.");
+      setEditing(null);
+    } catch (error) { alert(error.message || "Unable to save device."); }
   }
   function openDevice(id) {
     setSelectedId(id);
@@ -831,67 +781,68 @@ export default function IoTDashboard({ user, onLogout }) {
     scrollTo(0, 0);
   }
   async function sendCommand(action) {
-    if (!selected || !selected.online || busy) return;
+    if (!selected || busy) return;
     setBusy(true);
-    const nextOpen = action === "open";
-    const now = new Date().toLocaleString();
-    const command = nextOpen ? "*VALVEOPEN$" : "*VALVECLOSE$";
-    const incoming = nextOpen ? "OK: VALVE OPENED" : "OK: VALVE CLOSED";
-    const log = { id: Date.now(), time: now, direction: "OUTGOING", command, status: "Delivered (simulated)" };
-    const reply = { id: Date.now() + 1, time: now, direction: "INCOMING", command: incoming, status: "Controller reply (simulated)" };
-    const updated = devices.map((d) => d.id === selected.id ? {
-      ...d, open: nextOpen, lastCommunication: now,
-      activity: [log, reply, ...(d.activity || [])].slice(0, 30)
-    } : d);
-    if (!persist(updated)) {
-      setBusy(false);
-      setResult({
-        processing: "Not saved",
-        outgoingSms: "Not sent",
-        incomingSms: "No response",
-        acknowledgement: "Not acknowledged",
-        command,
-        timestamp: now,
+    const command = action === "open" ? "*VALVEOPEN$" : "*VALVECLOSE$";
+    try {
+      const data = await apiRequest("/devices/" + selected.id + "/commands", {
+        method: "POST",
+        body: JSON.stringify({ commandType: action === "open" ? "VALVE_OPEN" : "VALVE_CLOSE", commandPayload: command, parameters: {} }),
       });
-      return;
-    }
-    setResult({
-      processing: "Completed · Demo",
-      outgoingSms: "Delivered · Simulated",
-      incomingSms: incoming,
-      acknowledgement: "Acknowledged · Simulated",
-      command, timestamp: now,
-    });
-    setTimeout(() => setBusy(false), 350);
+      const saved = mapDevice(data.device);
+      setDevices((current) => current.map((d) => d.id === saved.id ? saved : d));
+      setResult({ processing: "Completed · Simulated", outgoingSms: "Not sent · Software simulation", incomingSms: data.command.response, acknowledgement: "Simulated response · No hardware acknowledgement", command, timestamp: formatDate(data.command.createdAt) });
+      const history = await apiRequest("/devices/" + selected.id + "/commands?limit=50");
+      const activity = (history.commands || []).flatMap((entry) => {
+        const time = formatDate(entry.createdAt);
+        const rows = [{ id: entry._id + "-out", time, direction: "OUTGOING", command: entry.commandPayload, status: "Processed · Simulated" }];
+        if (entry.response) rows.push({ id: entry._id + "-in", time: formatDate(entry.processedAt || entry.updatedAt), direction: "INCOMING", command: entry.response, status: "Controller reply · Simulated" });
+        return rows;
+      });
+      setDevices((current) => current.map((d) => d.id === selected.id ? { ...d, activity } : d));
+    } catch (error) {
+      setResult({ processing: "Failed", outgoingSms: "Not sent", incomingSms: error.message || "Command request failed.", acknowledgement: "Not acknowledged", command, timestamp: new Date().toLocaleString() });
+    } finally { setBusy(false); }
   }
-  function simulateControllerCommand(command, feature) {
+
+  async function simulateControllerCommand(command, feature) {
     if (!selected) return;
-    const now = new Date().toLocaleString();
-    const responseText = {
-      serial: "OK: SERIAL NUMBER UPDATED",
-      time: "OK: CONTROLLER CLOCK UPDATED",
-      alarm: "OK: ALARM CONFIGURATION SAVED",
-      shutdown: "OK: SHUTDOWN SETTING UPDATED",
-      clear: "OK: MESSAGE QUEUE CLEARED",
-      add: "OK: AUTHORISED NUMBER ADDED",
-      delete: "OK: AUTHORISED NUMBER REMOVED",
-      alarminfo: "ALARM 1: ENABLED · 06:00",
-      info: "CONTROLLER ONLINE · FIRMWARE " + (selected.firmware || "v2.4.1"),
-      fota: "FOTA REQUEST ACCEPTED · DEMO ONLY",
-    }[feature] || "OK: COMMAND PROCESSED";
-    const outgoing = { id: Date.now(), time: now, direction: "OUTGOING", command, status: "Sent · Simulated SMS" };
-    const incoming = { id: Date.now()+1, time: now, direction: "INCOMING", command: responseText, status: "Received · Simulated controller reply" };
-    const saved = persist(devices.map(d => d.id === selected.id ? {...d,lastCommunication:now,activity:[outgoing,incoming,...(d.activity||[])].slice(0,30)} : d));
-    if (!saved) {
-      setResult({processing:"Not saved",outgoingSms:"Not sent",incomingSms:"No response",acknowledgement:"Not acknowledged",command,timestamp:now});
-      return;
+    const types = { serial: "SERIAL_UPDATE", time: "CLOCK_UPDATE", alarm: "ALARM_UPDATE", shutdown: "SHUTDOWN_UPDATE", clear: "CLEAR_MESSAGES", add: "ADD_AUTHORIZED_NUMBER", delete: "DELETE_AUTHORIZED_NUMBER", alarminfo: "ALARM_INFO", info: "CONTROLLER_INFO", fota: "FIRMWARE_UPDATE" };
+    try {
+      const data = await apiRequest("/devices/" + selected.id + "/commands", {
+        method: "POST",
+        body: JSON.stringify({ commandType: types[feature] || "CUSTOM", commandPayload: command, parameters: { feature } }),
+      });
+      setResult({ processing: "Completed · Simulated", outgoingSms: "Not sent · Software simulation", incomingSms: data.command.response, acknowledgement: "Simulated response · No hardware acknowledgement", command, timestamp: formatDate(data.command.createdAt) });
+      const history = await apiRequest("/devices/" + selected.id + "/commands?limit=50");
+      const activity = (history.commands || []).flatMap((entry) => {
+        const time = formatDate(entry.createdAt);
+        const rows = [{ id: entry._id + "-out", time, direction: "OUTGOING", command: entry.commandPayload, status: "Processed · Simulated" }];
+        if (entry.response) rows.push({ id: entry._id + "-in", time: formatDate(entry.processedAt || entry.updatedAt), direction: "INCOMING", command: entry.response, status: "Controller reply · Simulated" });
+        return rows;
+      });
+      setDevices((current) => current.map((d) => d.id === selected.id ? { ...d, activity } : d));
+    } catch (error) {
+      setResult({ processing: "Failed", outgoingSms: "Not sent", incomingSms: error.message || "Command request failed.", acknowledgement: "Not acknowledged", command, timestamp: new Date().toLocaleString() });
     }
-    setResult({processing:"Completed · Demo",outgoingSms:"Sent · Simulated",incomingSms:responseText,acknowledgement:"Acknowledged · Simulated",command,timestamp:now});
   }
-  function remove(id) {
-    const d = devices.find((x) => x.id === id);
-    if (d && confirm("Delete " + label(d) + " from this browser's device inventory?"))
-      persist(devices.filter((x) => x.id !== id));
+
+  async function remove(id) {
+    const device = devices.find((item) => item.id === id);
+    if (!device || !confirm("Delete " + label(device) + " from MongoDB? Command history will be retained.")) return;
+    try {
+      await apiRequest("/devices/" + id, { method: "DELETE" });
+      setDevices((current) => current.filter((item) => item.id !== id));
+      if (selectedId === id) { setSelectedId(null); setPage("dashboard"); }
+    } catch (error) { alert(error.message || "Unable to delete device."); }
+  }
+
+  async function clearInventory() {
+    if (!confirm("Delete all devices in your MongoDB inventory? Command history will be retained.")) return;
+    try {
+      await apiRequest("/devices", { method: "DELETE" });
+      setDevices([]); setSelectedId(null); setResult(null); setBusy(false); setPage("dashboard");
+    } catch (error) { alert(error.message || "Unable to clear inventory."); }
   }
   return (
     <div className="iot-dashboard">
@@ -984,7 +935,7 @@ export default function IoTDashboard({ user, onLogout }) {
                   <span>Simulated offline</span>
                 </article>
               </div>
-              <div className="iot-demo-actions"><span role="status" aria-live="polite">{deviceLoadError}</span><button type="button" onClick={() => { if (confirm("Clear all devices saved in this browser? This cannot be undone.")) { if (persist([])) { setSelectedId(null); setResult(null); setBusy(false); setPage("dashboard"); } } }}>Clear inventory</button></div>
+              <div className="iot-demo-actions"><span role="status" aria-live="polite">{deviceLoadError}</span><button type="button" onClick={clearInventory}>Clear inventory</button></div>
               <div className="devices-toolbar">
                 <div>
                   <h2>Connected Devices</h2>
