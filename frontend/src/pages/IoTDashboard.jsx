@@ -755,10 +755,6 @@ export default function IoTDashboard({ user, onLogout }) {
   }
   return (
     <div className="iot-dashboard">
-      <div className="iot-demo-banner is-warning" role="status">
-        <strong>Local inventory mode</strong>
-        <span>{deviceLoadError} Valve actions run in the local simulator; no hardware is contacted.</span>
-      </div>
       <aside className="sidebar">
         <div className="iot-sidebar-brand">
           <img src="/krammer-logo.png" alt="Krammer" />
