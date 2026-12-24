@@ -227,11 +227,11 @@ function Controller({ device, label, onExecute }) {
       reject("Serial number must be 1–10 letters, numbers, underscores or hyphens.");
       return;
     }
-    if (feature === "time" && (!v.date || !v.time || !/^\\d{4}-\\d{2}-\\d{2}$/.test(v.date) || !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(v.time))) {
+    if (feature === "time" && (!v.date || !v.time || !/^\d{4}-\d{2}-\d{2}$/.test(v.date) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(v.time))) {
       reject("Enter a valid date and time before generating the clock command.");
       return;
     }
-    if (feature === "alarm" && !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(v.alarmTime)) {
+    if (feature === "alarm" && !/^([01]\d|2[0-3]):[0-5]\d$/.test(v.alarmTime)) {
       reject("Enter a valid alarm time before generating the command.");
       return;
     }
