@@ -1,0 +1,52 @@
+import mongoose from "mongoose";
+
+const deviceSchema = new mongoose.Schema(
+  {
+    userId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+      index: true,
+    },
+    name: {
+      type: String,
+      required: true,
+      trim: true,
+      maxlength: 40,
+    },
+    hardwareId: {
+      type: String,
+      required: true,
+      trim: true,
+      maxlength: 40,
+    },
+    sim: {
+      type: String,
+      required: true,
+      trim: true,
+      maxlength: 20,
+    },
+    online: {
+      type: Boolean,
+      default: false,
+    },
+    open: {
+      type: Boolean,
+      default: false,
+    },
+    firmware: {
+      type: String,
+      default: "v2.4.1",
+    },
+    lastCommunication: {
+      type: Date,
+      default: null,
+    },
+  },
+  { timestamps: true }
+);
+
+deviceSchema.index({ userId: 1, hardwareId: 1 }, { unique: true });
+deviceSchema.index({ userId: 1, sim: 1 }, { unique: true });
+
+export default mongoose.model("Device", deviceSchema);
