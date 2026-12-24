@@ -4,7 +4,7 @@ import "../styles/IoTDashboard.css";
 const DEMO_DEVICES = [
   { id: 1, name: "Main Water Controller", hardwareId: "KRM-HW-001", sim: "•••• 2301", online: true, open: false, lastCommunication: new Date().toLocaleString(), temperature: 28.4, pressure: 3.2, signal: 92, firmware: "v2.4.1", activity: [] },
   { id: 2, name: "Garden Irrigation", hardwareId: "KRM-HW-002", sim: "•••• 2302", online: true, open: true, lastCommunication: new Date().toLocaleString(), temperature: 29.1, pressure: 2.8, signal: 86, firmware: "v2.4.1", activity: [] },
-  { id: 3, name: "Overhead Tank", hardwareId: "KRM-HW-003", sim: "•••• 2303", online: false, open: false, lastCommunication: "Demo: last seen 15 minutes ago", temperature: 27.8, pressure: 0, signal: 0, firmware: "v2.3.8", activity: [] },
+  { id: 3, name: "Overhead Tank", hardwareId: "KRM-HW-003", sim: "•••• 2303", online: true, open: false, lastCommunication: new Date().toLocaleString(), temperature: 27.8, pressure: 0, signal: 0, firmware: "v2.3.8", activity: [] },
   { id: 4, name: "Farm Borewell", hardwareId: "KRM-HW-004", sim: "•••• 2304", online: true, open: false, lastCommunication: new Date().toLocaleString(), temperature: 30.2, pressure: 4.1, signal: 78, firmware: "v2.4.0", activity: [] },
 ];
 
@@ -202,7 +202,8 @@ function Controller({ device, label, onExecute }) {
     if (feature === "fota")
       c = v.firmwareUrl ? "*FOTA_START," + v.firmwareUrl + ",$" : "*FOTA_START$";
     setPreview(c);
-    setNotice("Simulated controller executed the command for " + label + ".");\n    onExecute?.(c, feature);
+    setNotice("Simulated controller executed the command for " + label + ".");
+    onExecute?.(c, feature);
   }
   function card(n, title, desc, feature, fields) {
     const names = {
@@ -523,6 +524,10 @@ function Details({ device, label, onBack, onCommand, onControllerCommand, busy, 
               <dt>Last communication</dt>
               <dd>{device.lastCommunication}</dd>
             </div>
+            <div><dt>Temperature</dt><dd>{device.temperature ?? 27.5} °C</dd></div>
+            <div><dt>Pressure</dt><dd>{device.pressure ?? 0} bar</dd></div>
+            <div><dt>Signal strength</dt><dd>{device.signal ?? 0}%</dd></div>
+            <div><dt>Firmware</dt><dd>{device.firmware || "v2.4.1"}</dd></div>
           </dl>
         </article>
         <article className="detail-card valve-card">
