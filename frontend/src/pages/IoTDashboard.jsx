@@ -610,7 +610,7 @@ function Details({ device, label, onBack, onCommand, busy, result }) {
   );
 }
 
-export default function App() {
+export default function IoTDashboard({ onExit }) {
   const [devices, setDevices] = useState(read),
     [page, setPage] = useState("dashboard"),
     [selectedId, setSelectedId] = useState(null),
@@ -755,9 +755,10 @@ export default function App() {
       persist(devices.filter((x) => x.id !== id));
   }
   return (
-    <>
+    <div className="iot-dashboard">
       <aside className="sidebar">
-        <nav className="side-navigation" aria-label="Main navigation">
+        <button type="button" className="iot-exit" onClick={onExit}>← Back to Krammer</button>
+        <nav className="side-navigation" aria-label="IoT device navigation">
           <a
             href="#dashboard"
             className={page === "dashboard" ? "active" : ""}
@@ -767,7 +768,7 @@ export default function App() {
               setSelectedId(null);
             }}
           >
-            ▦ <span>Dashboard</span>
+            ▦ <span>IoT Dashboard</span>
           </a>
           <a
             href="#manage-devices"
@@ -978,6 +979,6 @@ export default function App() {
           onClose={() => setEditing(null)}
         />
       )}
-    </>
+    </div>
   );
 }
