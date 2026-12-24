@@ -663,7 +663,7 @@ export default function IoTDashboard({ user, onLogout }) {
 
   function requestAdminAccess() {
     if (hasAdminAccess) {
-      setPage("manage");
+      setPage("admin");
       setSelectedId(null);
       return;
     }
@@ -685,7 +685,7 @@ export default function IoTDashboard({ user, onLogout }) {
       if (!adminPinConfigured) setAdminPinConfigured(true);
       setAdminAccessExpiresAt(Date.now() + 10 * 60 * 1000);
       setAdminPinModalOpen(false);
-      setPage("manage");
+      setPage("admin");
       setSelectedId(null);
       setAccountOpen(false);
     } catch (error) {
@@ -862,7 +862,7 @@ export default function IoTDashboard({ user, onLogout }) {
             setPage("dashboard");
             setSelectedId(null);
           }}>User</button>
-          <button type="button" className={page === "manage" ? "active" : ""} onClick={requestAdminAccess}>Admin</button>
+          <button type="button" className={page === "admin" || page === "manage" ? "active" : ""} onClick={requestAdminAccess}>Admin</button>
         </nav>
       </header>
       <main>
@@ -984,6 +984,54 @@ export default function IoTDashboard({ user, onLogout }) {
               </div>
             </section>
           </div>
+        )}
+        {page === "admin" && (
+          <section className="admin-home-page">
+            <header className="dashboard-header">
+              <div className="dashboard-heading">
+                <h1>Admin Dashboard</h1>
+                <p>Manage Krammer devices and administrator functions.</p>
+              </div>
+              <div className="dashboard-header-actions">
+                <div className="iot-account-wrap">
+                  <button
+                    type="button"
+                    className="iot-account-trigger"
+                    aria-expanded={accountOpen}
+                    onClick={() => setAccountOpen((open) => !open)}
+                  >
+                    <span className="iot-account-avatar">{(user?.name || "U").trim().charAt(0).toUpperCase()}</span>
+                    <span className="iot-account-trigger-text"><strong>{user?.name || "Account"}</strong><small>Administrator</small></span>
+                    <span className="iot-account-chevron">⌄</span>
+                  </button>
+                  {accountOpen && (
+                    <div className="iot-account-menu">
+                      <div className="iot-account-details">
+                        <strong>{user?.name || "Krammer user"}</strong>
+                        <span>{user?.email || ""}</span>
+                        <small>Administrator access active</small>
+                      </div>
+                      <button type="button" onClick={onLogout}>Sign out</button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </header>
+            <section className="content dashboard-content">
+              <div className="admin-section-grid">
+                <article className="admin-section-card">
+                  <div className="admin-section-icon">▦</div>
+                  <div>
+                    <h2>Manage Devices</h2>
+                    <p>Add, edit, delete and review registered IoT controllers.</p>
+                    <button type="button" className="add-device-btn" onClick={() => { setPage("manage"); setAccountOpen(false); }}>
+                      Open Manage Devices
+                    </button>
+                  </div>
+                </article>
+              </div>
+            </section>
+          </section>
         )}
         {page === "manage" && (
           <section className="manage-devices-page">
