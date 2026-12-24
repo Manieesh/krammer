@@ -3253,3 +3253,17 @@ select,
   .iot-dashboard .iot-sidebar-brand div { display: none; }
   .iot-dashboard main { margin-left: 64px; }
 }
+
+.iot-dashboard .iot-demo-banner.is-demo{display:flex;align-items:center;gap:12px;padding:10px 18px;background:#eeedff;border-bottom:1px solid #d9d6ff;color:#30258f;font-size:11px}
+.iot-dashboard .iot-demo-banner.is-demo strong{font-weight:850;letter-spacing:.7px}
+.iot-dashboard .iot-demo-actions{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 18px;padding:12px 15px;background:#fff;border:1px solid #e5e7ef;border-radius:10px;color:#697386;font-size:11px}
+.iot-dashboard .iot-demo-actions strong{color:#10069f}
+.iot-dashboard .iot-demo-actions button{border:1px solid #d9d6ff;border-radius:7px;background:#fff;color:#10069f;padding:8px 12px;font-size:10px;font-weight:700;cursor:pointer}
+.iot-dashboard .iot-message-list{display:grid;gap:8px}
+.iot-dashboard .iot-message-row{display:grid;grid-template-columns:80px minmax(120px,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border:1px solid #edf0f5;border-radius:8px;background:#fff}
+.iot-dashboard .iot-message-row code{color:#10069f;font-size:11px;overflow-wrap:anywhere}
+.iot-dashboard .iot-message-row small{color:#7b8494;font-size:9px}
+.iot-dashboard .iot-message-row b{grid-column:2/-1;color:#15803d;font-size:10px}
+.iot-dashboard .iot-message-row .incoming,.iot-dashboard .iot-message-row .outgoing{font-size:9px;font-weight:800;letter-spacing:.5px}
+.iot-dashboard .iot-message-row .incoming{color:#15803d}.iot-dashboard .iot-message-row .outgoing{color:#10069f}
+@media(max-width:650px){.iot-dashboard .iot-demo-actions{align-items:flex-start;flex-direction:column}.iot-dashboard .iot-message-row{grid-template-columns:1fr;gap:5px}}
