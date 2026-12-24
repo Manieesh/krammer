@@ -3873,3 +3873,75 @@ select,
     font-size: 11px;
   }
 }
+
+
+/* Water travels from inlet (left) to outlet (right) only while the valve is open. */
+.iot-dashboard .pipeline-assembly .water-flow-track {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  top: calc(50% - 8px);
+  height: 16px;
+  overflow: hidden;
+  border-radius: 8px;
+  opacity: 0;
+  pointer-events: none;
+  background: rgba(14, 165, 233, 0.08);
+  transition: opacity 180ms ease;
+}
+.iot-dashboard .pipeline-assembly.is-open .water-flow-track {
+  opacity: 1;
+}
+.iot-dashboard .pipeline-assembly .water-flow-stream {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 200%;
+  background: repeating-linear-gradient(
+    105deg,
+    rgba(14, 165, 233, 0.18) 0 10px,
+    rgba(56, 189, 248, 0.95) 10px 22px,
+    rgba(224, 247, 255, 0.95) 22px 27px,
+    rgba(14, 165, 233, 0.75) 27px 40px
+  );
+  transform: translateX(-50%);
+}
+.iot-dashboard .pipeline-assembly.is-open .water-flow-stream {
+  animation: krammer-water-flow 850ms linear infinite;
+}
+.iot-dashboard .pipeline-assembly .water-flow-bubble {
+  position: absolute;
+  top: 50%;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #e0f7ff;
+  box-shadow: 0 0 5px rgba(14, 165, 233, 0.9);
+  opacity: 0;
+  transform: translateY(-50%);
+}
+.iot-dashboard .pipeline-assembly.is-open .water-flow-bubble {
+  animation: krammer-water-bubble 1.65s linear infinite;
+}
+.iot-dashboard .pipeline-assembly .water-flow-bubble.bubble-one { left: 5%; animation-delay: 0s; }
+.iot-dashboard .pipeline-assembly .water-flow-bubble.bubble-two { left: 32%; animation-delay: .55s; }
+.iot-dashboard .pipeline-assembly .water-flow-bubble.bubble-three { left: 60%; animation-delay: 1.1s; }
+@keyframes krammer-water-flow {
+  from { transform: translateX(-50%); }
+  to { transform: translateX(0); }
+}
+@keyframes krammer-water-bubble {
+  0% { opacity: 0; transform: translate(0, -50%) scale(.65); }
+  12% { opacity: 1; }
+  88% { opacity: 1; }
+  100% { opacity: 0; transform: translate(150px, -50%) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .iot-dashboard .pipeline-assembly.is-open .water-flow-stream,
+  .iot-dashboard .pipeline-assembly.is-open .water-flow-bubble {
+    animation: none;
+  }
+  .iot-dashboard .pipeline-assembly.is-open .water-flow-stream {
+    transform: none;
+  }
+}
