@@ -1,7 +1,15 @@
 import { useMemo, useState } from "react";
 import "../styles/IoTDashboard.css";
 
-const seed = []; // Live devices must come from the connected backend; do not display invented hardware records.\nconst read = () => {\n  try {\n    const stored = JSON.parse(localStorage.getItem("iotDashboardDevices"));\n    return Array.isArray(stored) ? stored : [];\n  } catch {\n    return [];\n  }\n};\n\n/* Legacy sample data removed from the production-facing dashboard. */\n
+const read = () => {
+  try {
+    const stored = JSON.parse(localStorage.getItem("iotDashboardDevices"));
+    return Array.isArray(stored) ? stored : [];
+  } catch {
+    return [];
+  }
+};
+
 const tabs = [
   ["configuration", "⚙", "Configuration"],
   ["alarms", "♧", "Alarm Management"],
@@ -593,7 +601,7 @@ function Details({ device, label, onBack, onCommand, busy, result }) {
 
 export default function IoTDashboard({ onExit }) {
   const [devices, setDevices] = useState(read),
-    [deviceLoadError, setDeviceLoadError] = useState(""),
+    [deviceLoadError, setDeviceLoadError] = useState("Live telemetry is not connected. Devices added here are stored only in this browser."),
     [page, setPage] = useState("dashboard"),
     [selectedId, setSelectedId] = useState(null),
     [filter, setFilter] = useState("all"),
@@ -602,46 +610,20 @@ export default function IoTDashboard({ onExit }) {
     [editing, setEditing] = useState(null),
     [busy, setBusy] = useState(false),
     [result, setResult] = useState(null);
-  useEffect(() => {
-    let active = true;
-    async function loadDevices() {
-      const apiBase = import.meta.env.VITE_IOT_API_BASE;
-      if (!apiBase) {
-        setDeviceLoadError("Live device data is not connected. Configure VITE_IOT_API_BASE and the IoT API before using this dashboard.");
-        return;
-      }
-      try {
-        const response = await fetch(`${apiBase.replace(/\\/$/, "")}/api/devices`, {
-          credentials: "include",
-          headers: { Accept: "application/json" },
-        });
-        if (!response.ok) throw new Error("The IoT device service could not load devices.");
-        const payload = await response.json();
-        const rows = Array.isArray(payload) ? payload : Array.isArray(payload.devices) ? payload.devices : null;
-        if (!rows) throw new Error("The IoT API returned an unsupported device list format.");
-        if (!active) return;
-        setDevices(rows);
-        setDeviceLoadError("");
-        try { localStorage.setItem("iotDashboardDevices", JSON.stringify(rows)); } catch { /* cache is optional */ }
-      } catch (loadError) {
-        if (active) setDeviceLoadError(loadError.message || "Unable to load live devices.");
-      }
-    }
-    loadDevices();
-    return () => { active = false; };
-  }, []);
+
 
   const selected = devices.find((d) => d.id === selectedId),
     label = (d) => d.name || "Device " + String(d.id).padStart(2, "0");
   function persist(next) {
-    setDevices(next);
-    try { localStorage.setItem("iotDashboardDevices", JSON.stringify(next)); } catch { /* local cache is optional */ }
-    const apiBase = import.meta.env.VITE_IOT_API_BASE;
-    if (!apiBase) {
-      setDeviceLoadError("Changes are saved only in this browser. Configure the IoT API to persist device inventory centrally.");
+    try {
+      localStorage.setItem("iotDashboardDevices", JSON.stringify(next));
+      setDevices(next);
+      setDeviceLoadError("Inventory saved in this browser only. Live telemetry and hardware commands are not connected.");
+      return true;
+    } catch {
+      setDeviceLoadError("Unable to save device inventory in this browser. Check storage permissions and available space.");
       return false;
     }
-    return false;
   }
   const visible = useMemo(
     () =>
@@ -724,8 +706,8 @@ export default function IoTDashboard({ onExit }) {
   return (
     <div className="iot-dashboard">
       <div className="iot-demo-banner is-warning" role="status">
-        <strong>Live integration status</strong>
-        <span>{deviceLoadError || "Device inventory is connected. Device changes remain browser-local until authenticated inventory endpoints are configured; valve commands are disabled."}</span>
+        <strong>Local inventory mode</strong>
+        <span>{deviceLoadError} Valve OPEN/CLOSE actions are disabled until a verified hardware command service is connected.</span>
       </div>
       <aside className="sidebar">
         <button type="button" className="iot-exit" onClick={onExit}>← Back to Krammer</button>
