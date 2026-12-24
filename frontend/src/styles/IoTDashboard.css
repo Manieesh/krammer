@@ -2979,3 +2979,58 @@ button:disabled {
     flex: 1 1 auto;
   }
 }
+
+.iot-dashboard .iot-exit {
+  display: block;
+  width: calc(100% - 8px);
+  margin: 0 4px 22px;
+  padding: 11px 12px;
+  border: 1px solid #dedcff;
+  border-radius: 8px;
+  background: #f7f6ff;
+  color: #10069f;
+  font: 700 11px Inter, Arial, sans-serif;
+  text-align: left;
+  cursor: pointer;
+}
+.iot-dashboard .iot-exit:hover {
+  background: #eeedff;
+}
+.iot-dashboard .sidebar {
+  padding-top: 20px;
+}
+.iot-dashboard .side-navigation {
+  margin-top: 0;
+}
+.iot-dashboard .side-navigation a {
+  text-decoration: none;
+}
+.iot-dashboard main {
+  min-width: 0;
+}
+.iot-dashboard .dashboard-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+@media (max-width: 650px) {
+  .iot-dashboard .sidebar {
+    inset: auto 0 0 0;
+    height: 60px;
+    padding: 5px 8px;
+  }
+  .iot-dashboard .iot-exit {
+    position: fixed;
+    top: 12px;
+    right: 12px;
+    z-index: 120;
+    width: auto;
+    margin: 0;
+    padding: 9px 10px;
+    box-shadow: 0 2px 10px rgba(23, 32, 51, .10);
+  }
+  .iot-dashboard .side-navigation {
+    justify-content: flex-start;
+    padding-right: 120px;
+  }
+}
