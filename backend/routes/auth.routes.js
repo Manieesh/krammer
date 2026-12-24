@@ -209,6 +209,7 @@ router.post("/admin-pin/setup", adminPinLimiter, csrfSynchronisedProtection, asy
 
     user.adminPinHash = await bcrypt.hash(validation.data.pin, 12);
     await user.save();
+    adminPinLimiter.resetKey(req.ip);
     delete req.session.adminAccessExpiresAt;
     return res.status(201).json({ success: true, message: "Administrator PIN configured successfully." });
   } catch (error) { next(error); }
@@ -232,6 +233,8 @@ router.post("/admin-pin/verify", adminPinLimiter, csrfSynchronisedProtection, as
       return res.status(401).json({ success: false, code: "ADMIN_PIN_INCORRECT", message: "Incorrect administrator PIN." });
     }
 
+    // A successful PIN verification clears failed attempts for this IP.
+    adminPinLimiter.resetKey(req.ip);
     req.session.adminAccessExpiresAt = Date.now() + 10 * 60 * 1000;
     await new Promise((resolve, reject) => req.session.save((error) => error ? reject(error) : resolve()));
     return res.status(200).json({
