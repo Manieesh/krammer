@@ -152,8 +152,8 @@ function DeviceForm({ device, onSave, onClose }) {
   );
 }
 
-function Controller({ device, label, onExecute }) {
-  const [tab, setTab] = useState("configuration"),
+function Controller({ device, label, onExecute, isAdmin }) {
+  const [tab, setTab] = useState(isAdmin ? "configuration" : "alarms"),
     [preview, setPreview] = useState(""),
     [notice, setNotice] = useState("Generate a command for this device to preview it here.");
   const [v, setV] = useState({
@@ -369,7 +369,7 @@ function Controller({ device, label, onExecute }) {
         </div>
       </div>
       <nav className="controller-tabs" aria-label="Controller function categories">
-        {tabs.map(([id, ic, t]) => (
+        {tabs.filter(([id]) => isAdmin || id === "alarms" || id === "actions").map(([id, ic, t]) => (
           <button
             type="button"
             key={id}
@@ -380,7 +380,7 @@ function Controller({ device, label, onExecute }) {
           </button>
         ))}
       </nav>
-      {tab === "configuration" && (
+      {tab === "configuration" && isAdmin && (
         <section className="controller-panel">
           <div className="panel-heading">
             <h3>Configuration</h3>
@@ -475,7 +475,7 @@ function Controller({ device, label, onExecute }) {
                 ["0", "Disable shutdown"],
               ])
             )}
-            {card(
+            {isAdmin && card(
               "05",
               "Clear All Messages",
               "Clear SMS messages stored by the controller.",
@@ -484,7 +484,7 @@ function Controller({ device, label, onExecute }) {
                 <input type="checkbox" required /> I confirm clearing stored messages.
               </label>
             )}
-            {card(
+            {isAdmin && card(
               "06",
               "Add Mobile Number",
               "Add an authorised controller mobile number.",
@@ -504,7 +504,7 @@ function Controller({ device, label, onExecute }) {
                 })}
               </>
             )}
-            {card(
+            {isAdmin && card(
               "07",
               "Delete Mobile Number",
               "Remove a registered controller user.",
@@ -520,7 +520,7 @@ function Controller({ device, label, onExecute }) {
                 </label>
               </>
             )}
-            {card(
+            {isAdmin && card(
               "09",
               "Get Controller Information",
               "Retrieve serial number and registered mobile numbers.",
@@ -532,7 +532,7 @@ function Controller({ device, label, onExecute }) {
           </div>
         </section>
       )}
-      {tab === "firmware" && (
+      {tab === "firmware" && isAdmin && (
         <section className="controller-panel">
           <div className="panel-heading">
             <h3>Firmware Update</h3>
@@ -566,7 +566,7 @@ function Controller({ device, label, onExecute }) {
   );
 }
 
-function Details({ device, label, onBack, onCommand, onControllerCommand, busy, result }) {
+function Details({ device, label, onBack, onCommand, onControllerCommand, busy, result, isAdmin }) {
   return (
     <section className="detail-page">
       <button className="back-btn" onClick={onBack}>
@@ -646,7 +646,7 @@ function Details({ device, label, onBack, onCommand, onControllerCommand, busy, 
           </div>
         </article>
       </div>
-      <Controller device={device} label={label} onExecute={onControllerCommand} />
+      <Controller device={device} label={label} onExecute={onControllerCommand} isAdmin={isAdmin} />
       <article className="detail-card command-response">
         <div className="response-heading">
           <h2>Command Response</h2>
@@ -1190,6 +1190,7 @@ export default function IoTDashboard({ user, onLogout }) {
             onControllerCommand={simulateControllerCommand}
             busy={busy}
             result={result}
+            isAdmin={adminAccessExpiresAt > Date.now()}
           />
         )}
       </main>
