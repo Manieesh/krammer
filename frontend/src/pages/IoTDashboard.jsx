@@ -267,7 +267,7 @@ function Controller({ device, label, onExecute }) {
       c = v.firmwareUrl ? "*FOTA_START," + v.firmwareUrl + ",$" : "*FOTA_START$";
     setPreview(c);
     setNotice("Simulated controller executed the command for " + label + ".");
-    onExecute?.(c, feature);
+    onExecute?.(c, feature, { ...v });
   }
   function card(n, title, desc, feature, fields) {
     const names = {
@@ -805,13 +805,13 @@ export default function IoTDashboard({ user, onLogout }) {
     } finally { setBusy(false); }
   }
 
-  async function simulateControllerCommand(command, feature) {
+  async function simulateControllerCommand(command, feature, parameters = {}) {
     if (!selected) return;
     const types = { serial: "SERIAL_UPDATE", time: "CLOCK_UPDATE", alarm: "ALARM_UPDATE", shutdown: "SHUTDOWN_UPDATE", clear: "CLEAR_MESSAGES", add: "ADD_AUTHORIZED_NUMBER", delete: "DELETE_AUTHORIZED_NUMBER", alarminfo: "ALARM_INFO", info: "CONTROLLER_INFO", fota: "FIRMWARE_UPDATE" };
     try {
       const data = await apiRequest("/devices/" + selected.id + "/commands", {
         method: "POST",
-        body: JSON.stringify({ commandType: types[feature] || "CUSTOM", commandPayload: command, parameters: { feature } }),
+        body: JSON.stringify({ commandType: types[feature] || "CUSTOM", commandPayload: command, parameters: { ...parameters, feature } }),
       });
       setResult({ processing: "Completed · Simulated", outgoingSms: "Not sent · Software simulation", incomingSms: data.command.response, acknowledgement: "Simulated response · No hardware acknowledgement", command, timestamp: formatDate(data.command.createdAt) });
       const history = await apiRequest("/devices/" + selected.id + "/commands?limit=50");
