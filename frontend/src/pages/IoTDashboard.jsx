@@ -311,7 +311,7 @@ function Controller({ device, label, onExecute, isAdmin }) {
     );
   }
   return (
-    <section className="controller-management">
+    <section className={"controller-management " + (!isAdmin ? "user-controller-view" : "admin-controller-view")}>
       <div className="management-heading">
         <div>
           <h2>Controller Management</h2>
