@@ -366,15 +366,28 @@ function Controller({ device, label, onExecute, isAdmin }) {
             <p>Configure scheduled alarms or review their settings.</p>
           </div>
           <div className="feature-grid">
-            {!isAdmin && card(
-              "04",
-              "Shutdown Controller",
-              "Enable or disable shutdown mode.",
-              "shutdown",
-              sel("Shutdown mode", "shutdown", [
-                ["1", "Enable shutdown"],
-                ["0", "Disable shutdown"],
-              ])
+            {!isAdmin && (
+              <div className="feature-column">
+                {card(
+                  "04",
+                  "Shutdown Controller",
+                  "Enable or disable shutdown mode.",
+                  "shutdown",
+                  sel("Shutdown mode", "shutdown", [
+                    ["1", "Enable shutdown"],
+                    ["0", "Disable shutdown"],
+                  ])
+                )}
+                {card(
+                  "08",
+                  "Get Alarm Information",
+                  "Request configured alarm details.",
+                  "alarminfo",
+                  <p className="feature-note">
+                    The controller response will be displayed after backend integration.
+                  </p>
+                )}
+              </div>
             )}
             {card(
               "03",
@@ -403,17 +416,15 @@ function Controller({ device, label, onExecute, isAdmin }) {
                 {sel("Weekday", "alarmWeekday", dayOpts)}
               </>
             )}
-            <div className="feature-column">
-              {card(
-                "08",
-                "Get Alarm Information",
-                "Request configured alarm details.",
-                "alarminfo",
-                <p className="feature-note">
-                  The controller response will be displayed after backend integration.
-                </p>
-              )}
-            </div>
+            {isAdmin && card(
+              "08",
+              "Get Alarm Information",
+              "Request configured alarm details.",
+              "alarminfo",
+              <p className="feature-note">
+                The controller response will be displayed after backend integration.
+              </p>
+            )}
           </div>
         </section>
       )}
