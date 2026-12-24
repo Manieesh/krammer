@@ -660,6 +660,10 @@ export default function IoTDashboard({ user, onLogout }) {
     [search, setSearch] = useState(""),
     [manageSearch, setManageSearch] = useState(""),
     [editing, setEditing] = useState(null),
+    [busy, setBusy] = useState(false),
+    [result, setResult] = useState(null),
+    [accountOpen, setAccountOpen] = useState(false);
+
   const editingTriggerRef = useRef(null);
   const openDeviceForm = (device, event) => {
     editingTriggerRef.current = event.currentTarget;
@@ -671,9 +675,6 @@ export default function IoTDashboard({ user, onLogout }) {
       editingTriggerRef.current = null;
     }
   }, [editing]);
-    [busy, setBusy] = useState(false),
-    [result, setResult] = useState(null),
-    [accountOpen, setAccountOpen] = useState(false);
 
 
   const selected = devices.find((d) => d.id === selectedId),
