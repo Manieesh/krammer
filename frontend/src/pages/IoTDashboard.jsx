@@ -553,6 +553,51 @@ function Details({ device, label, onBack, onCommand, onControllerCommand, busy, 
           {device.online ? "Online" : "Offline"}
         </span>
       </div>
+      <article className="detail-card valve-card">
+        <div className="scada-card-heading">
+          <div>
+            <h2>Industrial Valve Control</h2>
+            <p>Serial ID: {device.hardwareId}</p>
+          </div>
+          <span className={"scada-state " + (device.open ? "open" : "closed")}>
+            {device.open ? "OPEN" : "CLOSED"}
+          </span>
+        </div>
+        <div className={"pipeline-assembly " + (device.open ? "is-open" : "is-closed")}>
+          <div className="pipeline-label pipeline-in">INLET</div>
+          <div className="pipe pipe-left" />
+          <div className="valve-body">
+            <div className="valve-neck" />
+            <div className="valve-wheel"><span /></div>
+            <div className="valve-bonnet" />
+          </div>
+          <div className="pipe pipe-right" />
+          <div className="water-flow-track" aria-hidden="true">
+            <div className="water-flow-stream" />
+            <span className="water-flow-bubble bubble-one" />
+            <span className="water-flow-bubble bubble-two" />
+            <span className="water-flow-bubble bubble-three" />
+          </div>
+          <div className="pipeline-label pipeline-out">OUTLET</div>
+        </div>
+        {busy && <div className="valve-processing">Processing valve command…</div>}
+        <div className="control-buttons">
+          <button
+            className="command-btn open-command"
+            disabled={!device.online || busy || device.open}
+            onClick={() => onCommand("open")}
+          >
+            ＋ <span>OPEN VALVE</span>
+          </button>
+          <button
+            className="command-btn close-command"
+            disabled={!device.online || busy || !device.open}
+            onClick={() => onCommand("close")}
+          >
+            × <span>CLOSE VALVE</span>
+          </button>
+        </div>
+      </article>
       <Controller device={device} label={label} onExecute={onControllerCommand} onValveCommand={onCommand} valveBusy={busy} isAdmin={isAdmin} />
       <article className="detail-card command-response">
         <div className="response-heading">
