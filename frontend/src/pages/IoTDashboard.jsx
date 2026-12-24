@@ -695,6 +695,29 @@ export default function IoTDashboard({ user, onLogout }) {
     }
   }
 
+  useEffect(() => {
+    if (!accountOpen) return undefined;
+    const closeAccountMenu = (event) => {
+      if (event.type === "keydown" && event.key === "Escape") {
+        setAccountOpen(false);
+        return;
+      }
+      if (event.type === "pointerdown" && !event.target.closest(".iot-account-wrap")) {
+        setAccountOpen(false);
+      }
+    };
+    document.addEventListener("pointerdown", closeAccountMenu);
+    document.addEventListener("keydown", closeAccountMenu);
+    return () => {
+      document.removeEventListener("pointerdown", closeAccountMenu);
+      document.removeEventListener("keydown", closeAccountMenu);
+    };
+  }, [accountOpen]);
+
+  useEffect(() => {
+    setAccountOpen(false);
+  }, [page]);
+
   const editingTriggerRef = useRef(null);
   const openDeviceForm = (device, event) => {
     editingTriggerRef.current = event.currentTarget;
