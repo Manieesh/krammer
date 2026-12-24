@@ -57,3 +57,15 @@ The API health endpoint is http://localhost:5000/api/health.
 - Authentication: registration, login, password hashing, email verification, Google OAuth, two-factor authentication, and secure session flows are not implemented yet.
 
 The current backend foundation is not a complete authentication system and is not production-ready.
+
+
+## IoT device dashboard integration
+
+The authenticated Krammer account dashboard includes the IoT Device Management Dashboard from the companion repository.
+
+- Open `/dashboard` after signing in, then select **Open IoT Device Dashboard**.
+- The integrated frontend keeps device inventory in browser local storage. It does not create central/shared device records.
+- The companion repository supplies sample UI and SMS command previews only. No production IoT API, database, SMS gateway or hardware acknowledgement service is included.
+- Valve OPEN/CLOSE commands are intentionally disabled until a verified backend endpoint, authorization model, audit trail, device acknowledgement and safety checks are implemented.
+- Never interpret a command preview, manually selected status or local record as live telemetry or proof of hardware execution.
+
