@@ -995,6 +995,7 @@ export default function IoTDashboard({ user, onLogout }) {
               setSelectedId(null);
             }}
             onCommand={sendCommand}
+            onControllerCommand={simulateControllerCommand}
             busy={busy}
             result={result}
           />
