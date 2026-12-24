@@ -1041,6 +1041,13 @@ export default function IoTDashboard({ user, onLogout }) {
                 <p>Add, edit, remove and review registered IoT devices.</p>
               </div>
               <div className="dashboard-header-actions">
+                <button
+                  type="button"
+                  className="table-action"
+                  onClick={() => { setPage("admin"); setAccountOpen(false); }}
+                >
+                  ← Back to Admin Dashboard
+                </button>
                 <button type="button" className="add-device-btn" onClick={(event) => openDeviceForm({}, event)}>
                   ＋ Add Device
                 </button>
