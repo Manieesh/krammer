@@ -314,43 +314,7 @@ function Controller({ device, label, onExecute, isAdmin }) {
         </div>
         <span className="management-device">{label}</span>
       </div>
-      <div className="controller-overview">
-        <div className="controller-illustration" aria-hidden="true">
-          <div className="controller-halo">
-            <div className="controller-unit">
-              <span className="controller-unit-brand">K</span>
-              <span className="controller-unit-name">SMART CONTROLLER</span>
-              <div className="controller-leds">
-                <i />
-                <i />
-                <i />
-              </div>
-            </div>
-          </div>
-        </div>
-        <div className="controller-details">
-          <h3>Controller status</h3>
-          <dl>
-            <div>
-              <dt>Connection</dt>
-              <dd>{device.online ? "Online" : "Offline"}</dd>
-            </div>
-            <div>
-              <dt>Hardware ID</dt>
-              <dd>{device.hardwareId}</dd>
-            </div>
-            <div>
-              <dt>SIM number</dt>
-              <dd>{device.sim}</dd>
-            </div>
-            <div>
-              <dt>Last communication</dt>
-              <dd>{device.lastCommunication || "Not available"}</dd>
-            </div>
-          </dl>
-        </div>
-      </div>
-      <nav className="controller-tabs" aria-label="Controller function categories">
+      {isAdmin && <nav className="controller-tabs" aria-label="Controller function categories">
         {tabs.filter(([id]) => isAdmin || id === "operations").map(([id, ic, t]) => (
           <button
             type="button"
@@ -361,7 +325,7 @@ function Controller({ device, label, onExecute, isAdmin }) {
             {ic} <span>{t}</span>
           </button>
         ))}
-      </nav>
+      </nav>}
       {tab === "configuration" && isAdmin && (
         <section className="controller-panel">
           <div className="panel-heading">
