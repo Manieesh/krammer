@@ -1,10 +1,17 @@
 import { useMemo, useState } from "react";
 import "../styles/IoTDashboard.css";
 
+const DEMO_DEVICES = [
+  { id: 1, name: "Main Water Controller", hardwareId: "KRM-HW-001", sim: "•••• 2301", online: true, open: false, lastCommunication: new Date().toLocaleString(), temperature: 28.4, pressure: 3.2, signal: 92, firmware: "v2.4.1", activity: [] },
+  { id: 2, name: "Garden Irrigation", hardwareId: "KRM-HW-002", sim: "•••• 2302", online: true, open: true, lastCommunication: new Date().toLocaleString(), temperature: 29.1, pressure: 2.8, signal: 86, firmware: "v2.4.1", activity: [] },
+  { id: 3, name: "Overhead Tank", hardwareId: "KRM-HW-003", sim: "•••• 2303", online: false, open: false, lastCommunication: "Demo: last seen 15 minutes ago", temperature: 27.8, pressure: 0, signal: 0, firmware: "v2.3.8", activity: [] },
+  { id: 4, name: "Farm Borewell", hardwareId: "KRM-HW-004", sim: "•••• 2304", online: true, open: false, lastCommunication: new Date().toLocaleString(), temperature: 30.2, pressure: 4.1, signal: 78, firmware: "v2.4.0", activity: [] },
+];
+
 const read = () => {
   try {
     const stored = JSON.parse(localStorage.getItem("iotDashboardDevices"));
-    return Array.isArray(stored) ? stored : [];
+    return Array.isArray(stored) && stored.length ? stored : DEMO_DEVICES;
   } catch {
     return [];
   }
@@ -591,9 +598,14 @@ function Details({ device, label, onBack, onCommand, busy, result }) {
         <div className="response-heading">
           <h2>Recent Activity</h2>
         </div>
-        <p className="activity-empty">
-          {device.lastCommunication || "No recent activity data available."}
-        </p>
+        <div className="iot-message-list">
+          {(device.activity || []).length ? device.activity.map((entry) => (
+            <div className="iot-message-row" key={entry.id}>
+              <span className={entry.direction === "INCOMING" ? "incoming" : "outgoing"}>{entry.direction}</span>
+              <code>{entry.command}</code><small>{entry.time}</small><b>{entry.status}</b>
+            </div>
+          )) : <p className="activity-empty">No commands yet. Use the simulated controller tools to generate activity.</p>}
+        </div>
       </article>
     </section>
   );
@@ -601,7 +613,7 @@ function Details({ device, label, onBack, onCommand, busy, result }) {
 
 export default function IoTDashboard({ user, onLogout }) {
   const [devices, setDevices] = useState(read),
-    [deviceLoadError, setDeviceLoadError] = useState("Live telemetry is not connected. Devices added here are stored only in this browser."),
+    [deviceLoadError, setDeviceLoadError] = useState("DEMO SIMULATION · All devices, telemetry, SMS and controller responses are simulated locally."),
     [page, setPage] = useState("dashboard"),
     [selectedId, setSelectedId] = useState(null),
     [filter, setFilter] = useState("all"),
@@ -619,10 +631,10 @@ export default function IoTDashboard({ user, onLogout }) {
     try {
       localStorage.setItem("iotDashboardDevices", JSON.stringify(next));
       setDevices(next);
-      setDeviceLoadError("Inventory saved in this browser only. Live telemetry and hardware commands are not connected.");
+      setDeviceLoadError("DEMO SIMULATION · Changes and simulated messages are saved in this browser.");
       return true;
     } catch {
-      setDeviceLoadError("Unable to save device inventory in this browser. Check storage permissions and available space.");
+      setDeviceLoadError("Unable to save demo data in this browser. Check storage permissions and available space.");
       return false;
     }
   }
@@ -691,13 +703,25 @@ export default function IoTDashboard({ user, onLogout }) {
   async function sendCommand(action) {
     if (!selected || !selected.online || busy) return;
     setBusy(true);
+    const nextOpen = action === "open";
+    const now = new Date().toLocaleString();
+    const command = nextOpen ? "*VALVEOPEN$" : "*VALVECLOSE$";
+    const incoming = nextOpen ? "OK: VALVE OPENED" : "OK: VALVE CLOSED";
+    const log = { id: Date.now(), time: now, direction: "OUTGOING", command, status: "Delivered (simulated)" };
+    const reply = { id: Date.now() + 1, time: now, direction: "INCOMING", command: incoming, status: "Controller reply (simulated)" };
+    const updated = devices.map((d) => d.id === selected.id ? {
+      ...d, open: nextOpen, lastCommunication: now,
+      activity: [log, reply, ...(d.activity || [])].slice(0, 30)
+    } : d);
+    persist(updated);
     setResult({
-      processing: "Not connected",
-      outgoingSms: "Not sent",
-      incomingSms: "No hardware command endpoint is configured in Krammer.",
-      acknowledgement: "Not acknowledged",
+      processing: "Completed · Demo",
+      outgoingSms: "Delivered · Simulated",
+      incomingSms: incoming,
+      acknowledgement: "Acknowledged · Simulated",
+      command, timestamp: now,
     });
-    setBusy(false);
+    setTimeout(() => setBusy(false), 350);
   }
   function remove(id) {
     const d = devices.find((x) => x.id === id);
@@ -708,7 +732,7 @@ export default function IoTDashboard({ user, onLogout }) {
     <div className="iot-dashboard">
       <div className="iot-demo-banner is-warning" role="status">
         <strong>Local inventory mode</strong>
-        <span>{deviceLoadError} Valve OPEN/CLOSE actions are disabled until a verified hardware command service is connected.</span>
+        <span>{deviceLoadError} Valve actions run in the local simulator; no hardware is contacted.</span>
       </div>
       <aside className="sidebar">
         <div className="iot-sidebar-brand">
@@ -746,7 +770,7 @@ export default function IoTDashboard({ user, onLogout }) {
             <header className="dashboard-header">
               <div className="dashboard-heading">
                 <h1>Device Overview</h1>
-                <p>Monitor connected hardware and valve status across the fleet.</p>
+                <p>Monitor simulated devices, telemetry and valve status across the fleet.</p>
               </div>
               <div className="dashboard-header-actions">
                 <div className="dashboard-search">
@@ -792,19 +816,19 @@ export default function IoTDashboard({ user, onLogout }) {
                 <article>
                   <small>Online Devices</small>
                   <b>{devices.filter((d) => d.online).length}</b>
-                  <span>Currently connected</span>
+                  <span>Simulated online</span>
                 </article>
                 <article>
                   <small>Offline Devices</small>
                   <b>{devices.filter((d) => !d.online).length}</b>
-                  <span>Not currently connected</span>
+                  <span>Simulated offline</span>
                 </article>
               </div>
-              {deviceLoadError && <div className="iot-empty-state" role="alert">{deviceLoadError}</div>}
+              <div className="iot-demo-actions"><span><strong>Demo environment</strong> · Data is simulated and saved locally</span><button type="button" onClick={() => { const next = DEMO_DEVICES.map(d => ({...d, activity: []})); persist(next); }}>Reset demo data</button></div>
               <div className="devices-toolbar">
                 <div>
                   <h2>Connected Devices</h2>
-                  <p>Select a device to view details and controls.</p>
+                  <p>Select a simulated device to view telemetry, controller tools and command history.</p>
                 </div>
                 <div className="toolbar-actions">
                   <div className="device-filters">
