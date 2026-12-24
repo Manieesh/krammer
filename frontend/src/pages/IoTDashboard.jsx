@@ -723,7 +723,7 @@ export default function IoTDashboard({ user, onLogout }) {
 
   function requestAdminAccess() {
     if (hasAdminAccess) {
-      setPage("manage");
+      setPage("dashboard");
       setSelectedId(null);
       return;
     }
@@ -745,7 +745,7 @@ export default function IoTDashboard({ user, onLogout }) {
       if (!adminPinConfigured) setAdminPinConfigured(true);
       setAdminAccessExpiresAt(Date.now() + 10 * 60 * 1000);
       setAdminPinModalOpen(false);
-      setPage("manage");
+      setPage("dashboard");
       setSelectedId(null);
       setAccountOpen(false);
     } catch (error) {
@@ -916,13 +916,13 @@ export default function IoTDashboard({ user, onLogout }) {
           <div><strong>KRAMMER</strong><span>DEVICE MANAGEMENT</span></div>
         </div>
         <nav className="krammer-role-navigation" aria-label="Account mode">
-          <button type="button" className={page === "dashboard" || page === "device" ? "active" : ""} onClick={() => {
+          <button type="button" className={adminAccessExpiresAt <= Date.now() && (page === "dashboard" || page === "device") ? "active" : ""} onClick={() => {
             if (adminAccessExpiresAt > Date.now()) apiRequest("/auth/admin-pin/lock", { method: "POST" }).catch(() => {});
             setAdminAccessExpiresAt(0);
             setPage("dashboard");
             setSelectedId(null);
           }}>User</button>
-          <button type="button" className={page === "manage" ? "active" : ""} onClick={requestAdminAccess}>Admin</button>
+          <button type="button" className={adminAccessExpiresAt > Date.now() ? "active" : ""} onClick={requestAdminAccess}>Admin</button>
         </nav>
       </header>
       <main>
@@ -934,6 +934,11 @@ export default function IoTDashboard({ user, onLogout }) {
                 <p>Monitor simulated devices, telemetry and valve status across the fleet.</p>
               </div>
               <div className="dashboard-header-actions">
+                {adminAccessExpiresAt > Date.now() && (
+                  <button type="button" className="add-device-btn admin-manage-link" onClick={() => setPage("manage")}>
+                    Manage Devices
+                  </button>
+                )}
                 <div className="dashboard-search">
                   <input
                     type="search"
