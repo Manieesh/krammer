@@ -25,6 +25,12 @@ const userSchema = new mongoose.Schema(
       select: false,
     },
 
+    // Per-account administrator PIN. Never return the hash in normal queries.
+    adminPinHash: {
+      type: String,
+      select: false,
+    },
+
     googleId: {
       type: String,
       unique: true,
