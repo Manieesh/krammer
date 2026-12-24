@@ -663,7 +663,7 @@ export default function IoTDashboard({ user, onLogout }) {
 
   function requestAdminAccess() {
     if (hasAdminAccess) {
-      setPage("admin");
+      setPage("manage");
       setSelectedId(null);
       return;
     }
@@ -685,7 +685,7 @@ export default function IoTDashboard({ user, onLogout }) {
       if (!adminPinConfigured) setAdminPinConfigured(true);
       setAdminAccessExpiresAt(Date.now() + 10 * 60 * 1000);
       setAdminPinModalOpen(false);
-      setPage("admin");
+      setPage("manage");
       setSelectedId(null);
       setAccountOpen(false);
     } catch (error) {
@@ -873,7 +873,8 @@ export default function IoTDashboard({ user, onLogout }) {
                 <h1>Device Overview</h1>
                 <p>Monitor simulated devices, telemetry and valve status across the fleet.</p>
               </div>
-              <div className="dashboard-header-actions">\n                <button type="button" className="add-device-btn" onClick={() => { setPage("manage"); setAccountOpen(false); }}>Manage Devices</button>
+              <div className="dashboard-header-actions">
+                <button type="button" className="add-device-btn" onClick={requestAdminAccess}>Manage Devices</button>\n                <button type="button" className="add-device-btn" onClick={() => { setPage("manage"); setAccountOpen(false); }}>Manage Devices</button>
                 <div className="dashboard-search">
                   <input
                     type="search"
