@@ -349,7 +349,315 @@ function Controller({ device, label, onExecute, isAdmin }) {
             </div>
           </dl>
         </div>
+      </div>
+      <nav className="controller-tabs" aria-label="Controller function categories">
+        {tabs.filter(([id]) => isAdmin || id === "operations").map(([id, ic, t]) => (
+          <button
+            type="button"
+            key={id}
+            className={"controller-tab " + (tab === id ? "active" : "")}
+            onClick={() => setTab(id)}
+          >
+            {ic} <span>{t}</span>
+          </button>
+        ))}
+      </nav>
+      {tab === "configuration" && isAdmin && (
+        <section className="controller-panel">
+          <div className="panel-heading">
+            <h3>Configuration</h3>
+            <p>Set the controller identity and internal clock.</p>
+          </div>
+          <div className="feature-grid">
+            {card(
+              "01",
+              "Set Serial Number",
+              "Assign the controller serial number.",
+              "serial",
+              inp("Serial number", "serial", "text", {
+                required: true,
+                maxLength: 10,
+                placeholder: "e.g. PMV00004",
+              })
+            )}
+            {card(
+              "02",
+              "Set Date & Time",
+              "Configure the controller real-time clock.",
+              "time",
+              <>
+                {inp("Date", "date", "date", { required: true })}
+                {inp("Time", "time", "time", { required: true })}
+                {sel("Weekday", "weekday", dayOpts)}
+              </>
+            )}
+          </div>
+        </section>
+      )}
+      {tab === "operations" && (
+        <section className="controller-panel">
+          <div className="panel-heading">
+            <h3>Alarm Management</h3>
+            <p>Configure scheduled alarms or review their settings.</p>
+          </div>
+          <div className="feature-grid">
+            {card(
+              "03",
+              "Configure Alarm",
+              "Configure one of the six supported alarms.",
+              "alarm",
+              <>
+                {sel(
+                  "Alarm number",
+                  "alarm",
+                  Array.from({ length: 6 }, (_, i) => [String(i + 1), String(i + 1)])
+                )}
+                {sel("Alarm state", "enabled", [
+                  ["1", "Enabled"],
+                  ["0", "Disabled"],
+                ])}
+                {sel("Valve state", "valve", [
+                  ["1", "OPEN"],
+                  ["0", "CLOSE"],
+                ])}
+                {inp("Time", "alarmTime", "time", { required: true })}
+                {sel("Weekday scheduling", "weekdayEnabled", [
+                  ["0", "Disabled"],
+                  ["1", "Enabled"],
+                ])}
+                {sel("Weekday", "alarmWeekday", dayOpts)}
+              </>
+            )}
+            {card(
+              "08",
+              "Get Alarm Information",
+              "Request configured alarm details.",
+              "alarminfo",
+              <p className="feature-note">
+                The controller response will be displayed after backend integration.
+              </p>
+            )}
+          </div>
+        </section>
+      )}
+      {tab === "operations" && (
+        <section className="controller-panel">
+          <div className="panel-heading">
+            <h3>Controller Actions</h3>
+            <p>Manage controller operation and authorised mobile users.</p>
+          </div>
+          <div className="feature-grid">
+            {card(
+              "04",
+              "Shutdown Controller",
+              "Enable or disable shutdown mode.",
+              "shutdown",
+              sel("Shutdown mode", "shutdown", [
+                ["1", "Enable shutdown"],
+                ["0", "Disable shutdown"],
+              ])
+            )}
+            {isAdmin && card(
+              "05",
+              "Clear All Messages",
+              "Clear SMS messages stored by the controller.",
+              "clear",
+              <label className="confirm-line">
+                <input type="checkbox" required /> I confirm clearing stored messages.
+              </label>
+            )}
+            {isAdmin && card(
+              "06",
+              "Add Mobile Number",
+              "Add an authorised controller mobile number.",
+              "add",
+              <>
+                {sel("User slot", "slot", [
+                  ["1", "User 1"],
+                  ["2", "User 2"],
+                  ["3", "User 3"],
+                ])}
+                {inp("Mobile number", "mobile", "tel", {
+                  required: true,
+                  inputMode: "numeric",
+                  pattern: "[0-9]{10}",
+                  maxLength: 10,
+                  placeholder: "10-digit number",
+                })}
+              </>
+            )}
+            {isAdmin && card(
+              "07",
+              "Delete Mobile Number",
+              "Remove a registered controller user.",
+              "delete",
+              <>
+                {sel("User slot", "slot", [
+                  ["1", "User 1"],
+                  ["2", "User 2"],
+                  ["3", "User 3"],
+                ])}
+                <label className="confirm-line">
+                  <input type="checkbox" required /> I confirm deleting this user.
+                </label>
+              </>
+            )}
+            {isAdmin && card(
+              "09",
+              "Get Controller Information",
+              "Retrieve serial number and registered mobile numbers.",
+              "info",
+              <p className="feature-note">
+                The controller response will be displayed after backend integration.
+              </p>
+            )}
+          </div>
+        </section>
+      )}
+      {tab === "firmware" && isAdmin && (
+        <section className="controller-panel">
+          <div className="panel-heading">
+            <h3>Firmware Update</h3>
+            <p>Prepare a firmware-over-the-air update request.</p>
+          </div>
+          <div className="feature-grid">
+            {card(
+              "10",
+              "FOTA Firmware Update",
+              "Prepare a firmware update request.",
+              "fota",
+              <>
+                {inp("Firmware URL", "firmwareUrl", "url", { required: true, placeholder: "https://..." })}
+                <label className="confirm-line">
+                  <input type="checkbox" required /> I confirm this firmware update request.
+                </label>
+              </>
+            )}
+          </div>
+        </section>
+      )}
+      <div className="sms-preview">
+        <h3>SMS Command Preview</h3>
+        <p>{notice}</p>
+        <code className="sms-command-output">{preview || "No command generated"}</code>
+        <p className="sms-safety-note">
+          Preview only. SMS sending is not connected; no command has been sent.
+        </p>
+      </div>
+    </section>
+  );
+}
 
+function Details({ device, label, onBack, onCommand, onControllerCommand, busy, result, isAdmin }) {
+  return (
+    <section className="detail-page">
+      <button className="back-btn" onClick={onBack}>
+        ← Back to Dashboard
+      </button>
+      <div className="detail-header">
+        <h1>{label}</h1>
+        <span className={"status " + (device.online ? "" : "offline")}>
+          {device.online ? "Online" : "Offline"}
+        </span>
+      </div>
+      <div className="detail-grid">
+        <article className="detail-card">
+          <h2>Information</h2>
+          <dl>
+            <div>
+              <dt>Hardware ID</dt>
+              <dd>{device.hardwareId}</dd>
+            </div>
+            <div>
+              <dt>SIM identifier</dt>
+              <dd>{device.sim}</dd>
+            </div>
+            <div>
+              <dt>Connection status</dt>
+              <dd>{device.online ? "Online" : "Offline"}</dd>
+            </div>
+            <div>
+              <dt>Last communication</dt>
+              <dd>{device.lastCommunication}</dd>
+            </div>
+            <div><dt>Signal strength</dt><dd>{device.signal ?? 0}%</dd></div>
+            <div><dt>Firmware</dt><dd>{device.firmware || "v2.4.1"}</dd></div>
+          </dl>
+        </article>
+        <article className="detail-card valve-card">
+          <div className="scada-card-heading">
+            <div>
+              <h2>Industrial Valve Control</h2>
+              <p>Valve V{String(device.id).padStart(2, "0")}</p>
+            </div>
+            <span className={"scada-state " + (device.open ? "open" : "closed")}>
+              {device.open ? "OPEN" : "CLOSED"}
+            </span>
+          </div>
+          <div className={"pipeline-assembly " + (device.open ? "is-open" : "is-closed")}>
+            <div className="pipeline-label pipeline-in">INLET</div>
+            <div className="pipe pipe-left" />
+            <div className="valve-body">
+              <div className="valve-neck" />
+              <div className="valve-wheel">
+                <span />
+              </div>
+              <div className="valve-bonnet" />
+            </div>
+            <div className="pipe pipe-right" />
+            <div className="water-flow-track" aria-hidden="true">
+              <div className="water-flow-stream" />
+              <span className="water-flow-bubble bubble-one" />
+              <span className="water-flow-bubble bubble-two" />
+              <span className="water-flow-bubble bubble-three" />
+            </div>
+            <div className="pipeline-label pipeline-out">OUTLET</div>
+          </div>
+          {busy && <div className="valve-processing">Processing command...</div>}
+          <div className="control-buttons">
+            <button
+              className="command-btn open-command"
+              disabled={!device.online || busy}
+              onClick={() => onCommand("open")}
+            >
+              ＋ <span>OPEN VALVE</span>
+            </button>
+            <button
+              className="command-btn close-command"
+              disabled={!device.online || busy}
+              onClick={() => onCommand("close")}
+            >
+              × <span>CLOSE VALVE</span>
+            </button>
+          </div>
+        </article>
+      </div>
+      <Controller device={device} label={label} onExecute={onControllerCommand} isAdmin={isAdmin} />
+      <article className="detail-card command-response">
+        <div className="response-heading">
+          <h2>Command Response</h2>
+          {result && <span className="response-tag">Latest command</span>}
+        </div>
+        <div className="response-grid">
+          {[
+            ["↻", "Command Processing", result?.processing || "Not started"],
+            ["SMS", "SMS Delivery", result?.outgoingSms || "No command sent"],
+            ["✓", "Hardware Acknowledgement", result?.acknowledgement || "Not received"],
+          ].map(([ic, t, val]) => (
+            <div className={"response-indicator " + (result ? "" : "neutral")} key={t}>
+              <span className="response-icon">{ic}</span>
+              <div>
+                <small>{t}</small>
+                <b>{val}</b>
+                {t === "SMS Delivery" && (
+                  <span className="response-detail">
+                    Incoming: {result?.incomingSms || "No response"}
+                  </span>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
       </article>
       <article className="detail-card activity-card">
         <div className="response-heading">
