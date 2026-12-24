@@ -634,16 +634,14 @@ export default function IoTDashboard({ onExit }) {
   const selected = devices.find((d) => d.id === selectedId),
     label = (d) => d.name || "Device " + String(d.id).padStart(2, "0");
   function persist(next) {
-    try {
-      localStorage.setItem("iotDashboardDevices", JSON.stringify(next));
-      setDevices(next);
-      return true;
-    } catch {
-      alert(
-        "Changes could not be saved in this browser. Check available storage and privacy settings."
-      );
+    setDevices(next);
+    try { localStorage.setItem("iotDashboardDevices", JSON.stringify(next)); } catch { /* local cache is optional */ }
+    const apiBase = import.meta.env.VITE_IOT_API_BASE;
+    if (!apiBase) {
+      setDeviceLoadError("Changes are saved only in this browser. Configure the IoT API to persist device inventory centrally.");
       return false;
     }
+    return false;
   }
   const visible = useMemo(
     () =>
@@ -725,9 +723,9 @@ export default function IoTDashboard({ onExit }) {
   }
   return (
     <div className="iot-dashboard">
-      <div className={`iot-demo-banner ${deviceLoadError ? "is-warning" : "is-connected"}`} role="status">
-        <strong>{deviceLoadError ? "Backend not connected" : "Live device API"}</strong>
-        <span>{deviceLoadError || "Device inventory was loaded from the configured IoT service. Command execution is still disabled until a verified command API is implemented."}</span>
+      <div className="iot-demo-banner is-warning" role="status">
+        <strong>Live integration status</strong>
+        <span>{deviceLoadError || "Device inventory is connected. Device changes remain browser-local until authenticated inventory endpoints are configured; valve commands are disabled."}</span>
       </div>
       <aside className="sidebar">
         <button type="button" className="iot-exit" onClick={onExit}>← Back to Krammer</button>
