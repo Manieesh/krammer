@@ -7,7 +7,39 @@ const EMPTY_DEVICES = [];
 const read = () => {
   try {
     const stored = JSON.parse(localStorage.getItem("iotDashboardDevices"));
-    return Array.isArray(stored) ? stored : EMPTY_DEVICES;
+    if (!Array.isArray(stored)) return EMPTY_DEVICES;
+
+    // Ignore malformed records before they reach dashboard filters and actions.
+    const validDevices = stored.filter((device) =>
+      device &&
+      typeof device === "object" &&
+      Number.isSafeInteger(device.id) &&
+      device.id > 0 &&
+      typeof device.name === "string" &&
+      typeof device.hardwareId === "string" &&
+      typeof device.sim === "string" &&
+      typeof device.online === "boolean" &&
+      typeof device.open === "boolean"
+    ).map((device) => ({
+      ...device,
+      activity: Array.isArray(device.activity)
+        ? device.activity.filter((entry) =>
+            entry &&
+            typeof entry === "object" &&
+            typeof entry.command === "string" &&
+            typeof entry.time === "string"
+          ).slice(0, 30)
+        : [],
+    }));
+
+    if (validDevices.length !== stored.length) {
+      try {
+        localStorage.setItem("iotDashboardDevices", JSON.stringify(validDevices));
+      } catch {
+        // Keep the validated records usable in memory if storage is unavailable.
+      }
+    }
+    return validDevices;
   } catch {
     // Remove malformed saved data so the next page load starts cleanly.
     try {
