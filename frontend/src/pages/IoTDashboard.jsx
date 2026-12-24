@@ -976,7 +976,7 @@ export default function IoTDashboard({ user, onLogout }) {
                   />
                 </div>
                 <div className="table-scroll">
-                  <table className="manage-table">
+                  <table className={`manage-table${managed.length ? "" : " is-empty"}`}>
                     <thead>
                       <tr>
                         <th>Device</th>
