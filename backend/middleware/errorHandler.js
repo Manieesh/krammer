@@ -10,10 +10,15 @@ export default function errorHandler(error, req, res, next) {
       : 500;
 
   if (statusCode >= 500) {
-    console.error("Request failed with an internal server error.", {
-      method: req.method,
-      path: req.path,
-    });
+    // Keep detailed diagnostics in the local development terminal, never in the API response.
+    if (process.env.NODE_ENV !== "production") {
+      console.error("API error details:", error);
+    } else {
+      console.error("Request failed with an internal server error.", {
+        method: req.method,
+        path: req.path,
+      });
+    }
   } else if (process.env.NODE_ENV !== "production") {
     console.warn("Request rejected:", error.message);
   }
