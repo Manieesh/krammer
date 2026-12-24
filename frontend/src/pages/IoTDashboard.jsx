@@ -900,7 +900,7 @@ export default function IoTDashboard({ user, onLogout }) {
   }
 
   async function simulateControllerCommand(command, feature, parameters = {}) {
-    if (!selected) return;
+    if (!selected || busy) return;
     const customerFeatures = new Set(["alarm", "alarminfo", "shutdown"]);
     if (!customerFeatures.has(feature) && adminAccessExpiresAt <= Date.now()) {
       setAdminPin("");
@@ -910,6 +910,8 @@ export default function IoTDashboard({ user, onLogout }) {
       return;
     }
     const types = { serial: "SERIAL_UPDATE", time: "CLOCK_UPDATE", alarm: "ALARM_UPDATE", shutdown: "SHUTDOWN_UPDATE", clear: "CLEAR_MESSAGES", add: "ADD_AUTHORIZED_NUMBER", delete: "DELETE_AUTHORIZED_NUMBER", alarminfo: "ALARM_INFO", info: "CONTROLLER_INFO", fota: "FIRMWARE_UPDATE" };
+    setBusy(true);
+    setResult({ processing: "Processing · Simulation", outgoingSms: "Not sent · Software simulation", incomingSms: "Waiting for simulated controller response…", acknowledgement: "No hardware acknowledgement", command, timestamp: new Date().toLocaleString() });
     try {
       const data = await apiRequest("/devices/" + selected.id + "/commands", {
         method: "POST",
@@ -926,6 +928,8 @@ export default function IoTDashboard({ user, onLogout }) {
       setDevices((current) => current.map((d) => d.id === selected.id ? { ...d, activity } : d));
     } catch (error) {
       setResult({ processing: "Failed", outgoingSms: "Not sent", incomingSms: error.message || "Command request failed.", acknowledgement: "Not acknowledged", command, timestamp: new Date().toLocaleString() });
+    } finally {
+      setBusy(false);
     }
   }
 
