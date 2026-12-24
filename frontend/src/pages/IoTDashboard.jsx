@@ -625,6 +625,12 @@ function Details({ device, label, onBack, onCommand, onControllerCommand, busy, 
               <div className="valve-bonnet" />
             </div>
             <div className="pipe pipe-right" />
+            <div className="water-flow-track" aria-hidden="true">
+              <div className="water-flow-stream" />
+              <span className="water-flow-bubble bubble-one" />
+              <span className="water-flow-bubble bubble-two" />
+              <span className="water-flow-bubble bubble-three" />
+            </div>
             <div className="pipeline-label pipeline-out">OUTLET</div>
           </div>
           {busy && <div className="valve-processing">Processing command...</div>}
