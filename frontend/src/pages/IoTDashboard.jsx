@@ -881,13 +881,13 @@ export default function IoTDashboard({ user, onLogout }) {
           <div><strong>KRAMMER</strong><span>DEVICE MANAGEMENT</span></div>
         </div>
         <nav className="krammer-role-navigation" aria-label="Account mode">
-          <button type="button" className={page === "dashboard" || page === "device" ? "active" : ""} onClick={() => {
+          <button type="button" className={page === "dashboard" || (page === "device" && deviceReturnPage === "dashboard") ? "active" : ""} onClick={() => {
             if (adminAccessExpiresAt > Date.now()) apiRequest("/auth/admin-pin/lock", { method: "POST" }).catch(() => {});
             setAdminAccessExpiresAt(0);
             setPage("dashboard");
             setSelectedId(null);
           }}>User</button>
-          <button type="button" className={page === "admin" || page === "manage" ? "active" : ""} onClick={requestAdminAccess}>Admin</button>
+          <button type="button" className={page === "admin" || page === "manage" || (page === "device" && deviceReturnPage === "admin") ? "active" : ""} onClick={requestAdminAccess}>Admin</button>
         </nav>
       </header>
       <main>
