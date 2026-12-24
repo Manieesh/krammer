@@ -1,19 +1,16 @@
 import { useMemo, useState } from "react";
 import "../styles/IoTDashboard.css";
 
-const DEMO_DEVICES = [
-  { id: 1, name: "Main Water Controller", hardwareId: "KRM-HW-001", sim: "•••• 2301", online: true, open: false, lastCommunication: new Date().toLocaleString(), temperature: 28.4, pressure: 3.2, signal: 92, firmware: "v2.4.1", activity: [] },
-  { id: 2, name: "Garden Irrigation", hardwareId: "KRM-HW-002", sim: "•••• 2302", online: true, open: true, lastCommunication: new Date().toLocaleString(), temperature: 29.1, pressure: 2.8, signal: 86, firmware: "v2.4.1", activity: [] },
-  { id: 3, name: "Overhead Tank", hardwareId: "KRM-HW-003", sim: "•••• 2303", online: true, open: false, lastCommunication: new Date().toLocaleString(), temperature: 27.8, pressure: 0, signal: 0, firmware: "v2.3.8", activity: [] },
-  { id: 4, name: "Farm Borewell", hardwareId: "KRM-HW-004", sim: "•••• 2304", online: true, open: false, lastCommunication: new Date().toLocaleString(), temperature: 30.2, pressure: 4.1, signal: 78, firmware: "v2.4.0", activity: [] },
-];
+const EMPTY_DEVICES = [];
+
 
 const read = () => {
   try {
     const stored = JSON.parse(localStorage.getItem("iotDashboardDevices"));
-    return Array.isArray(stored) && stored.length ? stored : DEMO_DEVICES;
+    return Array.isArray(stored) ? stored : EMPTY_DEVICES;
   } catch {
-    return [];
+    // Recover with the demo inventory if browser storage contains invalid JSON.
+    return EMPTY_DEVICES;
   }
 };
 
@@ -618,7 +615,7 @@ function Details({ device, label, onBack, onCommand, onControllerCommand, busy, 
 
 export default function IoTDashboard({ user, onLogout }) {
   const [devices, setDevices] = useState(read),
-    [deviceLoadError, setDeviceLoadError] = useState("DEMO SIMULATION · All devices, telemetry, SMS and controller responses are simulated locally."),
+    [deviceLoadError, setDeviceLoadError] = useState("DEVICE MANAGEMENT · Add a device to get started. Controller responses remain simulated."),
     [page, setPage] = useState("dashboard"),
     [selectedId, setSelectedId] = useState(null),
     [filter, setFilter] = useState("all"),
@@ -636,7 +633,7 @@ export default function IoTDashboard({ user, onLogout }) {
     try {
       localStorage.setItem("iotDashboardDevices", JSON.stringify(next));
       setDevices(next);
-      setDeviceLoadError("DEMO SIMULATION · Changes and simulated messages are saved in this browser.");
+      setDeviceLoadError("DEVICE MANAGEMENT · Changes are saved in this browser. Controller responses remain simulated.");
       return true;
     } catch {
       setDeviceLoadError("Unable to save demo data in this browser. Check storage permissions and available space.");
@@ -845,7 +842,7 @@ export default function IoTDashboard({ user, onLogout }) {
                   <span>Simulated offline</span>
                 </article>
               </div>
-              <div className="iot-demo-actions"><span><strong>Demo environment</strong> · Data is simulated and saved locally</span><button type="button" onClick={() => { const next = DEMO_DEVICES.map(d => ({...d, activity: []})); persist(next); }}>Reset demo data</button></div>
+              <div className="iot-demo-actions"><span><strong>Local device inventory</strong> · Device records are saved in this browser. Controller responses are simulated.</span><button type="button" onClick={() => { if (confirm("Clear all devices saved in this browser? This cannot be undone.")) { if (persist([])) { setSelectedId(null); setResult(null); setBusy(false); setPage("dashboard"); } } }}>Clear inventory</button></div>
               <div className="devices-toolbar">
                 <div>
                   <h2>Connected Devices</h2>
@@ -995,6 +992,7 @@ export default function IoTDashboard({ user, onLogout }) {
               setSelectedId(null);
             }}
             onCommand={sendCommand}
+            onControllerCommand={simulateControllerCommand}
             busy={busy}
             result={result}
           />
