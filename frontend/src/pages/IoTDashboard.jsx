@@ -219,6 +219,40 @@ function Controller({ device, label, onExecute }) {
   const dayOpts = days.map((d, i) => [String(i), d]);
   function run(feature, e) {
     e.preventDefault();
+    const reject = (message) => {
+      setPreview("");
+      setNotice("Not generated · " + message);
+    };
+    if (feature === "serial" && !/^[A-Za-z0-9_-]{1,10}$/.test(v.serial.trim())) {
+      reject("Serial number must be 1–10 letters, numbers, underscores or hyphens.");
+      return;
+    }
+    if (feature === "time" && (!v.date || !v.time || !/^\\d{4}-\\d{2}-\\d{2}$/.test(v.date) || !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(v.time))) {
+      reject("Enter a valid date and time before generating the clock command.");
+      return;
+    }
+    if (feature === "alarm" && !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(v.alarmTime)) {
+      reject("Enter a valid alarm time before generating the command.");
+      return;
+    }
+    if (feature === "fota") {
+      let firmware;
+      try {
+        firmware = new URL(v.firmwareUrl);
+      } catch {
+        reject("Enter a valid HTTPS firmware URL.");
+        return;
+      }
+      if (
+        firmware.protocol !== "https:" ||
+        firmware.username ||
+        firmware.password ||
+        /[,*$]/.test(v.firmwareUrl)
+      ) {
+        reject("Firmware URL must use HTTPS and must not contain command delimiters.");
+        return;
+      }
+    }
     let c = "";
     if (feature === "serial") c = "*SL," + v.serial.trim() + ",$";
     if (feature === "time") {
@@ -538,7 +572,7 @@ function Controller({ device, label, onExecute }) {
               "Prepare a firmware update request.",
               "fota",
               <>
-                {inp("Firmware URL", "firmwareUrl", "url", { placeholder: "https://..." })}
+                {inp("Firmware URL", "firmwareUrl", "url", { required: true, placeholder: "https://..." })}
                 <label className="confirm-line">
                   <input type="checkbox" required /> I confirm this firmware update request.
                 </label>
