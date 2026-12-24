@@ -3960,3 +3960,56 @@ select,
 .iot-dashboard .controller-actions-section .feature-grid {
   grid-template-columns: minmax(0, 1fr);
 }
+
+
+/* Dedicated Admin dashboard section cards. */
+.iot-dashboard .admin-section-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 420px));
+  gap: 18px;
+}
+.iot-dashboard .admin-section-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  min-width: 0;
+  padding: 22px;
+  border: 1px solid #e5e7ef;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 4px 16px rgba(20, 25, 50, .04);
+}
+.iot-dashboard .admin-section-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  border-radius: 11px;
+  background: #eeedff;
+  color: #10069f;
+  font-size: 22px;
+  font-weight: 800;
+}
+.iot-dashboard .admin-section-card h2 {
+  margin: 1px 0 7px;
+  color: #172033;
+  font-size: 17px;
+}
+.iot-dashboard .admin-section-card p {
+  margin: 0 0 16px;
+  color: #667085;
+  font-size: 12px;
+  line-height: 1.55;
+}
+.iot-dashboard .admin-section-card .add-device-btn {
+  min-height: 40px;
+  padding: 0 15px;
+  border: 1px solid #10069f;
+  border-radius: 8px;
+  background: #10069f;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 750;
+  cursor: pointer;
+}
