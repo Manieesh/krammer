@@ -663,7 +663,7 @@ export default function IoTDashboard({ user, onLogout }) {
 
   function requestAdminAccess() {
     if (hasAdminAccess) {
-      setPage("manage");
+      setPage("admin");
       setSelectedId(null);
       return;
     }
@@ -685,7 +685,7 @@ export default function IoTDashboard({ user, onLogout }) {
       if (!adminPinConfigured) setAdminPinConfigured(true);
       setAdminAccessExpiresAt(Date.now() + 10 * 60 * 1000);
       setAdminPinModalOpen(false);
-      setPage("manage");
+      setPage("admin");
       setSelectedId(null);
       setAccountOpen(false);
     } catch (error) {
