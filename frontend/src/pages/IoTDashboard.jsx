@@ -558,14 +558,16 @@ function Controller({ device, label, onExecute, isAdmin }) {
           </div>
         </section>
       )}
-      <div className="sms-preview">
-        <h3>SMS Command Preview</h3>
+      {preview && (
+        <div className="sms-preview">
+          <h3>SMS Command Preview</h3>
         <p>{notice}</p>
         <code className="sms-command-output">{preview || "No command generated"}</code>
         <p className="sms-safety-note">
           Preview only. SMS sending is not connected; no command has been sent.
-        </p>
-      </div>
+          </p>
+        </div>
+      )}
     </section>
   );
 }
