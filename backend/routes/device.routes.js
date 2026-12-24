@@ -137,6 +137,20 @@ router.patch("/:id", csrfSynchronisedProtection, async (req, res, next) => {
   }
 });
 
+// DELETE /api/devices. Remove the user's inventory without deleting audit history.
+router.delete("/", csrfSynchronisedProtection, async (req, res, next) => {
+  try {
+    const result = await Device.deleteMany({ userId: req.user._id });
+    return res.json({
+      success: true,
+      message: "Device inventory cleared. Command history has been retained.",
+      deletedCount: result.deletedCount,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
 // DELETE /api/devices/:id. Command history is intentionally retained.
 router.delete("/:id", csrfSynchronisedProtection, async (req, res, next) => {
   try {
