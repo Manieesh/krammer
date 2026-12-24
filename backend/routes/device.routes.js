@@ -144,7 +144,17 @@ router.patch("/:id/valve-limits", requireAdminAccess, csrfSynchronisedProtection
     if (!isObjectId(req.params.id)) return res.status(400).json({ success: false, message: "Invalid device ID." });
     const validation = z.object({ open: z.number().int().min(0).max(1000), close: z.number().int().min(0).max(1000) }).safeParse(req.body);
     if (!validation.success) return res.status(400).json({ success: false, message: "Valve limits must be whole numbers between 0 and 1000." });
-    const device = await Device.findOneAndUpdate({ _id: req.params.id, userId: req.user._id }, { $set: { valveLimits: validation.data } }, { new: true, runValidators: true });
+    const today = new Date().toISOString().slice(0, 10);
+    const device = await Device.findOneAndUpdate(
+      { _id: req.params.id, userId: req.user._id },
+      {
+        $set: {
+          valveLimits: validation.data,
+          valveUsage: { date: today, openCount: 0, closeCount: 0 },
+        },
+      },
+      { returnDocument: "after", runValidators: true }
+    );
     if (!device) return res.status(404).json({ success: false, message: "Device not found." });
     return res.json({ success: true, message: "Daily valve limits updated.", device });
   } catch (error) { next(error); }
