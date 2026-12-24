@@ -18,9 +18,9 @@ const deviceSchema = new mongoose.Schema(
       type: String,
       required: true,
       trim: true,
-      maxlength: 10,
-      minlength: 10,
-      match: /^[A-Za-z0-9]{10}$/,
+      // Existing devices may retain legacy short IDs. New creates/updates are
+      // validated as exactly 10 alphanumeric characters in device.routes.js.
+      maxlength: 40,
     },
     sim: {
       type: String,
