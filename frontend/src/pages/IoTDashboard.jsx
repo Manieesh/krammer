@@ -1020,6 +1020,27 @@ export default function IoTDashboard({ user, onLogout }) {
                     placeholder="Search name, hardware ID or SIM"
                   />
                 </div>
+                <div className="mobile-device-list" aria-label="Device inventory cards">
+                  {managed.map((d) => (
+                    <article className="mobile-device-card" key={d.id}>
+                      <div className="mobile-device-card-heading">
+                        <strong>{label(d)}</strong>
+                        <span className={"status " + (d.online ? "" : "offline")}>{d.online ? "Online" : "Offline"}</span>
+                      </div>
+                      <dl>
+                        <div><dt>Hardware ID</dt><dd>{d.hardwareId}</dd></div>
+                        <div><dt>SIM Number</dt><dd>{d.sim}</dd></div>
+                        <div><dt>Valve</dt><dd className={d.open ? "mobile-valve-open" : "mobile-valve-closed"}>{d.open ? "OPEN" : "CLOSED"}</dd></div>
+                      </dl>
+                      <div className="mobile-device-actions">
+                        <button type="button" className="table-action" onClick={(event) => openDeviceForm(d, event)}>Edit</button>
+                        <button type="button" className="table-action danger" onClick={() => remove(d.id)}>Delete</button>
+                        <button type="button" className="table-action" onClick={() => openDevice(d.id)}>View</button>
+                      </div>
+                    </article>
+                  ))}
+                  {!managed.length && <p className="mobile-device-empty">No devices match your search.</p>}
+                </div>
                 <div className="table-scroll">
                   <table className={`manage-table${managed.length ? "" : " is-empty"}`}>
                     <thead>
