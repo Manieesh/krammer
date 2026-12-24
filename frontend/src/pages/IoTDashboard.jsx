@@ -643,6 +643,7 @@ function Details({ device, label, onBack, onCommand, onControllerCommand, busy, 
 export default function IoTDashboard({ user, onLogout }) {
   const [devices, setDevices] = useState([]),
     [page, setPage] = useState("dashboard"),
+    [deviceReturnPage, setDeviceReturnPage] = useState("dashboard"),
     [selectedId, setSelectedId] = useState(null),
     [filter, setFilter] = useState("all"),
     [search, setSearch] = useState(""),
@@ -800,6 +801,7 @@ export default function IoTDashboard({ user, onLogout }) {
     } catch (error) { alert(error.message || "Unable to save device."); }
   }
   function openDevice(id) {
+    setDeviceReturnPage(page === "admin" || page === "manage" ? "admin" : "dashboard");
     setSelectedId(id);
     setResult(null);
     setBusy(false);
@@ -1270,7 +1272,7 @@ export default function IoTDashboard({ user, onLogout }) {
             device={selected}
             label={label(selected)}
             onBack={() => {
-              setPage("dashboard");
+              setPage(deviceReturnPage);
               setSelectedId(null);
             }}
             onCommand={sendCommand}
