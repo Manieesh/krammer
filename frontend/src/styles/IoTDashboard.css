@@ -3782,3 +3782,94 @@ select,
   color: #b91c1c;
   font-size: 13px;
 }
+
+
+/* Krammer role switcher: User dashboard and PIN-protected Admin area */
+.iot-dashboard > .krammer-role-header {
+  position: sticky;
+  top: 0;
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 76px;
+  height: auto;
+  padding: 12px 30px;
+  border-bottom: 1px solid #e5e7eb;
+  background: #ffffff;
+}
+.iot-dashboard > .krammer-role-header .iot-sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 0;
+  border: 0;
+}
+.iot-dashboard > .krammer-role-header .iot-sidebar-brand img {
+  width: auto;
+  max-width: 48px;
+  height: 34px;
+  object-fit: contain;
+}
+.iot-dashboard .krammer-role-navigation {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.iot-dashboard .krammer-role-navigation button {
+  min-width: 92px;
+  min-height: 40px;
+  padding: 0 18px;
+  border: 1px solid #e1e3ed;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #536078;
+  font-size: 12px;
+  font-weight: 750;
+  cursor: pointer;
+}
+.iot-dashboard .krammer-role-navigation button:hover {
+  border-color: #10069f;
+  color: #10069f;
+  background: #f5f4ff;
+}
+.iot-dashboard .krammer-role-navigation button.active {
+  border-color: #10069f;
+  background: #10069f;
+  color: #ffffff;
+}
+.iot-dashboard > main {
+  min-height: calc(100vh - 76px);
+  margin-left: 0 !important;
+}
+@media (max-width: 650px) {
+  .iot-dashboard > .krammer-role-header {
+    min-height: 66px;
+    padding: 10px 14px;
+    gap: 10px;
+  }
+  .iot-dashboard > .krammer-role-header .iot-sidebar-brand {
+    gap: 6px;
+  }
+  .iot-dashboard > .krammer-role-header .iot-sidebar-brand img {
+    max-width: 34px;
+    height: 28px;
+  }
+  .iot-dashboard > .krammer-role-header .iot-sidebar-brand strong {
+    font-size: 12px;
+  }
+  .iot-dashboard > .krammer-role-header .iot-sidebar-brand span {
+    font-size: 7px;
+  }
+  .iot-dashboard .krammer-role-navigation {
+    gap: 5px;
+  }
+  .iot-dashboard .krammer-role-navigation button {
+    min-width: 62px;
+    min-height: 36px;
+    padding: 0 11px;
+    font-size: 11px;
+  }
+}
