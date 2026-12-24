@@ -859,6 +859,14 @@ export default function IoTDashboard({ user, onLogout }) {
 
   async function simulateControllerCommand(command, feature, parameters = {}) {
     if (!selected) return;
+    const customerFeatures = new Set(["alarm", "alarminfo", "shutdown"]);
+    if (!customerFeatures.has(feature) && adminAccessExpiresAt <= Date.now()) {
+      setAdminPin("");
+      setCurrentPassword("");
+      setAdminPinError("");
+      setAdminPinModalOpen(true);
+      return;
+    }
     const types = { serial: "SERIAL_UPDATE", time: "CLOCK_UPDATE", alarm: "ALARM_UPDATE", shutdown: "SHUTDOWN_UPDATE", clear: "CLEAR_MESSAGES", add: "ADD_AUTHORIZED_NUMBER", delete: "DELETE_AUTHORIZED_NUMBER", alarminfo: "ALARM_INFO", info: "CONTROLLER_INFO", fota: "FIRMWARE_UPDATE" };
     try {
       const data = await apiRequest("/devices/" + selected.id + "/commands", {
