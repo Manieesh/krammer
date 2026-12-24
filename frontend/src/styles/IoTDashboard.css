@@ -4127,3 +4127,153 @@ select,
   margin-top: 14px;
   padding: 14px 16px;
 }
+
+
+/* Per-device controller workspace inspired by the approved compact layout */
+.iot-dashboard .controller-management {
+  margin-top: 18px;
+  padding: 24px;
+  border: 1px solid #e2e3f0;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 8px 28px rgba(16, 6, 159, .045);
+}
+.iot-dashboard .controller-management .management-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+.iot-dashboard .controller-device-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 22px;
+  padding: 18px 20px;
+  border: 1px solid #deddf7;
+  border-radius: 13px;
+  background: linear-gradient(110deg, #fbfbff, #f6f5ff);
+}
+.iot-dashboard .controller-device-identity {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+.iot-dashboard .controller-device-mark {
+  display: grid;
+  place-items: center;
+  flex: 0 0 54px;
+  width: 54px;
+  height: 54px;
+  border-radius: 14px;
+  background: #10069F;
+  color: #fff;
+  font-size: 25px;
+  font-weight: 850;
+}
+.iot-dashboard .controller-device-identity h3 {
+  margin: 0 0 5px;
+  color: #172033;
+  font-size: 17px;
+}
+.iot-dashboard .controller-connection {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 750;
+}
+.iot-dashboard .controller-connection i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #16a34a;
+}
+.iot-dashboard .controller-connection.offline i { background: #dc2626; }
+.iot-dashboard .controller-device-identity p {
+  margin: 5px 0 0;
+  color: #667085;
+  font-size: 11px;
+}
+.iot-dashboard .controller-device-identity p span { padding: 0 7px; color: #a0a5b2; }
+.iot-dashboard .controller-valve-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.iot-dashboard .controller-valve-label {
+  margin-right: 7px;
+  color: #344054;
+  font-size: 12px;
+  font-weight: 750;
+}
+.iot-dashboard .controller-valve-actions button {
+  min-height: 40px;
+  padding: 0 17px;
+  border: 1px solid #10069F;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 750;
+  cursor: pointer;
+}
+.iot-dashboard .controller-open-btn { background: #10069F; color: #fff; }
+.iot-dashboard .controller-close-btn { background: #fff; color: #10069F; }
+.iot-dashboard .controller-valve-actions button:disabled { opacity: .45; cursor: not-allowed; }
+.iot-dashboard .controller-valve-state {
+  min-width: 62px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 850;
+}
+.iot-dashboard .controller-valve-state.open { color: #15803d; }
+.iot-dashboard .controller-valve-state.closed { color: #c62828; }
+.iot-dashboard .controller-management .controller-overview { display: none; }
+.iot-dashboard .controller-management .controller-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 18px 0 14px;
+}
+.iot-dashboard .controller-management .controller-tab {
+  flex: 0 1 230px;
+  min-height: 44px;
+  border-radius: 9px;
+}
+.iot-dashboard .controller-management .controller-panel {
+  padding: 20px;
+  border: 1px solid #e4e5ef;
+  border-radius: 13px;
+  background: #fff;
+}
+.iot-dashboard .controller-management .feature-grid {
+  align-items: start;
+  grid-auto-rows: max-content;
+  gap: 14px;
+}
+.iot-dashboard .controller-management .feature-card {
+  align-self: start !important;
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 17px;
+  border-radius: 11px;
+}
+.iot-dashboard .controller-management .sms-preview {
+  margin-top: 14px;
+  padding: 14px 16px;
+}
+@media (max-width: 850px) {
+  .iot-dashboard .controller-device-strip { align-items: flex-start; flex-direction: column; }
+  .iot-dashboard .controller-valve-actions { justify-content: flex-start; }
+}
+@media (max-width: 600px) {
+  .iot-dashboard .controller-management { padding: 14px; }
+  .iot-dashboard .controller-management .management-heading { align-items: flex-start; flex-direction: column; }
+  .iot-dashboard .controller-valve-actions { width: 100%; }
+  .iot-dashboard .controller-valve-actions button { flex: 1 1 120px; }
+  .iot-dashboard .controller-management .controller-panel { padding: 13px; }
+  .iot-dashboard .controller-management .feature-grid { grid-template-columns: 1fr; }
+}
