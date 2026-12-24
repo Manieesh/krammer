@@ -609,7 +609,8 @@ export default function IoTDashboard({ user, onLogout }) {
     [manageSearch, setManageSearch] = useState(""),
     [editing, setEditing] = useState(null),
     [busy, setBusy] = useState(false),
-    [result, setResult] = useState(null),\n    [accountOpen, setAccountOpen] = useState(false);
+    [result, setResult] = useState(null),
+    [accountOpen, setAccountOpen] = useState(false);
 
 
   const selected = devices.find((d) => d.id === selectedId),
