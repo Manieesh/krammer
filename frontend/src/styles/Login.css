@@ -1015,3 +1015,61 @@
 }
 
 
+
+
+/* SERVER-VALIDATED LOGIN CAPTCHA */
+.captcha-panel {
+  margin: 2px 0 18px;
+  padding: 13px;
+  border: 1px solid #dedcf3;
+  border-radius: 9px;
+  background: #fafaff;
+}
+.captcha-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 9px;
+  color: #25213f;
+  font-size: 12px;
+}
+.captcha-refresh {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid #dedcf3;
+  border-radius: 6px;
+  background: #fff;
+  color: #10069F;
+  cursor: pointer;
+}
+.captcha-refresh:disabled {
+  opacity: .55;
+  cursor: wait;
+}
+.captcha-question {
+  margin-bottom: 9px;
+  color: #10069F;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: .04em;
+}
+.captcha-input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 42px;
+  padding: 0 11px;
+  border: 1px solid #d6d6d6;
+  border-radius: 7px;
+  outline: none;
+  background: #fff;
+  color: #222;
+  font: inherit;
+  font-size: 13px;
+}
+.captcha-input:focus {
+  border-color: #10069F;
+  box-shadow: 0 0 0 3px rgba(16, 6, 159, .08);
+}
