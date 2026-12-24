@@ -138,6 +138,18 @@ router.patch("/:id", requireAdminAccess, csrfSynchronisedProtection, async (req,
   }
 });
 
+// PATCH /api/devices/:id/valve-limits (administrator only)
+router.patch("/:id/valve-limits", requireAdminAccess, csrfSynchronisedProtection, async (req, res, next) => {
+  try {
+    if (!isObjectId(req.params.id)) return res.status(400).json({ success: false, message: "Invalid device ID." });
+    const validation = z.object({ open: z.number().int().min(0).max(1000), close: z.number().int().min(0).max(1000) }).safeParse(req.body);
+    if (!validation.success) return res.status(400).json({ success: false, message: "Valve limits must be whole numbers between 0 and 1000." });
+    const device = await Device.findOneAndUpdate({ _id: req.params.id, userId: req.user._id }, { $set: { valveLimits: validation.data } }, { new: true, runValidators: true });
+    if (!device) return res.status(404).json({ success: false, message: "Device not found." });
+    return res.json({ success: true, message: "Daily valve limits updated.", device });
+  } catch (error) { next(error); }
+});
+
 // DELETE /api/devices/:id. Command history is intentionally retained.
 router.delete("/:id", requireAdminAccess, csrfSynchronisedProtection, async (req, res, next) => {
   try {
@@ -232,36 +244,35 @@ router.post(
         });
       }
 
+      const isOpenCommand = commandType === "VALVE_OPEN";
+      const isCloseCommand = commandType === "VALVE_CLOSE";
+      let updatedDevice = device;
+      if (isOpenCommand || isCloseCommand) {
+        const today = new Date().toISOString().slice(0, 10);
+        const countField = isOpenCommand ? "valveUsage.openCount" : "valveUsage.closeCount";
+        const countPath = isOpenCommand ? "$valveUsage.openCount" : "$valveUsage.closeCount";
+        const limitPath = isOpenCommand ? "$valveLimits.open" : "$valveLimits.close";
+        const currentCount = { $cond: [{ $eq: ["$valveUsage.date", today] }, { $ifNull: [countPath, 0] }, 0] };
+        updatedDevice = await Device.findOneAndUpdate({
+          _id: device._id, userId: req.user._id,
+          $expr: { $or: [{ $ne: ["$valveUsage.date", today] }, { $lt: [currentCount, { $ifNull: [limitPath, 4] }] }] },
+        }, [{ $set: { open: isOpenCommand, lastCommunication: new Date(), "valveUsage.date": today, [countField]: { $add: [currentCount, 1] } } }], { new: true });
+        if (!updatedDevice) {
+          const latest = await Device.findById(device._id).lean();
+          const limit = isOpenCommand ? latest?.valveLimits?.open ?? 4 : latest?.valveLimits?.close ?? 4;
+          return res.status(429).json({ success: false, code: "VALVE_DAILY_LIMIT_REACHED", message: `Daily valve ${isOpenCommand ? "opening" : "closing"} limit reached. Remaining: 0 of ${limit}.` });
+        }
+      } else {
+        updatedDevice.lastCommunication = new Date();
+        await updatedDevice.save();
+      }
       const command = await DeviceCommand.create({
-        userId: req.user._id,
-        deviceId: device._id,
-        deviceName: device.name,
-        hardwareId: device.hardwareId,
-        userName: req.user.name,
-        commandType,
-        commandPayload,
-        parameters,
-        status: "processing",
-        source: "software_simulation",
+        userId: req.user._id, deviceId: updatedDevice._id, deviceName: updatedDevice.name,
+        hardwareId: updatedDevice.hardwareId, userName: req.user.name, commandType,
+        commandPayload, parameters, status: "simulated_success", source: "software_simulation",
+        response: simulatedResponses[commandType], processedAt: new Date(),
       });
-
-      const response = simulatedResponses[commandType];
-      if (commandType === "VALVE_OPEN") device.open = true;
-      if (commandType === "VALVE_CLOSE") device.open = false;
-      device.lastCommunication = new Date();
-
-      command.status = "simulated_success";
-      command.response = response;
-      command.processedAt = new Date();
-
-      await Promise.all([device.save(), command.save()]);
-
-      return res.status(201).json({
-        success: true,
-        message: "Command processed in software simulation. No hardware communication occurred.",
-        command,
-        device,
-      });
+      return res.status(201).json({ success: true, message: "Command processed in software simulation. No hardware communication occurred.", command, device: updatedDevice });
     } catch (error) {
       next(error);
     }
