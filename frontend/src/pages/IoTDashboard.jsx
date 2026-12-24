@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import "../styles/IoTDashboard.css";
 
-const seed = Array.from({ length: 28 }, (_, i) => ({
+const seed = []; // Live devices must come from the connected backend; do not display invented hardware records.\nconst read = () => {\n  try {\n    const stored = JSON.parse(localStorage.getItem("iotDashboardDevices"));\n    return Array.isArray(stored) ? stored : [];\n  } catch {\n    return [];\n  }\n};\n\n/* Legacy sample data removed from the production-facing dashboard. */\nconst legacySeed = Array.from({ length: 28 }, (_, i) => ({
   id: i + 1,
   hardwareId: "HW-" + String(i + 1).padStart(3, "0"),
   sim: "•••• " + (2301 + i),
@@ -20,14 +20,6 @@ const tabs = [
   ["firmware", "⇧", "Firmware Update"],
 ];
 const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const read = () => {
-  try {
-    const x = JSON.parse(localStorage.getItem("iotDashboardDevices"));
-    return Array.isArray(x) ? x : seed;
-  } catch {
-    return seed;
-  }
-};
 function Input({ label, value, onChange, type = "text", ...props }) {
   return (
     <label>
