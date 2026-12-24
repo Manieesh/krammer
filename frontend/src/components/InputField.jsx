@@ -11,7 +11,6 @@ function InputField({
   showPassword,
   onTogglePassword,
   autoComplete,
-  disabled = false,
 }) {
   const generatedId = useId();
   const inputId = `input-${generatedId}`;
@@ -36,7 +35,6 @@ function InputField({
           value={value}
           onChange={onChange}
           autoComplete={autoComplete}
-          disabled={disabled}
           aria-invalid={Boolean(error)}
           aria-describedby={error ? errorId : undefined}
         />
