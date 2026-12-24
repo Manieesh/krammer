@@ -124,7 +124,7 @@ function DeviceForm({ device, onSave, onClose }) {
   );
 }
 
-function Controller({ device, label }) {
+function Controller({ device, label, onExecute }) {
   const [tab, setTab] = useState("configuration"),
     [preview, setPreview] = useState(""),
     [notice, setNotice] = useState("Generate a command for this device to preview it here.");
@@ -202,7 +202,7 @@ function Controller({ device, label }) {
     if (feature === "fota")
       c = v.firmwareUrl ? "*FOTA_START," + v.firmwareUrl + ",$" : "*FOTA_START$";
     setPreview(c);
-    setNotice("Command prepared for " + label + ". Review before backend integration.");
+    setNotice("Simulated controller executed the command for " + label + ".");\n    onExecute?.(c, feature);
   }
   function card(n, title, desc, feature, fields) {
     const names = {
@@ -491,7 +491,7 @@ function Controller({ device, label }) {
   );
 }
 
-function Details({ device, label, onBack, onCommand, busy, result }) {
+function Details({ device, label, onBack, onCommand, onControllerCommand, busy, result }) {
   return (
     <section className="detail-page">
       <button className="back-btn" onClick={onBack}>
@@ -567,7 +567,7 @@ function Details({ device, label, onBack, onCommand, busy, result }) {
           </div>
         </article>
       </div>
-      <Controller device={device} label={label} />
+      <Controller device={device} label={label} onExecute={onControllerCommand} />
       <article className="detail-card command-response">
         <div className="response-heading">
           <h2>Command Response</h2>
@@ -722,6 +722,26 @@ export default function IoTDashboard({ user, onLogout }) {
       command, timestamp: now,
     });
     setTimeout(() => setBusy(false), 350);
+  }
+  function simulateControllerCommand(command, feature) {
+    if (!selected) return;
+    const now = new Date().toLocaleString();
+    const responseText = {
+      serial: "OK: SERIAL NUMBER UPDATED",
+      time: "OK: CONTROLLER CLOCK UPDATED",
+      alarm: "OK: ALARM CONFIGURATION SAVED",
+      shutdown: "OK: SHUTDOWN SETTING UPDATED",
+      clear: "OK: MESSAGE QUEUE CLEARED",
+      add: "OK: AUTHORISED NUMBER ADDED",
+      delete: "OK: AUTHORISED NUMBER REMOVED",
+      alarminfo: "ALARM 1: ENABLED · 06:00",
+      info: "CONTROLLER ONLINE · FIRMWARE " + (selected.firmware || "v2.4.1"),
+      fota: "FOTA REQUEST ACCEPTED · DEMO ONLY",
+    }[feature] || "OK: COMMAND PROCESSED";
+    const outgoing = { id: Date.now(), time: now, direction: "OUTGOING", command, status: "Sent · Simulated SMS" };
+    const incoming = { id: Date.now()+1, time: now, direction: "INCOMING", command: responseText, status: "Received · Simulated controller reply" };
+    persist(devices.map(d => d.id === selected.id ? {...d,lastCommunication:now,activity:[outgoing,incoming,...(d.activity||[])].slice(0,30)} : d));
+    setResult({processing:"Completed · Demo",outgoingSms:"Sent · Simulated",incomingSms:responseText,acknowledgement:"Acknowledged · Simulated",command,timestamp:now});
   }
   function remove(id) {
     const d = devices.find((x) => x.id === id);
