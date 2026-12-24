@@ -183,20 +183,12 @@ router.get("/:id/commands", async (req, res, next) => {
       return res.status(400).json({ success: false, message: "Invalid device ID." });
     }
 
-    const device = await Device.findOne({
-      _id: req.params.id,
-      userId: req.user._id,
-    }).select("_id");
-
-    // A missing device and a device owned by someone else are indistinguishable.
-    if (!device) {
-      return res.status(404).json({ success: false, message: "Device not found." });
-    }
-
-    const limit = Math.min(Number.parseInt(req.query.limit, 10) || 50, 100);
+    // History remains queryable by its original device ID even after the device
+    // is removed from the active inventory. User scoping prevents data leakage.
+    const limit = Math.min(Math.max(Number.parseInt(req.query.limit, 10) || 50, 1), 100);
     const commands = await DeviceCommand.find({
       userId: req.user._id,
-      deviceId: device._id,
+      deviceId: req.params.id,
     }).sort({ createdAt: -1 }).limit(limit).lean();
 
     return res.json({ success: true, commands });
