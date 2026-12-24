@@ -874,7 +874,7 @@ export default function IoTDashboard({ user, onLogout }) {
                 <p>Monitor simulated devices, telemetry and valve status across the fleet.</p>
               </div>
               <div className="dashboard-header-actions">
-                <button type="button" className="add-device-btn" onClick={() => { setPage("manage"); setAccountOpen(false); }}>Manage Devices</button>
+                
                 <div className="dashboard-search">
                   <input
                     type="search"
