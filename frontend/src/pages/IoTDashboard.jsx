@@ -598,8 +598,6 @@ function Details({ device, label, onBack, onCommand, onControllerCommand, busy, 
               <dt>Last communication</dt>
               <dd>{device.lastCommunication}</dd>
             </div>
-            <div><dt>Temperature</dt><dd>{device.temperature ?? 27.5} °C</dd></div>
-            <div><dt>Pressure</dt><dd>{device.pressure ?? 0} bar</dd></div>
             <div><dt>Signal strength</dt><dd>{device.signal ?? 0}%</dd></div>
             <div><dt>Firmware</dt><dd>{device.firmware || "v2.4.1"}</dd></div>
           </dl>
