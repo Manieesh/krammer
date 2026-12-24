@@ -227,8 +227,20 @@ function Controller({ device, label, onExecute }) {
       reject("Serial number must be 1–10 letters, numbers, underscores or hyphens.");
       return;
     }
-    if (feature === "time" && (!v.date || !v.time || !/^\d{4}-\d{2}-\d{2}$/.test(v.date) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(v.time))) {
-      reject("Enter a valid date and time before generating the clock command.");
+    const dateParts = v.date.split("-").map(Number);
+    const dateIsValid =
+      /^\d{4}-\d{2}-\d{2}$/.test(v.date) &&
+      dateParts[0] >= 1 &&
+      (() => {
+        const parsedDate = new Date(Date.UTC(dateParts[0], dateParts[1] - 1, dateParts[2]));
+        return (
+          parsedDate.getUTCFullYear() === dateParts[0] &&
+          parsedDate.getUTCMonth() === dateParts[1] - 1 &&
+          parsedDate.getUTCDate() === dateParts[2]
+        );
+      })();
+    if (feature === "time" && (!dateIsValid || !/^([01]\d|2[0-3]):[0-5]\d$/.test(v.time))) {
+      reject("Enter a real calendar date and valid time before generating the clock command.");
       return;
     }
     if (feature === "alarm" && !/^([01]\d|2[0-3]):[0-5]\d$/.test(v.alarmTime)) {
