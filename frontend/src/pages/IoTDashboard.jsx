@@ -1,18 +1,7 @@
 import { useMemo, useState } from "react";
 import "../styles/IoTDashboard.css";
 
-const seed = []; // Live devices must come from the connected backend; do not display invented hardware records.\nconst read = () => {\n  try {\n    const stored = JSON.parse(localStorage.getItem("iotDashboardDevices"));\n    return Array.isArray(stored) ? stored : [];\n  } catch {\n    return [];\n  }\n};\n\n/* Legacy sample data removed from the production-facing dashboard. */\nconst legacySeed = Array.from({ length: 28 }, (_, i) => ({
-  id: i + 1,
-  hardwareId: "HW-" + String(i + 1).padStart(3, "0"),
-  sim: "•••• " + (2301 + i),
-  online: ![4, 9, 18, 25].includes(i + 1),
-  open: ![3, 6, 10, 13, 17, 21, 25, 28].includes(i + 1),
-  lastCommunication:
-    new Date().toISOString().slice(0, 10) + " " +
-    String(8 + (i % 12)).padStart(2, "0") +
-    ":" +
-    String((i * 7) % 60).padStart(2, "0"),
-}));
+const seed = []; // Live devices must come from the connected backend; do not display invented hardware records.\nconst read = () => {\n  try {\n    const stored = JSON.parse(localStorage.getItem("iotDashboardDevices"));\n    return Array.isArray(stored) ? stored : [];\n  } catch {\n    return [];\n  }\n};\n\n/* Legacy sample data removed from the production-facing dashboard. */\n
 const tabs = [
   ["configuration", "⚙", "Configuration"],
   ["alarms", "♧", "Alarm Management"],
