@@ -5,6 +5,7 @@ import { z } from "zod";
 import Device from "../models/Device.js";
 import DeviceCommand from "../models/DeviceCommand.js";
 import requireAuth from "../middleware/requireAuth.js";
+import requireAdminAccess from "../middleware/requireAdminAccess.js";
 import { csrfSynchronisedProtection } from "../config/csrf.js";
 
 const router = Router();
@@ -69,7 +70,7 @@ router.get("/", async (req, res, next) => {
 });
 
 // POST /api/devices
-router.post("/", csrfSynchronisedProtection, async (req, res, next) => {
+router.post("/", requireAdminAccess, csrfSynchronisedProtection, async (req, res, next) => {
   try {
     const validation = createDeviceSchema.safeParse(req.body);
     if (!validation.success) {
@@ -104,7 +105,7 @@ router.post("/", csrfSynchronisedProtection, async (req, res, next) => {
 });
 
 // PATCH /api/devices/:id
-router.patch("/:id", csrfSynchronisedProtection, async (req, res, next) => {
+router.patch("/:id", requireAdminAccess, csrfSynchronisedProtection, async (req, res, next) => {
   try {
     if (!isObjectId(req.params.id)) {
       return res.status(400).json({ success: false, message: "Invalid device ID." });
@@ -138,7 +139,7 @@ router.patch("/:id", csrfSynchronisedProtection, async (req, res, next) => {
 });
 
 // DELETE /api/devices/:id. Command history is intentionally retained.
-router.delete("/:id", csrfSynchronisedProtection, async (req, res, next) => {
+router.delete("/:id", requireAdminAccess, csrfSynchronisedProtection, async (req, res, next) => {
   try {
     if (!isObjectId(req.params.id)) {
       return res.status(400).json({ success: false, message: "Invalid device ID." });
@@ -215,6 +216,22 @@ router.post(
       }
 
       const { commandType, commandPayload, parameters } = validation.data;
+      const customerAllowedCommands = new Set([
+        "VALVE_OPEN",
+        "VALVE_CLOSE",
+        "ALARM_UPDATE",
+        "ALARM_INFO",
+        "SHUTDOWN_UPDATE",
+      ]);
+      const adminAccessExpiresAt = Number(req.session?.adminAccessExpiresAt || 0);
+      if (!customerAllowedCommands.has(commandType) && adminAccessExpiresAt <= Date.now()) {
+        return res.status(403).json({
+          success: false,
+          code: "ADMIN_ACCESS_REQUIRED",
+          message: "Administrator PIN verification is required for this controller feature.",
+        });
+      }
+
       const command = await DeviceCommand.create({
         userId: req.user._id,
         deviceId: device._id,
