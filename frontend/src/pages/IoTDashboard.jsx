@@ -906,9 +906,34 @@ export default function IoTDashboard({ user, onLogout }) {
                 <h1>Manage Devices</h1>
                 <p>Add, edit, remove and review registered IoT devices.</p>
               </div>
-              <button className="add-device-btn" onClick={() => setEditing({})}>
-                ＋ Add Device
-              </button>
+              <div className="dashboard-header-actions">
+                <button type="button" className="add-device-btn" onClick={() => setEditing({})}>
+                  ＋ Add Device
+                </button>
+                <div className="iot-account-wrap">
+                  <button
+                    type="button"
+                    className="iot-account-trigger"
+                    aria-expanded={accountOpen}
+                    aria-haspopup="true"
+                    onClick={() => setAccountOpen((open) => !open)}
+                  >
+                    <span className="iot-account-avatar">{(user?.name || "U").trim().charAt(0).toUpperCase()}</span>
+                    <span className="iot-account-trigger-text"><strong>{user?.name || "Account"}</strong><small>Account</small></span>
+                    <span className="iot-account-chevron">⌄</span>
+                  </button>
+                  {accountOpen && (
+                    <div className="iot-account-menu" role="menu">
+                      <div className="iot-account-details">
+                        <strong>{user?.name || "Krammer user"}</strong>
+                        <span>{user?.email || ""}</span>
+                        <small>Signed in to Krammer</small>
+                      </div>
+                      <button type="button" role="menuitem" onClick={onLogout}>Sign out</button>
+                    </div>
+                  )}
+                </div>
+              </div>
             </header>
             <section className="content dashboard-content">
               <div className="manage-table-card">
