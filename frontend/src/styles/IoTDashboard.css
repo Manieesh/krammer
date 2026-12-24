@@ -13,7 +13,7 @@
 .iot-dashboard main { min-height: 100vh; }
 
 
-.iot-dashboard body {
+.iot-dashboard {
   margin: 0;
   background: #f4f5fa;
   color: #172033;
@@ -48,7 +48,7 @@
   margin: 35px 8px;
 }
 
-.fleet small,
+.iot-dashboard .fleet small,
 .iot-dashboard .summary small{
   display: block;
   color: #718096;
@@ -103,7 +103,7 @@
   margin: 0 0 5px;
 }
 
-header p,
+.iot-dashboard header p,
 .iot-dashboard .heading p{
   font-size: 10px;
   color: #718096;
@@ -1679,7 +1679,7 @@ header p,
   min-width: 320px;
   background: var(--canvas);
 }
-.iot-dashboard body {
+.iot-dashboard {
   background: var(--canvas);
   color: var(--ink);
   font-family:
@@ -2741,7 +2741,7 @@ select,
 
 /* Mobile layout correction: reclaim screen width and simplify navigation */
 @media (max-width: 650px) {
-  .iot-dashboard body {
+.iot-dashboard {
     min-width: 320px;
     padding-bottom: 66px;
   }
