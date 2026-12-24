@@ -44,6 +44,15 @@ const deviceSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    valveLimits: {
+      open: { type: Number, default: 4, min: 0, max: 1000 },
+      close: { type: Number, default: 4, min: 0, max: 1000 },
+    },
+    valveUsage: {
+      date: { type: String, default: "" },
+      openCount: { type: Number, default: 0, min: 0 },
+      closeCount: { type: Number, default: 0, min: 0 },
+    },
   },
   { timestamps: true }
 );
