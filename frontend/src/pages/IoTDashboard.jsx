@@ -593,6 +593,7 @@ function Details({ device, label, onBack, onCommand, busy, result }) {
 
 export default function IoTDashboard({ onExit }) {
   const [devices, setDevices] = useState(read),
+    [deviceLoadError, setDeviceLoadError] = useState(""),
     [page, setPage] = useState("dashboard"),
     [selectedId, setSelectedId] = useState(null),
     [filter, setFilter] = useState("all"),
@@ -601,6 +602,35 @@ export default function IoTDashboard({ onExit }) {
     [editing, setEditing] = useState(null),
     [busy, setBusy] = useState(false),
     [result, setResult] = useState(null);
+  useEffect(() => {
+    let active = true;
+    async function loadDevices() {
+      const apiBase = import.meta.env.VITE_IOT_API_BASE;
+      if (!apiBase) {
+        setDeviceLoadError("Live device data is not connected. Configure VITE_IOT_API_BASE and the IoT API before using this dashboard.");
+        return;
+      }
+      try {
+        const response = await fetch(`${apiBase.replace(/\\/$/, "")}/api/devices`, {
+          credentials: "include",
+          headers: { Accept: "application/json" },
+        });
+        if (!response.ok) throw new Error("The IoT device service could not load devices.");
+        const payload = await response.json();
+        const rows = Array.isArray(payload) ? payload : Array.isArray(payload.devices) ? payload.devices : null;
+        if (!rows) throw new Error("The IoT API returned an unsupported device list format.");
+        if (!active) return;
+        setDevices(rows);
+        setDeviceLoadError("");
+        try { localStorage.setItem("iotDashboardDevices", JSON.stringify(rows)); } catch { /* cache is optional */ }
+      } catch (loadError) {
+        if (active) setDeviceLoadError(loadError.message || "Unable to load live devices.");
+      }
+    }
+    loadDevices();
+    return () => { active = false; };
+  }, []);
+
   const selected = devices.find((d) => d.id === selectedId),
     label = (d) => d.name || "Device " + String(d.id).padStart(2, "0");
   function persist(next) {
@@ -695,9 +725,9 @@ export default function IoTDashboard({ onExit }) {
   }
   return (
     <div className="iot-dashboard">
-      <div className="iot-demo-banner" role="note">
-        <strong>Demo data</strong>
-        <span>Device records are stored in this browser. Live telemetry and controller commands require a connected IoT backend.</span>
+      <div className={`iot-demo-banner ${deviceLoadError ? "is-warning" : "is-connected"}`} role="status">
+        <strong>{deviceLoadError ? "Backend not connected" : "Live device API"}</strong>
+        <span>{deviceLoadError || "Device inventory was loaded from the configured IoT service. Command execution is still disabled until a verified command API is implemented."}</span>
       </div>
       <aside className="sidebar">
         <button type="button" className="iot-exit" onClick={onExit}>← Back to Krammer</button>
@@ -761,6 +791,7 @@ export default function IoTDashboard({ onExit }) {
                   <span>Not currently connected</span>
                 </article>
               </div>
+              {deviceLoadError && <div className="iot-empty-state" role="alert">{deviceLoadError}</div>}
               <div className="devices-toolbar">
                 <div>
                   <h2>Connected Devices</h2>
