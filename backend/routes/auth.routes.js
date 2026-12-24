@@ -113,6 +113,12 @@ router.post("/login", loginLimiter, csrfSynchronisedProtection, async (req, res,
           code: "INVALID_PASSWORD",
         });
       }
+
+      return res.status(400).json({
+        success: false,
+        message: "Please check your login details.",
+        code: "INVALID_INPUT",
+      });
     }
 
     const email = validation.data.email.toLowerCase();
