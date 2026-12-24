@@ -3424,3 +3424,87 @@ select,
     height: 28px !important;
   }
 }
+
+
+/* Mobile Manage Devices layout corrections */
+.iot-dashboard .manage-devices-page .dashboard-header-actions .add-device-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 132px;
+  min-height: 42px;
+  padding: 0 16px;
+  border: 1px solid #10069f;
+  border-radius: 8px;
+  background: #10069f;
+  color: #ffffff;
+  font: 700 12px Inter, Arial, sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.iot-dashboard .manage-devices-page .dashboard-header-actions .add-device-btn:hover {
+  background: #2118b5;
+}
+.iot-dashboard .manage-devices-page .table-scroll {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+.iot-dashboard .manage-devices-page .manage-table.is-empty {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+}
+.iot-dashboard .manage-devices-page .manage-table.is-empty .empty-row {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+@media (max-width: 650px) {
+  .iot-dashboard .manage-devices-page .dashboard-header {
+    align-items: flex-start;
+    gap: 14px;
+    padding: 18px 16px;
+  }
+  .iot-dashboard .manage-devices-page .dashboard-header-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    gap: 12px;
+  }
+  .iot-dashboard .manage-devices-page .dashboard-header-actions .add-device-btn {
+    flex: 0 0 auto;
+    min-width: 132px;
+    min-height: 40px;
+  }
+  .iot-dashboard .manage-devices-page .iot-account-trigger {
+    min-height: 40px;
+  }
+  .iot-dashboard .manage-devices-page .dashboard-content {
+    width: 100%;
+    min-width: 0;
+    padding: 12px 10px 80px;
+  }
+  .iot-dashboard .manage-devices-page .manage-table-card {
+    width: 100%;
+    min-width: 0;
+    padding: 12px;
+  }
+  .iot-dashboard .manage-devices-page .manage-table-heading {
+    width: 100%;
+    min-width: 0;
+  }
+  .iot-dashboard .manage-devices-page .manage-table-heading input {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+  .iot-dashboard .manage-devices-page .table-scroll {
+    border-radius: 8px;
+  }
+  .iot-dashboard .manage-devices-page .manage-table:not(.is-empty) {
+    min-width: 680px;
+  }
+}
