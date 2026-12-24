@@ -824,7 +824,6 @@ export default function IoTDashboard({ user, onLogout }) {
                     type="button"
                     className="iot-account-trigger"
                     aria-expanded={accountOpen}
-                    aria-haspopup="true"
                     onClick={() => setAccountOpen((open) => !open)}
                   >
                     <span className="iot-account-avatar">{(user?.name || "U").trim().charAt(0).toUpperCase()}</span>
@@ -832,13 +831,13 @@ export default function IoTDashboard({ user, onLogout }) {
                     <span className="iot-account-chevron">⌄</span>
                   </button>
                   {accountOpen && (
-                    <div className="iot-account-menu" role="menu">
+                    <div className="iot-account-menu">
                       <div className="iot-account-details">
                         <strong>{user?.name || "Krammer user"}</strong>
                         <span>{user?.email || ""}</span>
                         <small>Signed in to Krammer</small>
                       </div>
-                      <button type="button" role="menuitem" onClick={onLogout}>Sign out</button>
+                      <button type="button" onClick={onLogout}>Sign out</button>
                     </div>
                   )}
                 </div>
