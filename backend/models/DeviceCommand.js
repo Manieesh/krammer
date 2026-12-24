@@ -14,6 +14,10 @@ const deviceCommandSchema = new mongoose.Schema(
       required: true,
       index: true,
     },
+    // Snapshot identifiers keep audit records readable even if a device is renamed or deleted.
+    deviceName: { type: String, required: true, trim: true, maxlength: 40 },
+    hardwareId: { type: String, required: true, trim: true, maxlength: 40, index: true },
+    userName: { type: String, required: true, trim: true, maxlength: 80 },
     commandType: {
       type: String,
       required: true,
