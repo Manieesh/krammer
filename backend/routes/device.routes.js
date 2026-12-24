@@ -256,7 +256,7 @@ router.post(
         updatedDevice = await Device.findOneAndUpdate({
           _id: device._id, userId: req.user._id,
           $expr: { $or: [{ $ne: ["$valveUsage.date", today] }, { $lt: [currentCount, { $ifNull: [limitPath, 4] }] }] },
-        }, [{ $set: { open: isOpenCommand, lastCommunication: new Date(), "valveUsage.date": today, [countField]: { $add: [currentCount, 1] } } }], { new: true });
+        }, [{ $set: { open: isOpenCommand, lastCommunication: new Date(), "valveUsage.date": today, [countField]: { $add: [currentCount, 1] } } }], { returnDocument: "after", updatePipeline: true });
         if (!updatedDevice) {
           const latest = await Device.findById(device._id).lean();
           const limit = isOpenCommand ? latest?.valveLimits?.open ?? 4 : latest?.valveLimits?.close ?? 4;
