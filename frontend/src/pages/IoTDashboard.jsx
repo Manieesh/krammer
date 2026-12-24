@@ -711,7 +711,6 @@ export default function IoTDashboard({ user, onLogout }) {
         <span>{deviceLoadError} Valve OPEN/CLOSE actions are disabled until a verified hardware command service is connected.</span>
       </div>
       <aside className="sidebar">
-        <button type="button" className="iot-exit" onClick={onExit}>← Back to Krammer</button>
         <nav className="side-navigation" aria-label="IoT device navigation">
           <a
             href="#dashboard"
