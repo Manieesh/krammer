@@ -303,7 +303,7 @@ header p,
   margin-top: 18px;
 }
 
-[hidden] {
+.iot-dashboard [hidden] {
   display: none !important;
 }
 
@@ -781,123 +781,123 @@ header p,
 }
 
 @media (max-width: 1200px) {
-  .devices {
+  .iot-dashboard .devices {
     grid-template-columns: repeat(3, minmax(210px, 1fr));
   }
 
-  .response-grid {
+  .iot-dashboard .response-grid {
     grid-template-columns: repeat(2, 1fr);
   }
 }
 
 @media (max-width: 850px) {
-  .sidebar {
+  .iot-dashboard .sidebar {
     width: 170px;
   }
 
-  main {
+  .iot-dashboard main {
     margin-left: 170px;
   }
 
-  .content {
+  .iot-dashboard .content {
     padding: 20px;
   }
 
-  .summary {
+  .iot-dashboard .summary {
     grid-template-columns: repeat(2, 1fr);
   }
 
-  .devices {
+  .iot-dashboard .devices {
     grid-template-columns: repeat(2, minmax(190px, 1fr));
   }
 
-  .detail-grid {
+  .iot-dashboard .detail-grid {
     grid-template-columns: 1fr;
   }
 }
 
 @media (max-width: 600px) {
-  .sidebar {
+  .iot-dashboard .sidebar {
     width: 60px;
     padding: 20px 6px;
   }
 
-  .sidebar a {
+  .iot-dashboard .sidebar a {
     font-size: 0;
     padding: 13px 5px;
   }
 
   .fleet,
-  .side-note {
+  .iot-dashboard .side-note {
     display: none;
   }
 
-  main {
+  .iot-dashboard main {
     margin-left: 60px;
   }
 
-  .content {
+  .iot-dashboard .content {
     padding: 15px;
   }
 
-  .heading {
+  .iot-dashboard .heading {
     align-items: flex-start;
     gap: 10px;
     flex-direction: column;
   }
 
-  .summary {
+  .iot-dashboard .summary {
     grid-template-columns: 1fr 1fr;
   }
 
-  .devices {
+  .iot-dashboard .devices {
     grid-template-columns: 1fr;
   }
 
-  header {
+  .iot-dashboard header {
     padding: 12px;
   }
 
-  h1 {
+  .iot-dashboard h1 {
     font-size: 15px;
   }
 
-  .detail-page {
+  .iot-dashboard .detail-page {
     padding: 15px;
   }
 
-  .detail-card dl div {
+  .iot-dashboard .detail-card dl div {
     align-items: flex-start;
   }
 
-  .response-grid {
+  .iot-dashboard .response-grid {
     grid-template-columns: 1fr;
   }
 
-  .response-indicator:last-child {
+  .iot-dashboard .response-indicator:last-child {
     grid-column: auto;
   }
 
   .detail-header,
-  .connection-status {
+  .iot-dashboard .connection-status {
     align-items: flex-start;
   }
 
-  .detail-header {
+  .iot-dashboard .detail-header {
     flex-direction: column;
     gap: 16px;
   }
 
-  .connection-status {
+  .iot-dashboard .connection-status {
     width: 100%;
     justify-content: flex-end;
   }
 
-  .control-buttons {
+  .iot-dashboard .control-buttons {
     grid-template-columns: 1fr;
   }
 
-  .command-btn {
+  .iot-dashboard .command-btn {
     width: 100%;
   }
 }
@@ -1117,52 +1117,52 @@ header p,
 }
 
 @media (max-width: 1200px) {
-  .dashboard-content .devices {
+  .iot-dashboard .dashboard-content .devices {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 850px) {
-  .dashboard-header {
+  .iot-dashboard .dashboard-header {
     align-items: flex-end;
   }
 
-  .dashboard-content .devices {
+  .iot-dashboard .dashboard-content .devices {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .devices-toolbar {
+  .iot-dashboard .devices-toolbar {
     align-items: flex-start;
     flex-direction: column;
   }
 
-  .device-filters {
+  .iot-dashboard .device-filters {
     justify-content: flex-start;
   }
 }
 
 @media (max-width: 600px) {
-  .dashboard-header {
+  .iot-dashboard .dashboard-header {
     align-items: stretch;
     flex-direction: column;
     gap: 14px;
     padding: 16px;
   }
 
-  .dashboard-search {
+  .iot-dashboard .dashboard-search {
     width: 100%;
     flex-basis: auto;
   }
 
-  .dashboard-content {
+  .iot-dashboard .dashboard-content {
     padding: 16px;
   }
 
-  .dashboard-content .summary {
+  .iot-dashboard .dashboard-content .summary {
     grid-template-columns: 1fr;
   }
 
-  .dashboard-content .devices {
+  .iot-dashboard .dashboard-content .devices {
     grid-template-columns: 1fr;
   }
 }
@@ -1257,7 +1257,7 @@ header p,
   font-weight: 600;
 }
 .feature-card input:not([type="checkbox"]),
-.feature-card select {
+.iot-dashboard .feature-card select {
   width: 100%;
   min-width: 0;
   height: 34px;
@@ -1272,7 +1272,7 @@ header p,
     sans-serif;
 }
 .feature-card input:focus,
-.feature-card select:focus {
+.iot-dashboard .feature-card select:focus {
   outline: none;
   border-color: #10069f;
   box-shadow: 0 0 0 2px rgba(16, 6, 159, 0.08);
@@ -1290,7 +1290,7 @@ header p,
   font-weight: 500;
   line-height: 1.4;
 }
-.confirm-line input[type="checkbox"] {
+.iot-dashboard .confirm-line input[type="checkbox"] {
   accent-color: #10069f;
 }
 .iot-dashboard .feature-submit {
@@ -1352,33 +1352,33 @@ header p,
   color: #9a5b00 !important;
 }
 @media (max-width: 700px) {
-  .controller-management {
+  .iot-dashboard .controller-management {
     padding: 15px;
   }
-  .feature-grid {
+  .iot-dashboard .feature-grid {
     grid-template-columns: 1fr;
   }
 }
 @media (max-width: 460px) {
-  .feature-fields {
+  .iot-dashboard .feature-fields {
     grid-template-columns: 1fr;
   }
-  .feature-fields .feature-submit {
+  .iot-dashboard .feature-fields .feature-submit {
     grid-column: auto;
   }
-  .management-heading {
+  .iot-dashboard .management-heading {
     flex-direction: column;
   }
 }
 
 /* Device inventory actions and add/edit dialog */
-.toolbar-actions {
+.iot-dashboard .toolbar-actions {
   display: flex;
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
 }
-.add-device-btn {
+.iot-dashboard .add-device-btn {
   border: 1px solid #10069f;
   border-radius: 7px;
   padding: 9px 14px;
@@ -1390,7 +1390,7 @@ header p,
     sans-serif;
   cursor: pointer;
 }
-.add-device-btn:hover {
+.iot-dashboard .add-device-btn:hover {
   background: #2118b5;
 }
 .iot-dashboard .device-actions{
@@ -1471,7 +1471,7 @@ header p,
   font-weight: 600;
 }
 .device-dialog input,
-.device-dialog select {
+.iot-dashboard .device-dialog select {
   width: 100%;
   height: 38px;
   border: 1px solid #dde2ea;
@@ -1503,19 +1503,19 @@ header p,
   cursor: pointer;
 }
 @media (max-width: 850px) {
-  .toolbar-actions {
+  .iot-dashboard .toolbar-actions {
     align-items: flex-start;
     flex-direction: column;
   }
-  .device-filters {
+  .iot-dashboard .device-filters {
     justify-content: flex-start;
   }
 }
-.side-navigation {
+.iot-dashboard .side-navigation {
   display: grid;
   gap: 6px;
 }
-.side-navigation a {
+.iot-dashboard .side-navigation a {
   display: flex;
   align-items: center;
   gap: 11px;
@@ -1529,11 +1529,11 @@ header p,
     background 0.15s ease,
     color 0.15s ease;
 }
-.side-navigation a:hover {
+.iot-dashboard .side-navigation a:hover {
   background: #f1f0ff;
   color: #10069f;
 }
-.side-navigation a.active {
+.iot-dashboard .side-navigation a.active {
   background: #10069f;
   color: #fff;
 }
@@ -1568,7 +1568,7 @@ header p,
   width: 260px;
   max-width: 100%;
 }
-.table-scroll {
+.iot-dashboard .table-scroll {
   width: 100%;
   overflow-x: auto;
 }
@@ -1618,56 +1618,56 @@ header p,
   border-color: #10069f;
   background: #f8f8ff;
 }
-.table-action.danger {
+.iot-dashboard .table-action.danger {
   color: #dc2626;
 }
-.table-action.danger:hover {
+.iot-dashboard .table-action.danger:hover {
   border-color: #dc2626;
   background: #fff5f5;
 }
-.empty-row {
+.iot-dashboard .empty-row {
   text-align: center;
   color: #718096 !important;
   padding: 30px !important;
 }
 @media (max-width: 850px) {
-  .sidebar {
+  .iot-dashboard .sidebar {
     width: 170px;
   }
-  main {
+  .iot-dashboard main {
     margin-left: 170px;
   }
-  .manage-table-card {
+  .iot-dashboard .manage-table-card {
     padding: 15px;
   }
-  .manage-table-heading {
+  .iot-dashboard .manage-table-heading {
     align-items: flex-start;
     flex-direction: column;
   }
 }
 @media (max-width: 600px) {
-  .sidebar {
+  .iot-dashboard .sidebar {
     width: 60px;
     padding: 20px 6px;
   }
-  .side-navigation a {
+  .iot-dashboard .side-navigation a {
     justify-content: center;
     padding: 13px 5px;
     font-size: 0;
   }
-  .side-navigation a span {
+  .iot-dashboard .side-navigation a span {
     display: none;
   }
-  main {
+  .iot-dashboard main {
     margin-left: 60px;
   }
-  .manage-table-heading input {
+  .iot-dashboard .manage-table-heading input {
     width: 100%;
   }
 }
 
 /* ===== Refined dashboard visual system ===== */
-:root {
+.iot-dashboard :root {
   --brand: #10069f;
   --ink: #172033;
   --muted: #718096;
@@ -1675,7 +1675,7 @@ header p,
   --surface: #ffffff;
   --canvas: #f6f7fb;
 }
-html {
+.iot-dashboard html {
   min-width: 320px;
   background: var(--canvas);
 }
@@ -1701,10 +1701,10 @@ html {
   flex-direction: column;
   z-index: 20;
 }
-.side-navigation {
+.iot-dashboard .side-navigation {
   gap: 7px;
 }
-.side-navigation::before {
+.iot-dashboard .side-navigation::before {
   content: "WORKSPACE";
   display: block;
   margin: 0 11px 8px;
@@ -1713,7 +1713,7 @@ html {
   font-weight: 800;
   letter-spacing: 1.1px;
 }
-.side-navigation a {
+.iot-dashboard .side-navigation a {
   min-height: 45px;
   padding: 0 13px;
   gap: 12px;
@@ -1722,15 +1722,15 @@ html {
   font-weight: 650;
   color: #667085;
 }
-.side-navigation a:first-letter {
+.iot-dashboard .side-navigation a:first-letter {
   font-size: 15px;
 }
-.side-navigation a.active {
+.iot-dashboard .side-navigation a.active {
   color: #fff;
   background: var(--brand);
   box-shadow: 0 5px 12px rgba(16, 6, 159, 0.16);
 }
-.side-navigation a:not(.active):hover {
+.iot-dashboard .side-navigation a:not(.active):hover {
   background: #f4f3ff;
   color: var(--brand);
 }
@@ -1856,11 +1856,11 @@ html {
   font-size: 10px;
   color: #8b95a5;
 }
-.toolbar-actions {
+.iot-dashboard .toolbar-actions {
   justify-content: flex-end;
   gap: 10px;
 }
-.add-device-btn {
+.iot-dashboard .add-device-btn {
   min-height: 38px;
   padding: 0 15px;
   border-radius: 8px;
@@ -1873,7 +1873,7 @@ html {
     box-shadow 0.15s,
     background 0.15s;
 }
-.add-device-btn:hover {
+.iot-dashboard .add-device-btn:hover {
   background: #2118b5;
   transform: translateY(-1px);
   box-shadow: 0 6px 14px rgba(16, 6, 159, 0.18);
@@ -2022,7 +2022,7 @@ html {
   gap: 14px;
 }
 .device-dialog input,
-.device-dialog select {
+.iot-dashboard .device-dialog select {
   height: 40px;
   border-radius: 8px;
 }
@@ -2035,40 +2035,40 @@ html {
   box-shadow: 0 3px 12px rgba(23, 32, 51, 0.035);
 }
 @media (max-width: 1200px) {
-  .dashboard-content .devices {
+  .iot-dashboard .dashboard-content .devices {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .toolbar-actions {
+  .iot-dashboard .toolbar-actions {
     align-items: flex-end;
     flex-direction: column;
   }
 }
 @media (max-width: 900px) {
-  .sidebar {
+  .iot-dashboard .sidebar {
     width: 205px;
   }
-  main {
+  .iot-dashboard main {
     margin-left: 205px;
   }
-  .dashboard-header {
+  .iot-dashboard .dashboard-header {
     padding: 17px 23px;
   }
-  .dashboard-content {
+  .iot-dashboard .dashboard-content {
     padding: 22px 23px 34px;
   }
-  .dashboard-content .devices {
+  .iot-dashboard .dashboard-content .devices {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @media (max-width: 650px) {
-  .sidebar {
+  .iot-dashboard .sidebar {
     width: 64px;
     padding: 18px 7px;
   }
-  .side-navigation::before {
+  .iot-dashboard .side-navigation::before {
     display: none;
   }
-  .side-navigation a {
+  .iot-dashboard .side-navigation a {
     justify-content: center;
     width: 48px;
     height: 44px;
@@ -2077,60 +2077,60 @@ html {
     margin: 0 auto;
     font-size: 0;
   }
-  .side-navigation a span {
+  .iot-dashboard .side-navigation a span {
     display: none;
   }
-  main {
+  .iot-dashboard main {
     margin-left: 64px;
   }
-  .dashboard-header {
+  .iot-dashboard .dashboard-header {
     position: relative;
     align-items: stretch;
     flex-direction: column;
     gap: 13px;
     padding: 17px;
   }
-  .dashboard-search {
+  .iot-dashboard .dashboard-search {
     width: 100%;
     flex: 0 0 auto;
   }
-  .dashboard-content {
+  .iot-dashboard .dashboard-content {
     padding: 17px;
   }
-  .dashboard-content .summary {
+  .iot-dashboard .dashboard-content .summary {
     grid-template-columns: 1fr;
     gap: 10px;
     margin-bottom: 23px;
   }
-  .dashboard-content .summary article {
+  .iot-dashboard .dashboard-content .summary article {
     min-height: 102px;
   }
-  .dashboard-content .devices {
+  .iot-dashboard .dashboard-content .devices {
     grid-template-columns: 1fr;
   }
-  .devices-toolbar {
+  .iot-dashboard .devices-toolbar {
     align-items: stretch;
     flex-direction: column;
   }
-  .toolbar-actions {
+  .iot-dashboard .toolbar-actions {
     align-items: stretch;
   }
-  .device-filters {
+  .iot-dashboard .device-filters {
     justify-content: flex-start;
   }
-  .device-filters .filter-btn {
+  .iot-dashboard .device-filters .filter-btn {
     flex: 1 1 auto;
   }
-  .manage-table-card {
+  .iot-dashboard .manage-table-card {
     padding: 14px;
   }
-  .manage-table-heading {
+  .iot-dashboard .manage-table-heading {
     align-items: stretch;
   }
-  .manage-table-heading input {
+  .iot-dashboard .manage-table-heading input {
     width: 100%;
   }
-  .detail-page {
+  .iot-dashboard .detail-page {
     padding: 17px;
   }
 }
@@ -2231,7 +2231,7 @@ html {
   font-weight: 650;
 }
 .feature-card input:not([type="checkbox"]),
-.feature-card select {
+.iot-dashboard .feature-card select {
   height: 40px;
   padding: 9px 11px;
   border: 1px solid #d9dee8;
@@ -2244,7 +2244,7 @@ html {
     background 0.15s ease;
 }
 .feature-card input:focus,
-.feature-card select:focus {
+.iot-dashboard .feature-card select:focus {
   border-color: #10069f;
   background: #ffffff;
   box-shadow: 0 0 0 3px rgba(16, 6, 159, 0.09);
@@ -2270,7 +2270,7 @@ html {
   color: #526078;
   font-size: 11px;
 }
-.feature-card .confirm-line input[type="checkbox"] {
+.iot-dashboard .feature-card .confirm-line input[type="checkbox"] {
   flex: 0 0 auto;
   width: 15px;
   height: 15px;
@@ -2303,29 +2303,29 @@ html {
   font-size: 13px;
 }
 @media (max-width: 1100px) {
-  .feature-grid {
+  .iot-dashboard .feature-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @media (max-width: 700px) {
-  .controller-management {
+  .iot-dashboard .controller-management {
     padding: 18px;
   }
-  .feature-grid {
+  .iot-dashboard .feature-grid {
     grid-template-columns: 1fr;
   }
-  .management-heading {
+  .iot-dashboard .management-heading {
     align-items: flex-start;
   }
 }
 @media (max-width: 460px) {
-  .feature-fields {
+  .iot-dashboard .feature-fields {
     grid-template-columns: 1fr;
   }
-  .feature-fields .feature-submit {
+  .iot-dashboard .feature-fields .feature-submit {
     grid-column: auto;
   }
-  .feature-submit {
+  .iot-dashboard .feature-submit {
     width: 100%;
   }
 }
@@ -2473,7 +2473,7 @@ html {
   background: #f8f8fd;
   text-align: center;
 }
-.metric-symbol {
+.iot-dashboard .metric-symbol {
   display: grid;
   place-items: center;
   min-width: 34px;
@@ -2550,12 +2550,12 @@ html {
 .iot-dashboard .panel-heading{
   margin-bottom: 18px;
 }
-.panel-heading h3 {
+.iot-dashboard .panel-heading h3 {
   margin: 0 0 5px;
   color: #172033;
   font-size: 17px;
 }
-.panel-heading p {
+.iot-dashboard .panel-heading p {
   margin: 0;
   color: #718096;
   font-size: 11px;
@@ -2570,79 +2570,79 @@ html {
   justify-self: start;
 }
 @media (max-width: 1050px) {
-  .controller-overview {
+  .iot-dashboard .controller-overview {
     grid-template-columns: 150px minmax(180px, 1fr);
   }
-  .controller-metrics {
+  .iot-dashboard .controller-metrics {
     grid-column: 1/-1;
     padding: 16px 0 0;
     border-left: 0;
     border-top: 1px solid #e5e7ef;
   }
-  .controller-tabs {
+  .iot-dashboard .controller-tabs {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @media (max-width: 700px) {
-  .controller-overview {
+  .iot-dashboard .controller-overview {
     grid-template-columns: 1fr;
     gap: 14px;
     padding: 16px;
   }
-  .controller-illustration {
+  .iot-dashboard .controller-illustration {
     min-height: 130px;
   }
-  .controller-halo {
+  .iot-dashboard .controller-halo {
     width: 130px;
     height: 130px;
   }
-  .controller-metrics {
+  .iot-dashboard .controller-metrics {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .controller-metrics > div {
+  .iot-dashboard .controller-metrics > div {
     min-height: 105px;
     padding: 8px 4px;
   }
-  .controller-tabs {
+  .iot-dashboard .controller-tabs {
     grid-template-columns: 1fr 1fr;
   }
-  .controller-tab {
+  .iot-dashboard .controller-tab {
     min-height: 46px;
     font-size: 10px;
   }
-  .controller-panel {
+  .iot-dashboard .controller-panel {
     padding: 16px;
   }
-  .controller-panel .feature-grid {
+  .iot-dashboard .controller-panel .feature-grid {
     grid-template-columns: 1fr;
   }
 }
 @media (max-width: 430px) {
-  .controller-tabs {
+  .iot-dashboard .controller-tabs {
     grid-template-columns: 1fr;
   }
-  .controller-metrics {
+  .iot-dashboard .controller-metrics {
     gap: 6px;
   }
-  .controller-metrics small {
+  .iot-dashboard .controller-metrics small {
     font-size: 8px;
   }
 }
 
 /* Final usability, accessibility and responsive refinements */
-:where(button, input, select, textarea, a, [tabindex]):focus-visible {
+.iot-dashboard :where(button, input, select, textarea, a, [tabindex]):focus-visible {
   outline: 2px solid #10069f;
   outline-offset: 3px;
 }
 button,
 input,
 select,
-textarea {
+.iot-dashboard textarea {
   font-family: Inter, Arial, sans-serif;
 }
 .iot-dashboard input:focus-visible,
 .iot-dashboard select:focus-visible,
-textarea:focus-visible {
+.iot-dashboard textarea:focus-visible {
   border-color: #10069f;
   box-shadow: 0 0 0 3px rgba(16, 6, 159, 0.09);
 }
@@ -2657,7 +2657,7 @@ textarea:focus-visible {
   overflow-wrap: anywhere;
 }
 .dashboard-search,
-.manage-table-heading > * {
+.iot-dashboard .manage-table-heading > * {
   min-width: 0;
 }
 .dashboard-search input,
@@ -2671,67 +2671,67 @@ textarea:focus-visible {
   min-width: 0;
 }
 @media (max-width: 850px) {
-  .dashboard-header {
+  .iot-dashboard .dashboard-header {
     padding: 18px 20px;
   }
-  .dashboard-search {
+  .iot-dashboard .dashboard-search {
     width: 220px;
     flex-basis: 220px;
   }
-  .devices-toolbar {
+  .iot-dashboard .devices-toolbar {
     align-items: flex-start;
     gap: 14px;
     flex-direction: column;
   }
-  .device-filters {
+  .iot-dashboard .device-filters {
     max-width: 100%;
     overflow-x: auto;
     padding-bottom: 5px;
   }
 }
 @media (max-width: 600px) {
-  .dashboard-header {
+  .iot-dashboard .dashboard-header {
     align-items: stretch;
     flex-direction: column;
     gap: 14px;
   }
-  .dashboard-search {
+  .iot-dashboard .dashboard-search {
     width: 100%;
     flex: 1 1 auto;
   }
-  .manage-table-heading {
+  .iot-dashboard .manage-table-heading {
     align-items: stretch;
     flex-direction: column;
     gap: 12px;
   }
-  .manage-table-heading input {
+  .iot-dashboard .manage-table-heading input {
     width: 100%;
   }
-  .table-scroll {
+  .iot-dashboard .table-scroll {
     max-width: 100%;
     overflow-x: auto;
   }
-  .manage-table {
+  .iot-dashboard .manage-table {
     min-width: 680px;
   }
-  .detail-grid {
+  .iot-dashboard .detail-grid {
     gap: 12px;
   }
-  .detail-card {
+  .iot-dashboard .detail-card {
     padding: 16px;
   }
-  .device-dialog {
+  .iot-dashboard .device-dialog {
     width: min(calc(100% - 24px), 480px);
     max-width: none;
   }
-  .dialog-actions {
+  .iot-dashboard .dialog-actions {
     flex-wrap: wrap;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
-  *::after {
+  .iot-dashboard *::after {
     scroll-behavior: auto !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
@@ -2741,11 +2741,11 @@ textarea:focus-visible {
 
 /* Mobile layout correction: reclaim screen width and simplify navigation */
 @media (max-width: 650px) {
-  body {
+  .iot-dashboard body {
     min-width: 320px;
     padding-bottom: 66px;
   }
-  .sidebar {
+  .iot-dashboard .sidebar {
     position: fixed;
     inset: auto 0 0 0;
     z-index: 100;
@@ -2757,7 +2757,7 @@ textarea:focus-visible {
     border-right: 0;
     box-shadow: 0 -4px 16px rgba(23, 32, 51, 0.07);
   }
-  .side-navigation {
+  .iot-dashboard .side-navigation {
     display: flex;
     align-items: stretch;
     justify-content: center;
@@ -2766,7 +2766,7 @@ textarea:focus-visible {
     height: 100%;
   }
   .side-navigation a,
-  .side-navigation a.active {
+  .iot-dashboard .side-navigation a.active {
     display: flex;
     flex: 1 1 0;
     align-items: center;
@@ -2781,60 +2781,60 @@ textarea:focus-visible {
     font-size: 12px;
     white-space: nowrap;
   }
-  .side-navigation a span {
+  .iot-dashboard .side-navigation a span {
     display: inline;
   }
-  main {
+  .iot-dashboard main {
     width: 100%;
     margin-left: 0;
   }
-  .dashboard-header {
+  .iot-dashboard .dashboard-header {
     padding: 18px 16px;
   }
-  .dashboard-heading h1 {
+  .iot-dashboard .dashboard-heading h1 {
     font-size: 20px;
   }
-  .dashboard-heading p {
+  .iot-dashboard .dashboard-heading p {
     font-size: 11px;
     line-height: 1.5;
   }
-  .dashboard-content {
+  .iot-dashboard .dashboard-content {
     padding: 14px 12px 22px;
   }
-  .dashboard-content .summary {
+  .iot-dashboard .dashboard-content .summary {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 9px;
     margin-bottom: 20px;
   }
-  .dashboard-content .summary article {
+  .iot-dashboard .dashboard-content .summary article {
     min-height: 92px;
     padding: 12px;
   }
-  .dashboard-content .summary article:first-child {
+  .iot-dashboard .dashboard-content .summary article:first-child {
     grid-column: 1 / -1;
   }
-  .summary b {
+  .iot-dashboard .summary b {
     font-size: 22px;
   }
-  .summary small {
+  .iot-dashboard .summary small {
     font-size: 9px;
   }
-  .summary span {
+  .iot-dashboard .summary span {
     font-size: 9px;
     line-height: 1.35;
   }
-  .devices-toolbar {
+  .iot-dashboard .devices-toolbar {
     gap: 12px;
     margin-bottom: 12px;
   }
-  .devices-toolbar h2 {
+  .iot-dashboard .devices-toolbar h2 {
     font-size: 16px;
   }
-  .toolbar-actions {
+  .iot-dashboard .toolbar-actions {
     width: 100%;
     min-width: 0;
   }
-  .device-filters {
+  .iot-dashboard .device-filters {
     display: flex;
     flex-wrap: nowrap;
     justify-content: flex-start;
@@ -2847,68 +2847,68 @@ textarea:focus-visible {
     scrollbar-width: thin;
     -webkit-overflow-scrolling: touch;
   }
-  .device-filters .filter-btn {
+  .iot-dashboard .device-filters .filter-btn {
     flex: 0 0 auto;
     min-height: 34px;
     white-space: nowrap;
     padding: 8px 11px;
     font-size: 10px;
   }
-  .dashboard-content .devices {
+  .iot-dashboard .dashboard-content .devices {
     grid-template-columns: minmax(0, 1fr);
     gap: 9px;
   }
-  .device {
+  .iot-dashboard .device {
     padding: 13px;
     min-height: 88px;
   }
-  .manage-devices-page .dashboard-header {
+  .iot-dashboard .manage-devices-page .dashboard-header {
     align-items: stretch;
   }
-  .manage-devices-page .dashboard-header .add-device-btn {
+  .iot-dashboard .manage-devices-page .dashboard-header .add-device-btn {
     align-self: flex-start;
   }
-  .manage-devices-page .dashboard-content {
+  .iot-dashboard .manage-devices-page .dashboard-content {
     padding: 12px;
   }
-  .manage-table-card {
+  .iot-dashboard .manage-table-card {
     padding: 13px;
   }
-  .detail-page {
+  .iot-dashboard .detail-page {
     padding: 14px 12px 22px;
   }
-  .detail-header {
+  .iot-dashboard .detail-header {
     padding: 18px;
   }
-  .detail-header h1 {
+  .iot-dashboard .detail-header h1 {
     font-size: 23px;
     overflow-wrap: anywhere;
   }
-  .detail-grid {
+  .iot-dashboard .detail-grid {
     grid-template-columns: minmax(0, 1fr);
   }
-  .detail-card {
+  .iot-dashboard .detail-card {
     padding: 15px;
   }
-  .controller-management {
+  .iot-dashboard .controller-management {
     padding: 15px;
   }
-  .controller-overview {
+  .iot-dashboard .controller-overview {
     grid-template-columns: minmax(0, 1fr);
   }
-  .controller-tabs {
+  .iot-dashboard .controller-tabs {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @media (max-width: 380px) {
-  .dashboard-content .summary {
+  .iot-dashboard .dashboard-content .summary {
     grid-template-columns: minmax(0, 1fr);
   }
-  .dashboard-content .summary article:first-child {
+  .iot-dashboard .dashboard-content .summary article:first-child {
     grid-column: auto;
   }
   .side-navigation a,
-  .side-navigation a.active {
+  .iot-dashboard .side-navigation a.active {
     gap: 5px;
     padding: 0 6px;
     font-size: 11px;
@@ -2926,7 +2926,7 @@ textarea:focus-visible {
   overflow-y: auto;
   background: rgba(15, 23, 42, 0.48);
 }
-.react-dialog {
+.iot-dashboard .react-dialog {
   position: relative;
   inset: auto;
   display: block;
@@ -2939,11 +2939,11 @@ textarea:focus-visible {
   background: #ffffff;
   box-shadow: 0 18px 60px rgba(15, 23, 42, 0.24);
 }
-.react-dialog form {
+.iot-dashboard .react-dialog form {
   display: grid;
   gap: 12px;
 }
-.react-dialog form > label {
+.iot-dashboard .react-dialog form > label {
   display: grid;
   gap: 6px;
   color: #475467;
@@ -2951,7 +2951,7 @@ textarea:focus-visible {
   font-weight: 650;
 }
 .react-dialog input,
-.react-dialog select {
+.iot-dashboard .react-dialog select {
   width: 100%;
   min-width: 0;
   height: 40px;
@@ -2961,21 +2961,21 @@ textarea:focus-visible {
   background: #fbfcfe;
   font-size: 12px;
 }
-.react-dialog .dialog-heading {
+.iot-dashboard .react-dialog .dialog-heading {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
 }
 @media (max-width: 480px) {
-  .react-dialog {
+  .iot-dashboard .react-dialog {
     padding: 17px;
   }
-  .react-dialog .dialog-actions {
+  .iot-dashboard .react-dialog .dialog-actions {
     display: flex;
     gap: 9px;
   }
-  .react-dialog .dialog-actions button {
+  .iot-dashboard .react-dialog .dialog-actions button {
     flex: 1 1 auto;
   }
 }
