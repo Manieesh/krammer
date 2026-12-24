@@ -692,7 +692,6 @@ function Details({ device, label, onBack, onCommand, onControllerCommand, busy, 
 
 export default function IoTDashboard({ user, onLogout }) {
   const [devices, setDevices] = useState([]),
-    [deviceLoadError, setDeviceLoadError] = useState("Loading devices from MongoDB…"),
     [page, setPage] = useState("dashboard"),
     [selectedId, setSelectedId] = useState(null),
     [filter, setFilter] = useState("all"),
@@ -724,7 +723,6 @@ export default function IoTDashboard({ user, onLogout }) {
       .then((data) => {
         if (!active) return;
         setDevices((data.devices || []).map(mapApiDevice));
-        setDeviceLoadError("DEVICE MANAGEMENT · Devices are stored in MongoDB. Controller responses remain simulated.");
       })
       .catch((error) => {
         if (active) setDeviceLoadError(error.message || "Unable to load devices from MongoDB.");
@@ -782,7 +780,6 @@ export default function IoTDashboard({ user, onLogout }) {
       });
       const saved = mapApiDevice(data.device);
       setDevices((current) => existing ? current.map((d) => d.id === saved.id ? saved : d) : [saved, ...current]);
-      setDeviceLoadError("DEVICE MANAGEMENT · Changes saved to MongoDB. Controller responses remain simulated.");
       setEditing(null);
     } catch (error) { alert(error.message || "Unable to save device."); }
   }
@@ -850,13 +847,6 @@ export default function IoTDashboard({ user, onLogout }) {
     } catch (error) { alert(error.message || "Unable to delete device."); }
   }
 
-  async function clearInventory() {
-    if (!confirm("Delete all devices in your MongoDB inventory? Command history will be retained.")) return;
-    try {
-      await apiRequest("/devices", { method: "DELETE" });
-      setDevices([]); setSelectedId(null); setResult(null); setBusy(false); setPage("dashboard");
-    } catch (error) { alert(error.message || "Unable to clear inventory."); }
-  }
   return (
     <div className="iot-dashboard">
       <aside className="sidebar">
@@ -948,7 +938,6 @@ export default function IoTDashboard({ user, onLogout }) {
                   <span>Simulated offline</span>
                 </article>
               </div>
-              <div className="iot-demo-actions"><span role="status" aria-live="polite">{deviceLoadError}</span><button type="button" onClick={clearInventory}>Clear inventory</button></div>
               <div className="devices-toolbar">
                 <div>
                   <h2>Connected Devices</h2>
