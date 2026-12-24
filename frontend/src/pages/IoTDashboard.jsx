@@ -737,6 +737,7 @@ export default function IoTDashboard({ user, onLogout }) {
       setAdminPinModalOpen(false);
       setPage("manage");
       setSelectedId(null);
+      setAccountOpen(false);
     } catch (error) {
       setAdminPinError(error.message || "Unable to verify administrator PIN.");
     } finally {
@@ -899,35 +900,21 @@ export default function IoTDashboard({ user, onLogout }) {
 
   return (
     <div className="iot-dashboard">
-      <aside className="sidebar">
+      <header className="krammer-role-header">
         <div className="iot-sidebar-brand">
           <img src="/krammer-logo.png" alt="Krammer" />
           <div><strong>KRAMMER</strong><span>DEVICE MANAGEMENT</span></div>
         </div>
-        <nav className="side-navigation" aria-label="IoT device navigation">
-          <a
-            href="#dashboard"
-            className={page === "dashboard" ? "active" : ""}
-            onClick={(e) => {
-              e.preventDefault();
-              setPage("dashboard");
-              setSelectedId(null);
-            }}
-          >
-            ▦ <span>IoT Dashboard</span>
-          </a>
-          <a
-            href="#manage-devices"
-            className={page === "manage" ? "active" : ""}
-            onClick={(e) => {
-              e.preventDefault();
-              requestAdminAccess();
-            }}
-          >
-            ▣ <span>Manage Devices</span>
-          </a>
+        <nav className="krammer-role-navigation" aria-label="Account mode">
+          <button type="button" className={page === "dashboard" || page === "device" ? "active" : ""} onClick={() => {
+            if (adminAccessExpiresAt > Date.now()) apiRequest("/auth/admin-pin/lock", { method: "POST" }).catch(() => {});
+            setAdminAccessExpiresAt(0);
+            setPage("dashboard");
+            setSelectedId(null);
+          }}>User</button>
+          <button type="button" className={page === "manage" ? "active" : ""} onClick={requestAdminAccess}>Admin</button>
         </nav>
-      </aside>
+      </header>
       <main>
         {page === "dashboard" && (
           <div id="dashboard">
