@@ -4099,3 +4099,31 @@ select,
 .iot-dashboard .user-controller-view .controller-overview {
   display: none;
 }
+
+
+/* User controller workspace: content-sized cards and no empty preview placeholder */
+.iot-dashboard .user-controller-view .controller-panel {
+  height: auto;
+  min-height: 0;
+}
+.iot-dashboard .user-controller-view .controller-panel .feature-grid {
+  align-items: start;
+  grid-auto-rows: max-content;
+}
+.iot-dashboard .user-controller-view .controller-panel .feature-card {
+  align-self: start !important;
+  height: auto !important;
+  min-height: 0 !important;
+}
+.iot-dashboard .user-controller-view .controller-panel .feature-card form {
+  display: grid;
+  align-content: start;
+  gap: 11px;
+}
+.iot-dashboard .user-controller-view .controller-panel .feature-card > p {
+  margin-bottom: 12px;
+}
+.iot-dashboard .user-controller-view .sms-preview {
+  margin-top: 14px;
+  padding: 14px 16px;
+}
