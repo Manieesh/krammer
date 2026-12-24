@@ -109,15 +109,11 @@ function DeviceForm({ device, onSave, onClose }) {
             maxLength="40"
           />
           <Input
-            label="Serial ID"
+            label="Hardware ID"
             value={v.hardwareId}
-            onChange={(x) => set("hardwareId", x.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10))}
+            onChange={(x) => set("hardwareId", x)}
             required
-            minLength={10}
-            maxLength={10}
-            pattern="[A-Za-z0-9]{10}"
-            title="Enter exactly 10 letters and numbers, with no spaces or special characters."
-            placeholder="e.g. KRAM123456"
+            maxLength="40"
           />
           <Input
             label="SIM number"
@@ -156,7 +152,7 @@ function DeviceForm({ device, onSave, onClose }) {
   );
 }
 
-function Controller({ device, label, onExecute, onValveCommand, valveBusy, isAdmin }) {
+function Controller({ device, label, onExecute, isAdmin }) {
   const [tab, setTab] = useState(isAdmin ? "configuration" : "alarms"),
     [preview, setPreview] = useState(""),
     [notice, setNotice] = useState("Generate a command for this device to preview it here.");
@@ -311,7 +307,7 @@ function Controller({ device, label, onExecute, onValveCommand, valveBusy, isAdm
     );
   }
   return (
-    <section className={"controller-management " + (!isAdmin ? "user-controller-view" : "admin-controller-view")}>
+    <section className="controller-management">
       <div className="management-heading">
         <div>
           <h2>Controller Management</h2>
@@ -319,26 +315,57 @@ function Controller({ device, label, onExecute, onValveCommand, valveBusy, isAdm
         </div>
         <span className="management-device">{label}</span>
       </div>
-      <div className="controller-device-strip">
-        <div className="controller-device-identity">
-          <div className="controller-device-mark">K</div>
-          <div>
-            <h3>{label}</h3>
-            <span className={"controller-connection " + (device.online ? "online" : "offline")}>
-              <i /> {device.online ? "Online" : "Offline"}
-            </span>
-            <p>SIM: {device.sim} <span>·</span> Serial: {device.hardwareId}</p>
+      <div className="controller-overview">
+        <div className="controller-illustration" aria-hidden="true">
+          <div className="controller-halo">
+            <div className="controller-unit">
+              <span className="controller-unit-brand">K</span>
+              <span className="controller-unit-name">SMART CONTROLLER</span>
+              <div className="controller-leds">
+                <i />
+                <i />
+                <i />
+              </div>
+            </div>
           </div>
         </div>
-        <div className="controller-valve-actions">
-          <span className="controller-valve-label">Valve Control</span>
-          <button type="button" className="controller-open-btn" disabled={!device.online || valveBusy || device.open} onClick={() => onValveCommand("open")}>
-            Open Valve
-          </button>
-          <button type="button" className="controller-close-btn" disabled={!device.online || valveBusy || !device.open} onClick={() => onValveCommand("close")}>
-            Close Valve
-          </button>
-          <span className={"controller-valve-state " + (device.open ? "open" : "closed")}>{device.open ? "OPEN" : "CLOSED"}</span>
+        <div className="controller-details">
+          <h3>Controller status</h3>
+          <dl>
+            <div>
+              <dt>Connection</dt>
+              <dd>{device.online ? "Online" : "Offline"}</dd>
+            </div>
+            <div>
+              <dt>Hardware ID</dt>
+              <dd>{device.hardwareId}</dd>
+            </div>
+            <div>
+              <dt>SIM number</dt>
+              <dd>{device.sim}</dd>
+            </div>
+            <div>
+              <dt>Last communication</dt>
+              <dd>{device.lastCommunication || "Not available"}</dd>
+            </div>
+          </dl>
+        </div>
+        <div className="controller-metrics">
+          <div>
+            <span className="metric-symbol">⌘</span>
+            <b>10</b>
+            <small>Available functions</small>
+          </div>
+          <div>
+            <span className="metric-symbol">SMS</span>
+            <b>Preview</b>
+            <small>Command mode</small>
+          </div>
+          <div>
+            <span className="metric-symbol">↔</span>
+            <b>{device.open ? "OPEN" : "CLOSED"}</b>
+            <small>Valve state</small>
+          </div>
         </div>
       </div>
       <nav className="controller-tabs" aria-label="Controller function categories">
@@ -527,16 +554,14 @@ function Controller({ device, label, onExecute, onValveCommand, valveBusy, isAdm
           </div>
         </section>
       )}
-      {preview && (
-        <div className="sms-preview">
-          <h3>SMS Command Preview</h3>
+      <div className="sms-preview">
+        <h3>SMS Command Preview</h3>
         <p>{notice}</p>
         <code className="sms-command-output">{preview || "No command generated"}</code>
         <p className="sms-safety-note">
           Preview only. SMS sending is not connected; no command has been sent.
-          </p>
-        </div>
-      )}
+        </p>
+      </div>
     </section>
   );
 }
@@ -553,52 +578,81 @@ function Details({ device, label, onBack, onCommand, onControllerCommand, busy, 
           {device.online ? "Online" : "Offline"}
         </span>
       </div>
-      <article className="detail-card valve-card">
-        <div className="scada-card-heading">
-          <div>
-            <h2>Industrial Valve Control</h2>
-            <p>Serial ID: {device.hardwareId}</p>
+      <div className="detail-grid">
+        <article className="detail-card">
+          <h2>Information</h2>
+          <dl>
+            <div>
+              <dt>Hardware ID</dt>
+              <dd>{device.hardwareId}</dd>
+            </div>
+            <div>
+              <dt>SIM identifier</dt>
+              <dd>{device.sim}</dd>
+            </div>
+            <div>
+              <dt>Connection status</dt>
+              <dd>{device.online ? "Online" : "Offline"}</dd>
+            </div>
+            <div>
+              <dt>Last communication</dt>
+              <dd>{device.lastCommunication}</dd>
+            </div>
+            <div><dt>Temperature</dt><dd>{device.temperature ?? 27.5} °C</dd></div>
+            <div><dt>Pressure</dt><dd>{device.pressure ?? 0} bar</dd></div>
+            <div><dt>Signal strength</dt><dd>{device.signal ?? 0}%</dd></div>
+            <div><dt>Firmware</dt><dd>{device.firmware || "v2.4.1"}</dd></div>
+          </dl>
+        </article>
+        <article className="detail-card valve-card">
+          <div className="scada-card-heading">
+            <div>
+              <h2>Industrial Valve Control</h2>
+              <p>Valve V{String(device.id).padStart(2, "0")}</p>
+            </div>
+            <span className={"scada-state " + (device.open ? "open" : "closed")}>
+              {device.open ? "OPEN" : "CLOSED"}
+            </span>
           </div>
-          <span className={"scada-state " + (device.open ? "open" : "closed")}>
-            {device.open ? "OPEN" : "CLOSED"}
-          </span>
-        </div>
-        <div className={"pipeline-assembly " + (device.open ? "is-open" : "is-closed")}>
-          <div className="pipeline-label pipeline-in">INLET</div>
-          <div className="pipe pipe-left" />
-          <div className="valve-body">
-            <div className="valve-neck" />
-            <div className="valve-wheel"><span /></div>
-            <div className="valve-bonnet" />
+          <div className={"pipeline-assembly " + (device.open ? "is-open" : "is-closed")}>
+            <div className="pipeline-label pipeline-in">INLET</div>
+            <div className="pipe pipe-left" />
+            <div className="valve-body">
+              <div className="valve-neck" />
+              <div className="valve-wheel">
+                <span />
+              </div>
+              <div className="valve-bonnet" />
+            </div>
+            <div className="pipe pipe-right" />
+            <div className="water-flow-track" aria-hidden="true">
+              <div className="water-flow-stream" />
+              <span className="water-flow-bubble bubble-one" />
+              <span className="water-flow-bubble bubble-two" />
+              <span className="water-flow-bubble bubble-three" />
+            </div>
+            <div className="pipeline-label pipeline-out">OUTLET</div>
           </div>
-          <div className="pipe pipe-right" />
-          <div className="water-flow-track" aria-hidden="true">
-            <div className="water-flow-stream" />
-            <span className="water-flow-bubble bubble-one" />
-            <span className="water-flow-bubble bubble-two" />
-            <span className="water-flow-bubble bubble-three" />
+          {busy && <div className="valve-processing">Processing command...</div>}
+          <div className="control-buttons">
+            <button
+              className="command-btn open-command"
+              disabled={!device.online || busy}
+              onClick={() => onCommand("open")}
+            >
+              ＋ <span>OPEN VALVE</span>
+            </button>
+            <button
+              className="command-btn close-command"
+              disabled={!device.online || busy}
+              onClick={() => onCommand("close")}
+            >
+              × <span>CLOSE VALVE</span>
+            </button>
           </div>
-          <div className="pipeline-label pipeline-out">OUTLET</div>
-        </div>
-        {busy && <div className="valve-processing">Processing valve command…</div>}
-        <div className="control-buttons">
-          <button
-            className="command-btn open-command"
-            disabled={!device.online || busy || device.open}
-            onClick={() => onCommand("open")}
-          >
-            ＋ <span>OPEN VALVE</span>
-          </button>
-          <button
-            className="command-btn close-command"
-            disabled={!device.online || busy || !device.open}
-            onClick={() => onCommand("close")}
-          >
-            × <span>CLOSE VALVE</span>
-          </button>
-        </div>
-      </article>
-      <Controller device={device} label={label} onExecute={onControllerCommand} onValveCommand={onCommand} valveBusy={busy} isAdmin={isAdmin} />
+        </article>
+      </div>
+      <Controller device={device} label={label} onExecute={onControllerCommand} isAdmin={isAdmin} />
       <article className="detail-card command-response">
         <div className="response-heading">
           <h2>Command Response</h2>
@@ -665,7 +719,7 @@ export default function IoTDashboard({ user, onLogout }) {
 
   function requestAdminAccess() {
     if (hasAdminAccess) {
-      setPage("dashboard");
+      setPage("manage");
       setSelectedId(null);
       return;
     }
@@ -687,7 +741,7 @@ export default function IoTDashboard({ user, onLogout }) {
       if (!adminPinConfigured) setAdminPinConfigured(true);
       setAdminAccessExpiresAt(Date.now() + 10 * 60 * 1000);
       setAdminPinModalOpen(false);
-      setPage("dashboard");
+      setPage("manage");
       setSelectedId(null);
       setAccountOpen(false);
     } catch (error) {
@@ -786,65 +840,32 @@ export default function IoTDashboard({ user, onLogout }) {
     scrollTo(0, 0);
   }
   async function sendCommand(action) {
-    if (!selected || busy || !["open", "close"].includes(action)) return;
-    const targetId = selected.id;
-    const commandType = action === "open" ? "VALVE_OPEN" : "VALVE_CLOSE";
-    const command = action === "open" ? "*VALVEOPEN$" : "*VALVECLOSE$";
+    if (!selected || busy) return;
     setBusy(true);
-    setResult({
-      processing: "Processing · Simulation",
-      outgoingSms: "Not sent · Software simulation",
-      incomingSms: "Waiting for simulated controller response…",
-      acknowledgement: "No hardware acknowledgement",
-      command,
-      timestamp: new Date().toLocaleString(),
-    });
+    const command = action === "open" ? "*VALVEOPEN$" : "*VALVECLOSE$";
     try {
-      const data = await apiRequest("/devices/" + targetId + "/commands", {
+      const data = await apiRequest("/devices/" + selected.id + "/commands", {
         method: "POST",
-        body: JSON.stringify({ commandType, commandPayload: command, parameters: {} }),
+        body: JSON.stringify({ commandType: action === "open" ? "VALVE_OPEN" : "VALVE_CLOSE", commandPayload: command, parameters: {} }),
       });
-      if (!data?.success || !data.device || !data.command) {
-        throw new Error(data?.message || "The server did not confirm the valve command.");
-      }
       const saved = mapApiDevice(data.device);
-      setDevices((current) => current.map((d) => d.id === saved.id ? { ...d, ...saved } : d));
-      setResult({
-        processing: "Completed · Simulated",
-        outgoingSms: "Not sent · Software simulation",
-        incomingSms: data.command.response || "No simulated response returned.",
-        acknowledgement: "Simulated response · No hardware acknowledgement",
-        command,
-        timestamp: formatDeviceDate(data.command.createdAt),
+      setDevices((current) => current.map((d) => d.id === saved.id ? saved : d));
+      setResult({ processing: "Completed · Simulated", outgoingSms: "Not sent · Software simulation", incomingSms: data.command.response, acknowledgement: "Simulated response · No hardware acknowledgement", command, timestamp: formatDeviceDate(data.command.createdAt) });
+      const history = await apiRequest("/devices/" + selected.id + "/commands?limit=50");
+      const activity = (history.commands || []).flatMap((entry) => {
+        const time = formatDeviceDate(entry.createdAt);
+        const rows = [{ id: entry._id + "-out", time, direction: "OUTGOING", command: entry.commandPayload, status: "Processed · Simulated" }];
+        if (entry.response) rows.push({ id: entry._id + "-in", time: formatDeviceDate(entry.processedAt || entry.updatedAt), direction: "INCOMING", command: entry.response, status: "Controller reply · Simulated" });
+        return rows;
       });
-      try {
-        const history = await apiRequest("/devices/" + targetId + "/commands?limit=50");
-        const activity = (history.commands || []).flatMap((entry) => {
-          const time = formatDeviceDate(entry.createdAt);
-          const rows = [{ id: entry._id + "-out", time, direction: "OUTGOING", command: entry.commandPayload, status: "Processed · Simulated" }];
-          if (entry.response) rows.push({ id: entry._id + "-in", time: formatDeviceDate(entry.processedAt || entry.updatedAt), direction: "INCOMING", command: entry.response, status: "Controller reply · Simulated" });
-          return rows;
-        });
-        setDevices((current) => current.map((d) => d.id === targetId ? { ...d, activity } : d));
-      } catch {
-        // The valve state is already saved; a history refresh failure must not undo it.
-      }
+      setDevices((current) => current.map((d) => d.id === selected.id ? { ...d, activity } : d));
     } catch (error) {
-      setResult({
-        processing: "Failed",
-        outgoingSms: "Not sent",
-        incomingSms: error.message || "Valve command failed.",
-        acknowledgement: "Not acknowledged",
-        command,
-        timestamp: new Date().toLocaleString(),
-      });
-    } finally {
-      setBusy(false);
-    }
+      setResult({ processing: "Failed", outgoingSms: "Not sent", incomingSms: error.message || "Command request failed.", acknowledgement: "Not acknowledged", command, timestamp: new Date().toLocaleString() });
+    } finally { setBusy(false); }
   }
 
   async function simulateControllerCommand(command, feature, parameters = {}) {
-    if (!selected || busy) return;
+    if (!selected) return;
     const customerFeatures = new Set(["alarm", "alarminfo", "shutdown"]);
     if (!customerFeatures.has(feature) && adminAccessExpiresAt <= Date.now()) {
       setAdminPin("");
@@ -854,8 +875,6 @@ export default function IoTDashboard({ user, onLogout }) {
       return;
     }
     const types = { serial: "SERIAL_UPDATE", time: "CLOCK_UPDATE", alarm: "ALARM_UPDATE", shutdown: "SHUTDOWN_UPDATE", clear: "CLEAR_MESSAGES", add: "ADD_AUTHORIZED_NUMBER", delete: "DELETE_AUTHORIZED_NUMBER", alarminfo: "ALARM_INFO", info: "CONTROLLER_INFO", fota: "FIRMWARE_UPDATE" };
-    setBusy(true);
-    setResult({ processing: "Processing · Simulation", outgoingSms: "Not sent · Software simulation", incomingSms: "Waiting for simulated controller response…", acknowledgement: "No hardware acknowledgement", command, timestamp: new Date().toLocaleString() });
     try {
       const data = await apiRequest("/devices/" + selected.id + "/commands", {
         method: "POST",
@@ -872,8 +891,6 @@ export default function IoTDashboard({ user, onLogout }) {
       setDevices((current) => current.map((d) => d.id === selected.id ? { ...d, activity } : d));
     } catch (error) {
       setResult({ processing: "Failed", outgoingSms: "Not sent", incomingSms: error.message || "Command request failed.", acknowledgement: "Not acknowledged", command, timestamp: new Date().toLocaleString() });
-    } finally {
-      setBusy(false);
     }
   }
 
@@ -895,13 +912,13 @@ export default function IoTDashboard({ user, onLogout }) {
           <div><strong>KRAMMER</strong><span>DEVICE MANAGEMENT</span></div>
         </div>
         <nav className="krammer-role-navigation" aria-label="Account mode">
-          <button type="button" className={adminAccessExpiresAt <= Date.now() && (page === "dashboard" || page === "device") ? "active" : ""} onClick={() => {
+          <button type="button" className={page === "dashboard" || page === "device" ? "active" : ""} onClick={() => {
             if (adminAccessExpiresAt > Date.now()) apiRequest("/auth/admin-pin/lock", { method: "POST" }).catch(() => {});
             setAdminAccessExpiresAt(0);
             setPage("dashboard");
             setSelectedId(null);
           }}>User</button>
-          <button type="button" className={adminAccessExpiresAt > Date.now() ? "active" : ""} onClick={requestAdminAccess}>Admin</button>
+          <button type="button" className={page === "manage" ? "active" : ""} onClick={requestAdminAccess}>Admin</button>
         </nav>
       </header>
       <main>
@@ -913,11 +930,6 @@ export default function IoTDashboard({ user, onLogout }) {
                 <p>Monitor simulated devices, telemetry and valve status across the fleet.</p>
               </div>
               <div className="dashboard-header-actions">
-                {adminAccessExpiresAt > Date.now() && (
-                  <button type="button" className="add-device-btn admin-manage-link" onClick={() => setPage("manage")}>
-                    Manage Devices
-                  </button>
-                )}
                 <div className="dashboard-search">
                   <input
                     type="search"
@@ -1037,19 +1049,6 @@ export default function IoTDashboard({ user, onLogout }) {
                 <p>Add, edit, remove and review registered IoT devices.</p>
               </div>
               <div className="dashboard-header-actions">
-                <button
-                  type="button"
-                  className="admin-dashboard-return"
-                  onClick={() => {
-                    setPage("dashboard");
-                    setSelectedId(null);
-                    setAccountOpen(false);
-                    setManageSearch("");
-                    window.scrollTo({ top: 0, behavior: "smooth" });
-                  }}
-                >
-                  ← Go to Dashboard
-                </button>
                 <button type="button" className="add-device-btn" onClick={(event) => openDeviceForm({}, event)}>
                   ＋ Add Device
                 </button>
@@ -1102,7 +1101,7 @@ export default function IoTDashboard({ user, onLogout }) {
                         <span className={"status " + (d.online ? "" : "offline")}>{d.online ? "Online" : "Offline"}</span>
                       </div>
                       <dl>
-                        <div><dt>Serial ID</dt><dd>{d.hardwareId}</dd></div>
+                        <div><dt>Hardware ID</dt><dd>{d.hardwareId}</dd></div>
                         <div><dt>SIM Number</dt><dd>{d.sim}</dd></div>
                         <div><dt>Valve</dt><dd className={d.open ? "mobile-valve-open" : "mobile-valve-closed"}>{d.open ? "OPEN" : "CLOSED"}</dd></div>
                       </dl>
@@ -1120,7 +1119,7 @@ export default function IoTDashboard({ user, onLogout }) {
                     <thead>
                       <tr>
                         <th>Device</th>
-                        <th>Serial ID</th>
+                        <th>Hardware ID</th>
                         <th>SIM Number</th>
                         <th>Connection</th>
                         <th>Valve</th>
