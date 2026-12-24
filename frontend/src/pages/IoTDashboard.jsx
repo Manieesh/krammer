@@ -873,7 +873,7 @@ export default function IoTDashboard({ user, onLogout }) {
                 <h1>Device Overview</h1>
                 <p>Monitor simulated devices, telemetry and valve status across the fleet.</p>
               </div>
-              <div className="dashboard-header-actions">
+              <div className="dashboard-header-actions">\n                <button type="button" className="add-device-btn" onClick={() => { setPage("manage"); setAccountOpen(false); }}>Manage Devices</button>
                 <div className="dashboard-search">
                   <input
                     type="search"
@@ -890,7 +890,7 @@ export default function IoTDashboard({ user, onLogout }) {
                     onClick={() => setAccountOpen((open) => !open)}
                   >
                     <span className="iot-account-avatar">{(user?.name || "U").trim().charAt(0).toUpperCase()}</span>
-                    <span className="iot-account-trigger-text"><strong>{user?.name || "Account"}</strong><small>Account</small></span>
+                    <span className="iot-account-trigger-text"><strong>{user?.name || "Account"}</strong><small>Administrator</small></span>
                     <span className="iot-account-chevron">⌄</span>
                   </button>
                   {accountOpen && (
@@ -898,7 +898,7 @@ export default function IoTDashboard({ user, onLogout }) {
                       <div className="iot-account-details">
                         <strong>{user?.name || "Krammer user"}</strong>
                         <span>{user?.email || ""}</span>
-                        <small>Signed in to Krammer</small>
+                        <small>Administrator access active</small>
                       </div>
                       <button type="button" onClick={onLogout}>Sign out</button>
                     </div>
@@ -986,13 +986,21 @@ export default function IoTDashboard({ user, onLogout }) {
           </div>
         )}
         {page === "admin" && (
-          <section className="admin-home-page">
+          <div id="dashboard">
             <header className="dashboard-header">
               <div className="dashboard-heading">
-                <h1>Admin Dashboard</h1>
-                <p>Manage Krammer devices and administrator functions.</p>
+                <h1>Device Overview</h1>
+                <p>Monitor simulated devices, telemetry and valve status across the fleet.</p>
               </div>
-              <div className="dashboard-header-actions">
+              <div className="dashboard-header-actions">\n                <button type="button" className="add-device-btn" onClick={() => { setPage("manage"); setAccountOpen(false); }}>Manage Devices</button>
+                <div className="dashboard-search">
+                  <input
+                    type="search"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Search device or SIM"
+                  />
+                </div>
                 <div className="iot-account-wrap">
                   <button
                     type="button"
@@ -1018,20 +1026,83 @@ export default function IoTDashboard({ user, onLogout }) {
               </div>
             </header>
             <section className="content dashboard-content">
-              <div className="admin-section-grid">
-                <article className="admin-section-card">
-                  <div className="admin-section-icon">▦</div>
-                  <div>
-                    <h2>Manage Devices</h2>
-                    <p>Add, edit, delete and review registered IoT controllers.</p>
-                    <button type="button" className="add-device-btn" onClick={() => { setPage("manage"); setAccountOpen(false); }}>
-                      Open Manage Devices
-                    </button>
-                  </div>
+              <div className="summary">
+                <article>
+                  <small>Total Devices</small>
+                  <b>{devices.length}</b>
+                  <span>Registered units</span>
+                </article>
+                <article>
+                  <small>Online Devices</small>
+                  <b>{devices.filter((d) => d.online).length}</b>
+                  <span>Simulated online</span>
+                </article>
+                <article>
+                  <small>Offline Devices</small>
+                  <b>{devices.filter((d) => !d.online).length}</b>
+                  <span>Simulated offline</span>
                 </article>
               </div>
+              <div className="devices-toolbar">
+                <div>
+                  <h2>Connected Devices</h2>
+                  <p>Select a simulated device to view telemetry, controller tools and command history.</p>
+                </div>
+                <div className="toolbar-actions">
+                  <div className="device-filters">
+                    {[
+                      ["all", "All Devices"],
+                      ["online", "Online"],
+                      ["offline", "Offline"],
+                      ["open", "Valve Open"],
+                      ["closed", "Valve Closed"],
+                    ].map(([k, t]) => (
+                      <button
+                        key={k}
+                        className={"filter-btn " + (filter === k ? "active" : "")}
+                        onClick={() => setFilter(k)}
+                      >
+                        {t}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+              <div className="devices">
+                {visible.map((d) => (
+                  <article
+                    className="device"
+                    key={d.id}
+                    role="button"
+                    tabIndex="0"
+                    onClick={() => openDevice(d.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        openDevice(d.id);
+                      }
+                    }}
+                  >
+                    <div className="device-top">
+                      <div className="device-name">{label(d)}</div>
+                      <span className={"status " + (d.online ? "" : "offline")}>
+                        {d.online ? "Online" : "Offline"}
+                      </span>
+                    </div>
+                    <div className="device-sim">
+                      SIM <span>{d.sim}</span>
+                    </div>
+                    <div className="device-bottom">
+                      <span className="valve-label">Valve status</span>
+                      <span className={"valve-state " + (d.open ? "" : "closed")}>
+                        {d.open ? "OPEN" : "CLOSED"}
+                      </span>
+                    </div>
+                  </article>
+                ))}
+              </div>
             </section>
-          </section>
+          </div>
         )}
         {page === "manage" && (
           <section className="manage-devices-page">
