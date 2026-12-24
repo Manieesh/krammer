@@ -262,7 +262,6 @@ function Login() {
                 showPassword={showPassword}
                 onTogglePassword={() => setShowPassword((previous) => !previous)}
                 autoComplete={mode === "register" ? "new-password" : "current-password"}
-                disabled={mode === "register" && registrationOtpSent}
               />
             )}
 
@@ -277,7 +276,6 @@ function Login() {
                 showPassword={showPassword}
                 onTogglePassword={() => setShowPassword((previous) => !previous)}
                 autoComplete="new-password"
-                disabled={registrationOtpSent}
               />
             )}
 
