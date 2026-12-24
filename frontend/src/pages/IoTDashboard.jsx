@@ -366,6 +366,16 @@ function Controller({ device, label, onExecute, isAdmin }) {
             <p>Configure scheduled alarms or review their settings.</p>
           </div>
           <div className="feature-grid">
+            {!isAdmin && card(
+              "04",
+              "Shutdown Controller",
+              "Enable or disable shutdown mode.",
+              "shutdown",
+              sel("Shutdown mode", "shutdown", [
+                ["1", "Enable shutdown"],
+                ["0", "Disable shutdown"],
+              ])
+            )}
             {card(
               "03",
               "Configure Alarm",
