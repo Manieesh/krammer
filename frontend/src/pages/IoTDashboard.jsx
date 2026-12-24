@@ -756,6 +756,10 @@ export default function IoTDashboard({ onExit }) {
   }
   return (
     <div className="iot-dashboard">
+      <div className="iot-demo-banner" role="note">
+        <strong>Demo data</strong>
+        <span>Device records are stored in this browser. Live telemetry and controller commands require a connected IoT backend.</span>
+      </div>
       <aside className="sidebar">
         <button type="button" className="iot-exit" onClick={onExit}>← Back to Krammer</button>
         <nav className="side-navigation" aria-label="IoT device navigation">
