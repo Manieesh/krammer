@@ -14,7 +14,7 @@ router.use(requireAuth);
 
 const createDeviceSchema = z.object({
   name: z.string().trim().min(1).max(40),
-  hardwareId: z.string().trim().min(1).max(40),
+  hardwareId: z.string().trim().regex(/^[A-Za-z0-9]{10}$/, "Serial ID must contain exactly 10 letters and numbers."),
   sim: z.string().trim().min(1).max(20),
   online: z.boolean().optional().default(false),
   open: z.boolean().optional().default(false),
@@ -22,7 +22,7 @@ const createDeviceSchema = z.object({
 
 const updateDeviceSchema = z.object({
   name: z.string().trim().min(1).max(40).optional(),
-  hardwareId: z.string().trim().min(1).max(40).optional(),
+  hardwareId: z.string().trim().regex(/^[A-Za-z0-9]{10}$/, "Serial ID must contain exactly 10 letters and numbers.").optional(),
   sim: z.string().trim().min(1).max(20).optional(),
   online: z.boolean().optional(),
   open: z.boolean().optional(),
@@ -97,7 +97,7 @@ router.post("/", requireAdminAccess, csrfSynchronisedProtection, async (req, res
     if (error.code === 11000) {
       return res.status(409).json({
         success: false,
-        message: "This Hardware ID or SIM number is already registered.",
+        message: "This Serial ID or SIM number is already registered.",
       });
     }
     next(error);
@@ -131,7 +131,7 @@ router.patch("/:id", requireAdminAccess, csrfSynchronisedProtection, async (req,
     if (error.code === 11000) {
       return res.status(409).json({
         success: false,
-        message: "This Hardware ID or SIM number is already registered.",
+        message: "This Serial ID or SIM number is already registered.",
       });
     }
     next(error);
