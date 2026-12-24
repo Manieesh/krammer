@@ -188,7 +188,7 @@ router.post("/admin-pin/setup", adminPinLimiter, csrfSynchronisedProtection, asy
   try {
     const schema = z.object({
       currentPassword: z.string().min(1).max(128),
-      pin: z.string().regex(/^\\d{6}$/, "PIN must contain exactly six digits"),
+      pin: z.string().regex(/^\d{6}$/, "PIN must contain exactly six digits"),
     });
     const validation = schema.safeParse(req.body);
     if (!validation.success) {
@@ -217,7 +217,7 @@ router.post("/admin-pin/setup", adminPinLimiter, csrfSynchronisedProtection, asy
 // POST /api/auth/admin-pin/verify
 router.post("/admin-pin/verify", adminPinLimiter, csrfSynchronisedProtection, async (req, res, next) => {
   try {
-    const schema = z.object({ pin: z.string().regex(/^\\d{6}$/) });
+    const schema = z.object({ pin: z.string().regex(/^\d{6}$/) });
     const validation = schema.safeParse(req.body);
     if (!validation.success) {
       return res.status(400).json({ success: false, message: "Enter a valid six-digit administrator PIN." });
