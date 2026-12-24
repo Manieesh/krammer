@@ -874,7 +874,7 @@ export default function IoTDashboard({ user, onLogout }) {
                 <p>Monitor simulated devices, telemetry and valve status across the fleet.</p>
               </div>
               <div className="dashboard-header-actions">
-                <button type="button" className="add-device-btn" onClick={requestAdminAccess}>Manage Devices</button>\n                <button type="button" className="add-device-btn" onClick={() => { setPage("manage"); setAccountOpen(false); }}>Manage Devices</button>
+                <button type="button" className="add-device-btn" onClick={() => { setPage("manage"); setAccountOpen(false); }}>Manage Devices</button>
                 <div className="dashboard-search">
                   <input
                     type="search"
@@ -891,7 +891,7 @@ export default function IoTDashboard({ user, onLogout }) {
                     onClick={() => setAccountOpen((open) => !open)}
                   >
                     <span className="iot-account-avatar">{(user?.name || "U").trim().charAt(0).toUpperCase()}</span>
-                    <span className="iot-account-trigger-text"><strong>{user?.name || "Account"}</strong><small>Administrator</small></span>
+                    <span className="iot-account-trigger-text"><strong>{user?.name || "Account"}</strong><small>Account</small></span>
                     <span className="iot-account-chevron">⌄</span>
                   </button>
                   {accountOpen && (
@@ -899,7 +899,7 @@ export default function IoTDashboard({ user, onLogout }) {
                       <div className="iot-account-details">
                         <strong>{user?.name || "Krammer user"}</strong>
                         <span>{user?.email || ""}</span>
-                        <small>Administrator access active</small>
+                        <small>Signed in to Krammer</small>
                       </div>
                       <button type="button" onClick={onLogout}>Sign out</button>
                     </div>
