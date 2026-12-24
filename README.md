@@ -52,11 +52,12 @@ The API health endpoint is http://localhost:5000/api/health.
 
 ## Current implementation status
 
-- Frontend: existing React/Vite login interface.
-- Backend: initial Express, MongoDB connection, health route, baseline security middleware.
-- Authentication: registration, login, password hashing, email verification, Google OAuth, two-factor authentication, and secure session flows are not implemented yet.
+- Frontend: React/Vite application with login, registration, email verification, password reset, authenticated account dashboard and integrated IoT dashboard UI.
+- Backend: Express API, MongoDB persistence, password hashing, email verification, Google OAuth, secure sessions, CSRF protection, rate limiting and security middleware.
+- Authentication methods: email/password and Google Sign-In. Phone-number OTP authentication is not part of Krammer.
+- IoT: embedded device inventory and controller configuration interface. Live telemetry, central device persistence, SMS transport and hardware command/acknowledgement APIs are not included and must be connected separately before production operation.
 
-The current backend foundation is not a complete authentication system and is not production-ready.
+The application still requires environment-specific configuration, integration testing and a production security review before public deployment.
 
 
 ## IoT device dashboard integration
