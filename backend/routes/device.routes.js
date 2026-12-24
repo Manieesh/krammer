@@ -232,6 +232,9 @@ router.post(
       const command = await DeviceCommand.create({
         userId: req.user._id,
         deviceId: device._id,
+        deviceName: device.name,
+        hardwareId: device.hardwareId,
+        userName: req.user.name,
         commandType,
         commandPayload,
         parameters,
