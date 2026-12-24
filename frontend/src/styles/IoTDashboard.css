@@ -4093,3 +4093,9 @@ select,
     padding: 15px;
   }
 }
+
+
+/* The user dashboard already shows device and valve status; hide duplicate controller summary there. */
+.iot-dashboard .user-controller-view .controller-overview {
+  display: none;
+}
