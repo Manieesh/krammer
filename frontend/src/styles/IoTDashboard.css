@@ -3944,3 +3944,11 @@ select,
     transform: none;
   }
 }
+
+
+/* Admin dashboard shortcut to the device inventory */
+.iot-dashboard .dashboard-header-actions .admin-manage-link {
+  min-height: 40px;
+  padding: 0 16px;
+  white-space: nowrap;
+}
