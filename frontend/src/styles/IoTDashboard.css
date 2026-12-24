@@ -3993,3 +3993,103 @@ select,
 .iot-dashboard .manage-devices-page .admin-dashboard-return:hover {
   background: #F1F0FF;
 }
+
+
+/* User controller screen: compact, balanced cards without oversized empty panels */
+.iot-dashboard .user-controller-view {
+  max-width: 1180px;
+  margin: 20px auto;
+  padding: 24px;
+}
+.iot-dashboard .user-controller-view .management-heading {
+  margin-bottom: 18px;
+  padding-bottom: 15px;
+}
+.iot-dashboard .user-controller-view .controller-overview {
+  grid-template-columns: 130px minmax(220px, 1fr) minmax(260px, .95fr);
+  gap: 20px;
+  padding: 18px 20px;
+  margin: 16px 0 18px;
+}
+.iot-dashboard .user-controller-view .controller-illustration {
+  min-height: 125px;
+}
+.iot-dashboard .user-controller-view .controller-halo {
+  width: 118px;
+  height: 118px;
+}
+.iot-dashboard .user-controller-view .controller-metrics {
+  gap: 8px;
+}
+.iot-dashboard .user-controller-view .controller-metrics > div {
+  min-height: 82px;
+  padding: 10px 7px;
+}
+.iot-dashboard .user-controller-view .controller-tabs {
+  display: flex;
+  gap: 10px;
+  margin: 0 0 14px;
+}
+.iot-dashboard .user-controller-view .controller-tabs .controller-tab {
+  flex: 1 1 0;
+  max-width: 240px;
+  min-height: 42px;
+}
+.iot-dashboard .user-controller-view .controller-panel {
+  padding: 20px;
+}
+.iot-dashboard .user-controller-view .panel-heading {
+  margin-bottom: 14px;
+}
+.iot-dashboard .user-controller-view .feature-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 14px;
+}
+.iot-dashboard .user-controller-view .feature-card {
+  align-self: start;
+  min-height: 0;
+  height: auto;
+}
+.iot-dashboard .user-controller-view .feature-card form {
+  gap: 10px;
+}
+.iot-dashboard .user-controller-view .feature-card .feature-submit {
+  margin-top: 4px;
+}
+@media (max-width: 900px) {
+  .iot-dashboard .user-controller-view .controller-overview {
+    grid-template-columns: 110px minmax(0, 1fr);
+  }
+  .iot-dashboard .user-controller-view .controller-metrics {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 650px) {
+  .iot-dashboard .user-controller-view {
+    margin: 12px;
+    padding: 16px;
+  }
+  .iot-dashboard .user-controller-view .controller-overview {
+    grid-template-columns: 1fr;
+    text-align: left;
+  }
+  .iot-dashboard .user-controller-view .controller-illustration {
+    min-height: 105px;
+  }
+  .iot-dashboard .user-controller-view .controller-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .iot-dashboard .user-controller-view .controller-tabs .controller-tab {
+    max-width: none;
+    min-width: 0;
+    padding: 10px 7px;
+  }
+  .iot-dashboard .user-controller-view .feature-grid {
+    grid-template-columns: 1fr;
+  }
+  .iot-dashboard .user-controller-view .controller-panel {
+    padding: 15px;
+  }
+}
