@@ -3952,3 +3952,44 @@ select,
   padding: 0 16px;
   white-space: nowrap;
 }
+
+
+/* Clear, visible navigation actions in Admin dashboard and inventory */
+.iot-dashboard .dashboard-header-actions .admin-manage-link {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  min-width: 132px;
+  min-height: 42px;
+  padding: 0 17px !important;
+  border: 1px solid #10069F !important;
+  border-radius: 8px;
+  background: #10069F !important;
+  color: #FFFFFF !important;
+  font-size: 12px !important;
+  font-weight: 750 !important;
+  line-height: 1.2;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+.iot-dashboard .dashboard-header-actions .admin-manage-link:hover {
+  background: #2118B5 !important;
+}
+.iot-dashboard .manage-devices-page .admin-dashboard-return {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 0 17px;
+  border: 1px solid #10069F;
+  border-radius: 8px;
+  background: #FFFFFF;
+  color: #10069F;
+  font-size: 12px;
+  font-weight: 750;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.iot-dashboard .manage-devices-page .admin-dashboard-return:hover {
+  background: #F1F0FF;
+}
