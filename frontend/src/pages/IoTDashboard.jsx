@@ -681,54 +681,12 @@ export default function IoTDashboard({ onExit }) {
     if (!selected || !selected.online || busy) return;
     setBusy(true);
     setResult({
-      processing: "Processing...",
-      outgoingSms: "Pending",
-      incomingSms: "Waiting",
-      acknowledgement: "Waiting",
+      processing: "Unavailable",
+      outgoingSms: "Not sent",
+      incomingSms: "No device command service is configured.",
+      acknowledgement: "Not acknowledged",
     });
-    try {
-      const response = await fetch(
-        (import.meta.env.VITE_IOT_API_BASE || "") + "/api/devices/" + selected.id + "/command",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ deviceId: selected.id, action }),
-        }
-      );
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.message || "Command failed");
-      const raw = String(data.hardwareAcknowledgement).toLowerCase(),
-        ack =
-          data.hardwareAcknowledgement === true ||
-          ["acknowledged", "ack", "success", "successful", "true"].includes(raw);
-      setResult({
-        processing: ack ? "Completed" : "Failed",
-        outgoingSms: data.outgoingSmsStatus || "Unknown",
-        incomingSms: data.incomingSmsResponse || "No response",
-        acknowledgement: ack ? "Acknowledged" : "Not acknowledged",
-      });
-      if (ack && data.success !== false)
-        persist(
-          devices.map((d) =>
-            d.id === selected.id
-              ? {
-                  ...d,
-                  open: String(data.valveStatus || action).toLowerCase() === "open",
-                  lastCommunication: new Date().toISOString().slice(0, 16).replace("T", " "),
-                }
-              : d
-          )
-        );
-    } catch (error) {
-      setResult({
-        processing: "Failed",
-        outgoingSms: "Not delivered",
-        incomingSms: error.message || "No response",
-        acknowledgement: "Not acknowledged",
-      });
-    } finally {
-      setBusy(false);
-    }
+    setBusy(false);
   }
   function remove(id) {
     const d = devices.find((x) => x.id === id);
