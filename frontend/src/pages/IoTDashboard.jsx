@@ -700,7 +700,49 @@ export default function IoTDashboard({ user, onLogout }) {
     [editing, setEditing] = useState(null),
     [busy, setBusy] = useState(false),
     [result, setResult] = useState(null),
-    [accountOpen, setAccountOpen] = useState(false);
+    [accountOpen, setAccountOpen] = useState(false),
+    [adminPinConfigured, setAdminPinConfigured] = useState(Boolean(user?.adminPinConfigured)),
+    [adminAccessExpiresAt, setAdminAccessExpiresAt] = useState(Number(user?.adminAccessExpiresAt || 0)),
+    [adminPinModalOpen, setAdminPinModalOpen] = useState(false),
+    [adminPin, setAdminPin] = useState(""),
+    [currentPassword, setCurrentPassword] = useState(""),
+    [adminPinError, setAdminPinError] = useState(""),
+    [adminPinBusy, setAdminPinBusy] = useState(false);
+
+  const hasAdminAccess = adminAccessExpiresAt > Date.now();
+
+  function requestAdminAccess() {
+    if (hasAdminAccess) {
+      setPage("manage");
+      setSelectedId(null);
+      return;
+    }
+    setAdminPin("");
+    setCurrentPassword("");
+    setAdminPinError("");
+    setAdminPinModalOpen(true);
+  }
+
+  async function submitAdminPin(event) {
+    event.preventDefault();
+    if (adminPinBusy) return;
+    setAdminPinBusy(true);
+    setAdminPinError("");
+    try {
+      const endpoint = adminPinConfigured ? "/auth/admin-pin/verify" : "/auth/admin-pin/setup";
+      const body = adminPinConfigured ? { pin: adminPin } : { pin: adminPin, currentPassword };
+      await apiRequest(endpoint, { method: "POST", body: JSON.stringify(body) });
+      if (!adminPinConfigured) setAdminPinConfigured(true);
+      setAdminAccessExpiresAt(Date.now() + 10 * 60 * 1000);
+      setAdminPinModalOpen(false);
+      setPage("manage");
+      setSelectedId(null);
+    } catch (error) {
+      setAdminPinError(error.message || "Unable to verify administrator PIN.");
+    } finally {
+      setAdminPinBusy(false);
+    }
+  }
 
   const editingTriggerRef = useRef(null);
   const openDeviceForm = (device, event) => {
@@ -871,8 +913,7 @@ export default function IoTDashboard({ user, onLogout }) {
             className={page === "manage" ? "active" : ""}
             onClick={(e) => {
               e.preventDefault();
-              setPage("manage");
-              setSelectedId(null);
+              requestAdminAccess();
             }}
           >
             ▣ <span>Manage Devices</span>
@@ -1150,6 +1191,33 @@ export default function IoTDashboard({ user, onLogout }) {
           onSave={saveDevice}
           onClose={() => setEditing(null)}
         />
+      )}
+      {adminPinModalOpen && (
+        <div className="admin-pin-overlay" role="presentation">
+          <section className="admin-pin-dialog" role="dialog" aria-modal="true" aria-labelledby="admin-pin-title">
+            <button type="button" className="admin-pin-close" onClick={() => setAdminPinModalOpen(false)} aria-label="Close">×</button>
+            <div className="admin-pin-mark">K</div>
+            <h2 id="admin-pin-title">{adminPinConfigured ? "Administrator Verification" : "Set Administrator PIN"}</h2>
+            <p>{adminPinConfigured ? "Enter your six-digit PIN to unlock administrator features for 10 minutes." : "Confirm your account password and create a six-digit PIN for administrator access."}</p>
+            {!adminPinConfigured && (
+              <label className="admin-pin-field">
+                Account password
+                <input type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} required />
+              </label>
+            )}
+            <form onSubmit={submitAdminPin}>
+              <label className="admin-pin-field">
+                Six-digit PIN
+                <input type="password" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={adminPin} onChange={(event) => setAdminPin(event.target.value.replace(/[^0-9]/g, ""))} required />
+              </label>
+              {adminPinError && <p className="admin-pin-error" role="alert">{adminPinError}</p>}
+              <button type="submit" className="admin-pin-submit" disabled={adminPinBusy || adminPin.length !== 6 || (!adminPinConfigured && !currentPassword)}>
+                {adminPinBusy ? "PLEASE WAIT..." : adminPinConfigured ? "VERIFY PIN" : "SAVE PIN & CONTINUE"}
+              </button>
+            </form>
+            <small>Administrator access expires automatically after 10 minutes.</small>
+          </section>
+        </div>
       )}
     </div>
   );
