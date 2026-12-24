@@ -18,7 +18,9 @@ const deviceSchema = new mongoose.Schema(
       type: String,
       required: true,
       trim: true,
-      maxlength: 40,
+      maxlength: 10,
+      minlength: 10,
+      match: /^[A-Za-z0-9]{10}$/,
     },
     sim: {
       type: String,
