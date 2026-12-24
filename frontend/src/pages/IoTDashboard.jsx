@@ -739,7 +739,7 @@ export default function IoTDashboard({ user, onLogout }) {
       const activity = (data.commands || []).flatMap((entry) => {
         const time = formatDeviceDate(entry.createdAt);
         const rows = [{ id: entry._id + "-out", time, direction: "OUTGOING", command: entry.commandPayload, status: "Processed · Simulated" }];
-        if (entry.response) rows.push({ id: entry._id + "-in", time: formatDate(entry.processedAt || entry.updatedAt), direction: "INCOMING", command: entry.response, status: "Controller reply · Simulated" });
+        if (entry.response) rows.push({ id: entry._id + "-in", time: formatDeviceDate(entry.processedAt || entry.updatedAt), direction: "INCOMING", command: entry.response, status: "Controller reply · Simulated" });
         return rows;
       });
       setDevices((current) => current.map((device) => device.id === selectedId ? { ...device, activity } : device));
@@ -802,14 +802,14 @@ export default function IoTDashboard({ user, onLogout }) {
         method: "POST",
         body: JSON.stringify({ commandType: action === "open" ? "VALVE_OPEN" : "VALVE_CLOSE", commandPayload: command, parameters: {} }),
       });
-      const saved = mapDevice(data.device);
+      const saved = mapApiDevice(data.device);
       setDevices((current) => current.map((d) => d.id === saved.id ? saved : d));
-      setResult({ processing: "Completed · Simulated", outgoingSms: "Not sent · Software simulation", incomingSms: data.command.response, acknowledgement: "Simulated response · No hardware acknowledgement", command, timestamp: formatDate(data.command.createdAt) });
+      setResult({ processing: "Completed · Simulated", outgoingSms: "Not sent · Software simulation", incomingSms: data.command.response, acknowledgement: "Simulated response · No hardware acknowledgement", command, timestamp: formatDeviceDate(data.command.createdAt) });
       const history = await apiRequest("/devices/" + selected.id + "/commands?limit=50");
       const activity = (history.commands || []).flatMap((entry) => {
-        const time = formatDate(entry.createdAt);
+        const time = formatDeviceDate(entry.createdAt);
         const rows = [{ id: entry._id + "-out", time, direction: "OUTGOING", command: entry.commandPayload, status: "Processed · Simulated" }];
-        if (entry.response) rows.push({ id: entry._id + "-in", time: formatDate(entry.processedAt || entry.updatedAt), direction: "INCOMING", command: entry.response, status: "Controller reply · Simulated" });
+        if (entry.response) rows.push({ id: entry._id + "-in", time: formatDeviceDate(entry.processedAt || entry.updatedAt), direction: "INCOMING", command: entry.response, status: "Controller reply · Simulated" });
         return rows;
       });
       setDevices((current) => current.map((d) => d.id === selected.id ? { ...d, activity } : d));
@@ -826,12 +826,12 @@ export default function IoTDashboard({ user, onLogout }) {
         method: "POST",
         body: JSON.stringify({ commandType: types[feature] || "CUSTOM", commandPayload: command, parameters: { ...parameters, feature } }),
       });
-      setResult({ processing: "Completed · Simulated", outgoingSms: "Not sent · Software simulation", incomingSms: data.command.response, acknowledgement: "Simulated response · No hardware acknowledgement", command, timestamp: formatDate(data.command.createdAt) });
+      setResult({ processing: "Completed · Simulated", outgoingSms: "Not sent · Software simulation", incomingSms: data.command.response, acknowledgement: "Simulated response · No hardware acknowledgement", command, timestamp: formatDeviceDate(data.command.createdAt) });
       const history = await apiRequest("/devices/" + selected.id + "/commands?limit=50");
       const activity = (history.commands || []).flatMap((entry) => {
-        const time = formatDate(entry.createdAt);
+        const time = formatDeviceDate(entry.createdAt);
         const rows = [{ id: entry._id + "-out", time, direction: "OUTGOING", command: entry.commandPayload, status: "Processed · Simulated" }];
-        if (entry.response) rows.push({ id: entry._id + "-in", time: formatDate(entry.processedAt || entry.updatedAt), direction: "INCOMING", command: entry.response, status: "Controller reply · Simulated" });
+        if (entry.response) rows.push({ id: entry._id + "-in", time: formatDeviceDate(entry.processedAt || entry.updatedAt), direction: "INCOMING", command: entry.response, status: "Controller reply · Simulated" });
         return rows;
       });
       setDevices((current) => current.map((d) => d.id === selected.id ? { ...d, activity } : d));
