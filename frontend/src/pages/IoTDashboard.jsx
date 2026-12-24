@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import "../styles/IoTDashboard.css";
 
 const EMPTY_DEVICES = [];
@@ -49,6 +49,39 @@ function Select({ label, value, onChange, options }) {
   );
 }
 function DeviceForm({ device, onSave, onClose }) {
+  const dialogRef = useRef(null);
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    const focusable = () =>
+      Array.from(dialog.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'));
+    focusable()[0]?.focus();
+    function handleKeyDown(event) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onClose();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const items = focusable();
+      if (!items.length) {
+        event.preventDefault();
+        dialog.focus();
+        return;
+      }
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+    dialog.addEventListener("keydown", handleKeyDown);
+    return () => dialog.removeEventListener("keydown", handleKeyDown);
+  }, [onClose]);
   const [v, setV] = useState({
     name: device?.name || "",
     hardwareId: device?.hardwareId || "",
@@ -59,7 +92,7 @@ function DeviceForm({ device, onSave, onClose }) {
   const set = (k, x) => setV((s) => ({ ...s, [k]: x }));
   return (
     <div className="dialog-backdrop">
-      <dialog open aria-modal="true" aria-labelledby="device-dialog-title" className="device-dialog react-dialog">
+      <dialog ref={dialogRef} open aria-modal="true" aria-labelledby="device-dialog-title" tabIndex="-1" className="device-dialog react-dialog">
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -627,6 +660,17 @@ export default function IoTDashboard({ user, onLogout }) {
     [search, setSearch] = useState(""),
     [manageSearch, setManageSearch] = useState(""),
     [editing, setEditing] = useState(null),
+  const editingTriggerRef = useRef(null);
+  const openDeviceForm = (device, event) => {
+    editingTriggerRef.current = event.currentTarget;
+    setEditing(device);
+  };
+  useEffect(() => {
+    if (editing === null && editingTriggerRef.current?.isConnected) {
+      editingTriggerRef.current.focus();
+      editingTriggerRef.current = null;
+    }
+  }, [editing]);
     [busy, setBusy] = useState(false),
     [result, setResult] = useState(null),
     [accountOpen, setAccountOpen] = useState(false);
@@ -931,7 +975,7 @@ export default function IoTDashboard({ user, onLogout }) {
                 <p>Add, edit, remove and review registered IoT devices.</p>
               </div>
               <div className="dashboard-header-actions">
-                <button type="button" className="add-device-btn" onClick={() => setEditing({})}>
+                <button type="button" className="add-device-btn" onClick={(event) => openDeviceForm({}, event)}>
                   ＋ Add Device
                 </button>
                 <div className="iot-account-wrap">
@@ -1006,7 +1050,7 @@ export default function IoTDashboard({ user, onLogout }) {
                             </span>
                           </td>
                           <td>
-                            <button className="table-action" onClick={() => setEditing(d)}>
+                            <button className="table-action" onClick={(event) => openDeviceForm(d, event)}>
                               Edit
                             </button>
                             <button className="table-action danger" onClick={() => remove(d.id)}>
