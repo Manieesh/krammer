@@ -13,10 +13,9 @@ const loginLimiter = rateLimit({
   legacyHeaders: false,
 });
 
-const loginSchema = z.object({
+const credentialsSchema = z.object({
   email: z.string().trim().email().max(254),
   password: z.string().min(1).max(128),
-  captchaAnswer: z.string().trim().regex(/^\d{1,3}$/),
 });
 
 // CAPTCHA answer is stored only in the server-side session and is single-use.
@@ -53,26 +52,98 @@ router.get("/csrf-token", (req, res, next) => {
 // POST /api/auth/login
 router.post("/login", loginLimiter, csrfSynchronisedProtection, async (req, res, next) => {
   try {
+    // Read and consume the CAPTCHA before validating credentials. This prevents
+    // a challenge from being replayed, regardless of which later check fails.
     const challenge = req.session?.loginCaptcha;
-    // Consume the challenge before checking credentials to prevent replay.
     delete req.session.loginCaptcha;
-    const validation = loginSchema.safeParse(req.body);
-    if (!challenge || challenge.expiresAt < Date.now() || !validation.success ||
-        validation.data.captchaAnswer !== challenge.answer) {
-      return req.session.save((saveError) => {
-        if (saveError) return next(saveError);
-        return res.status(400).json({ success: false, message: "CAPTCHA is incorrect or expired. Please try the new challenge." });
+
+    await new Promise((resolve, reject) => {
+      req.session.save((error) => error ? reject(error) : resolve());
+    });
+
+    if (!challenge) {
+      return res.status(400).json({
+        success: false,
+        message: "CAPTCHA session is missing. Refresh the CAPTCHA and try again.",
+        code: "CAPTCHA_MISSING",
       });
+    }
+
+    if (challenge.expiresAt < Date.now()) {
+      return res.status(400).json({
+        success: false,
+        message: "CAPTCHA has expired. Refresh the CAPTCHA and try again.",
+        code: "CAPTCHA_EXPIRED",
+      });
+    }
+
+    const submittedCaptcha = typeof req.body?.captchaAnswer === "string"
+      ? req.body.captchaAnswer.trim()
+      : "";
+
+    if (!/^\d{1,3}$/.test(submittedCaptcha) || submittedCaptcha !== challenge.answer) {
+      return res.status(400).json({
+        success: false,
+        message: "Incorrect CAPTCHA answer. Please try again.",
+        code: "CAPTCHA_INCORRECT",
+      });
+    }
+
+    const validation = credentialsSchema.safeParse({
+      email: req.body?.email,
+      password: req.body?.password,
+    });
+
+    if (!validation.success) {
+      const emailIssue = validation.error.issues.find((issue) => issue.path[0] === "email");
+      const passwordIssue = validation.error.issues.find((issue) => issue.path[0] === "password");
+
+      if (emailIssue) {
+        return res.status(400).json({
+          success: false,
+          message: "Please enter a valid email address.",
+          code: "INVALID_EMAIL",
+        });
+      }
+
+      if (passwordIssue) {
+        return res.status(400).json({
+          success: false,
+          message: "Please enter your password.",
+          code: "INVALID_PASSWORD",
+        });
+      }
     }
 
     const email = validation.data.email.toLowerCase();
     const user = await User.findOne({ email }).select("+passwordHash");
+
+    // Give detailed account feedback only in development. In production, use
+    // one generic message to avoid revealing which email addresses are registered.
     if (!user || !user.passwordHash) {
-      return res.status(401).json({ success: false, message: "Invalid email or password." });
+      const message = process.env.NODE_ENV === "production"
+        ? "Invalid email or password."
+        : "No account was found with this email address.";
+      return res.status(401).json({
+        success: false,
+        message,
+        code: "INVALID_CREDENTIALS",
+      });
     }
+
     const passwordMatches = await bcrypt.compare(validation.data.password, user.passwordHash);
+
     if (!passwordMatches || user.accountStatus !== "active") {
-      return res.status(401).json({ success: false, message: "Invalid email or password." });
+      const message = process.env.NODE_ENV === "production"
+        ? "Invalid email or password."
+        : !passwordMatches
+          ? "The password you entered is incorrect."
+          : "This account is currently disabled.";
+      return res.status(401).json({
+        success: false,
+        message,
+        code: "INVALID_CREDENTIALS",
+      });
     }
 
     req.session.regenerate((error) => {
