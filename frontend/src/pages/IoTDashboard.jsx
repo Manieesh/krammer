@@ -392,89 +392,89 @@ function Controller({ device, label, onExecute, isAdmin }) {
                 {sel("Weekday", "alarmWeekday", dayOpts)}
               </>
             )}
-            {card(
-              "08",
-              "Get Alarm Information",
-              "Request configured alarm details.",
-              "alarminfo",
-              <p className="feature-note">
-                The controller response will be displayed after backend integration.
-              </p>
-            )}
-          </div>
-        </section>
-      )}
-      {tab === "operations" && (
-        <section className="controller-panel">
-          <div className="panel-heading">
-            <h3>Controller Actions</h3>
-            <p>Manage controller operation and authorised mobile users.</p>
-          </div>
-          <div className="feature-grid">
-            {card(
-              "04",
-              "Shutdown Controller",
-              "Enable or disable shutdown mode.",
-              "shutdown",
-              sel("Shutdown mode", "shutdown", [
-                ["1", "Enable shutdown"],
-                ["0", "Disable shutdown"],
-              ])
-            )}
-            {isAdmin && card(
-              "05",
-              "Clear All Messages",
-              "Clear SMS messages stored by the controller.",
-              "clear",
-              <label className="confirm-line">
-                <input type="checkbox" required /> I confirm clearing stored messages.
-              </label>
-            )}
-            {isAdmin && card(
-              "06",
-              "Add Mobile Number",
-              "Add an authorised controller mobile number.",
-              "add",
-              <>
-                {sel("User slot", "slot", [
-                  ["1", "User 1"],
-                  ["2", "User 2"],
-                  ["3", "User 3"],
-                ])}
-                {inp("Mobile number", "mobile", "tel", {
-                  required: true,
-                  inputMode: "numeric",
-                  pattern: "[0-9]{10}",
-                  maxLength: 10,
-                  placeholder: "10-digit number",
-                })}
-              </>
-            )}
-            {isAdmin && card(
-              "07",
-              "Delete Mobile Number",
-              "Remove a registered controller user.",
-              "delete",
-              <>
-                {sel("User slot", "slot", [
-                  ["1", "User 1"],
-                  ["2", "User 2"],
-                  ["3", "User 3"],
-                ])}
-                <label className="confirm-line">
-                  <input type="checkbox" required /> I confirm deleting this user.
-                </label>
-              </>
-            )}
-            {isAdmin && card(
-              "09",
-              "Get Controller Information",
-              "Retrieve serial number and registered mobile numbers.",
-              "info",
-              <p className="feature-note">
-                The controller response will be displayed after backend integration.
-              </p>
-            )}
+            <div className="feature-column">
+              {card(
+                "08",
+                "Get Alarm Information",
+                "Request configured alarm details.",
+                "alarminfo",
+                <p className="feature-note">
+                  The controller response will be displayed after backend integration.
+                </p>
+              )}
+              <section className="controller-actions-section">
+                <div className="panel-heading">
+                  <h3>Controller Actions</h3>
+                  <p>Manage controller operation and authorised mobile users.</p>
+                </div>
+                <div className="feature-grid">
+                  {card(
+                    "04",
+                    "Shutdown Controller",
+                    "Enable or disable shutdown mode.",
+                    "shutdown",
+                    sel("Shutdown mode", "shutdown", [
+                      ["1", "Enable shutdown"],
+                      ["0", "Disable shutdown"],
+                    ])
+                  )}
+                  {isAdmin && card(
+                    "05",
+                    "Clear All Messages",
+                    "Clear SMS messages stored by the controller.",
+                    "clear",
+                    <label className="confirm-line">
+                      <input type="checkbox" required /> I confirm clearing stored messages.
+                    </label>
+                  )}
+                  {isAdmin && card(
+                    "06",
+                    "Add Mobile Number",
+                    "Add an authorised controller mobile number.",
+                    "add",
+                    <>
+                      {sel("User slot", "slot", [
+                        ["1", "User 1"],
+                        ["2", "User 2"],
+                        ["3", "User 3"],
+                      ])}
+                      {inp("Mobile number", "mobile", "tel", {
+                        required: true,
+                        inputMode: "numeric",
+                        pattern: "[0-9]{10}",
+                        maxLength: 10,
+                        placeholder: "10-digit number",
+                      })}
+                    </>
+                  )}
+                  {isAdmin && card(
+                    "07",
+                    "Delete Mobile Number",
+                    "Remove a registered controller user.",
+                    "delete",
+                    <>
+                      {sel("User slot", "slot", [
+                        ["1", "User 1"],
+                        ["2", "User 2"],
+                        ["3", "User 3"],
+                      ])}
+                      <label className="confirm-line">
+                        <input type="checkbox" required /> I confirm deleting this user.
+                      </label>
+                    </>
+                  )}
+                  {isAdmin && card(
+                    "09",
+                    "Get Controller Information",
+                    "Retrieve serial number and registered mobile numbers.",
+                    "info",
+                    <p className="feature-note">
+                      The controller response will be displayed after backend integration.
+                    </p>
+                  )}
+                </div>
+              </section>
+            </div>
           </div>
         </section>
       )}
