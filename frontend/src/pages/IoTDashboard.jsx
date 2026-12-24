@@ -536,7 +536,14 @@ function Controller({ device, label, onExecute, isAdmin }) {
   );
 }
 
-function Details({ device, label, onBack, onCommand, onControllerCommand, busy, result, isAdmin }) {
+function Details({ device, label, onBack, onCommand, onControllerCommand, onUpdateLimits, busy, result, isAdmin }) {
+  const today = new Date().toISOString().slice(0, 10);
+  const usage = device.valveUsage?.date === today ? device.valveUsage : { openCount: 0, closeCount: 0 };
+  const openLimit = device.valveLimits?.open ?? 4;
+  const closeLimit = device.valveLimits?.close ?? 4;
+  const [limitOpen, setLimitOpen] = useState(String(openLimit));
+  const [limitClose, setLimitClose] = useState(String(closeLimit));
+  useEffect(() => { setLimitOpen(String(openLimit)); setLimitClose(String(closeLimit)); }, [openLimit, closeLimit]);
   return (
     <section className="detail-page">
       <button className="back-btn" onClick={onBack}>
@@ -600,6 +607,14 @@ function Details({ device, label, onBack, onCommand, onControllerCommand, busy, 
               <span className="water-flow-bubble bubble-three" />
             </div>
             <div className="pipeline-label pipeline-out">OUTLET</div>
+          </div>
+          <div className="valve-daily-usage">
+            <div><strong>Today's valve allowance</strong><span>Opening: {Math.max(0, openLimit - (usage.openCount || 0))} / {openLimit} remaining</span><span>Closing: {Math.max(0, closeLimit - (usage.closeCount || 0))} / {closeLimit} remaining</span></div>
+            {isAdmin && <form className="valve-limit-editor" onSubmit={(event) => { event.preventDefault(); onUpdateLimits({ open: Number(limitOpen), close: Number(limitClose) }); }}>
+              <label>Daily open limit<input type="number" min="0" max="1000" step="1" value={limitOpen} onChange={(event) => setLimitOpen(event.target.value)} required /></label>
+              <label>Daily close limit<input type="number" min="0" max="1000" step="1" value={limitClose} onChange={(event) => setLimitClose(event.target.value)} required /></label>
+              <button type="submit">Update Limits</button>
+            </form>}
           </div>
           {busy && <div className="valve-processing">Processing command...</div>}
           <div className="control-buttons">
@@ -831,6 +846,18 @@ export default function IoTDashboard({ user, onLogout }) {
     setBusy(false);
     setPage("device");
     scrollTo(0, 0);
+  }
+  async function updateValveLimits(limits) {
+    if (!selected) return;
+    try {
+      const data = await apiRequest("/devices/" + selected.id + "/valve-limits", {
+        method: "PATCH",
+        body: JSON.stringify(limits),
+      });
+      const saved = mapApiDevice(data.device);
+      setDevices((current) => current.map((d) => d.id === saved.id ? saved : d));
+      alert("Daily valve limits updated.");
+    } catch (error) { alert(error.message || "Unable to update valve limits."); }
   }
   async function sendCommand(action) {
     if (!selected || busy) return;
@@ -1301,6 +1328,7 @@ export default function IoTDashboard({ user, onLogout }) {
             }}
             onCommand={sendCommand}
             onControllerCommand={simulateControllerCommand}
+            onUpdateLimits={updateValveLimits}
             busy={busy}
             result={result}
             isAdmin={adminAccessExpiresAt > Date.now()}
