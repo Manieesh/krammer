@@ -3873,3 +3873,74 @@ select,
     font-size: 11px;
   }
 }
+
+
+/* Animated water flow: active only while the valve is open. */
+.iot-dashboard .pipeline-assembly .water-flow-track {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  top: calc(50% - 7px);
+  height: 14px;
+  overflow: hidden;
+  border-radius: 7px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease;
+}
+.iot-dashboard .pipeline-assembly.is-open .water-flow-track {
+  opacity: 1;
+}
+.iot-dashboard .water-flow-stream {
+  position: absolute;
+  inset: 0;
+  width: 200%;
+  background: repeating-linear-gradient(
+    110deg,
+    rgba(14, 165, 233, 0.12) 0 10px,
+    rgba(56, 189, 248, 0.9) 10px 20px,
+    rgba(191, 239, 255, 0.95) 20px 25px,
+    rgba(14, 165, 233, 0.65) 25px 36px
+  );
+  transform: translateX(-50%);
+}
+.iot-dashboard .pipeline-assembly.is-open .water-flow-stream {
+  animation: krammer-water-flow 900ms linear infinite;
+}
+.iot-dashboard .water-flow-bubble {
+  position: absolute;
+  top: 50%;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #e0f7ff;
+  box-shadow: 0 0 5px rgba(14, 165, 233, 0.9);
+  opacity: 0;
+  transform: translateY(-50%);
+}
+.iot-dashboard .pipeline-assembly.is-open .water-flow-bubble {
+  animation: krammer-water-bubble 1.5s linear infinite;
+}
+.iot-dashboard .water-flow-bubble.bubble-one { left: 8%; animation-delay: 0s; }
+.iot-dashboard .water-flow-bubble.bubble-two { left: 35%; animation-delay: .5s; }
+.iot-dashboard .water-flow-bubble.bubble-three { left: 63%; animation-delay: 1s; }
+@keyframes krammer-water-flow {
+  from { transform: translateX(-50%); }
+  to { transform: translateX(0); }
+}
+@keyframes krammer-water-bubble {
+  0% { opacity: 0; transform: translate(0, -50%) scale(.65); }
+  12% { opacity: 1; }
+  88% { opacity: 1; }
+  100% { opacity: 0; transform: translate(110px, -50%) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .iot-dashboard .pipeline-assembly.is-open .water-flow-stream,
+  .iot-dashboard .pipeline-assembly.is-open .water-flow-bubble {
+    animation: none;
+  }
+  .iot-dashboard .pipeline-assembly.is-open .water-flow-stream {
+    transform: none;
+  }
+}
