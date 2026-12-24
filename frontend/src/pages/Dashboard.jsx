@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { LoaderCircle, LogOut, ShieldCheck, UserRound } from "lucide-react";
 import "../styles/Login.css";
+import IoTDashboard from "./IoTDashboard";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
@@ -30,6 +31,7 @@ function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [loggingOut, setLoggingOut] = useState(false);
   const [error, setError] = useState("");
+  const [showIoT, setShowIoT] = useState(false);
 
   useEffect(() => {
     if (started.current) return;
@@ -89,6 +91,8 @@ function Dashboard() {
     );
   }
 
+  if (showIoT) return <IoTDashboard onExit={() => setShowIoT(false)} />;
+
   return (
     <main className="login-page">
       <section className="login-card dashboard-card">
@@ -104,6 +108,9 @@ function Dashboard() {
           <span className="dashboard-verified"><ShieldCheck size={15} />Email verified</span>
         </div>
         {error && <p className="status-message error" role="alert">{error}</p>}
+        <button className="login-button" onClick={() => setShowIoT(true)} style={{ marginTop: 18 }}>
+          OPEN IOT DEVICE DASHBOARD
+        </button>
         <button className="login-button dashboard-logout" onClick={handleLogout} disabled={loggingOut}>
           {loggingOut ? (
             <span className="button-loading-content" role="status" aria-live="polite">
