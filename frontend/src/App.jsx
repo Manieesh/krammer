@@ -1,7 +1,5 @@
 import { useEffect, useState } from "react";
 import Login from "./pages/Login";
-import VerifyEmail from "./pages/VerifyEmail";
-import ResetPassword from "./pages/ResetPassword";
 import Dashboard from "./pages/Dashboard";
 
 function App() {
@@ -13,8 +11,6 @@ function App() {
     return () => window.removeEventListener("popstate", updatePath);
   }, []);
 
-  if (pathname === "/verify-email") return <VerifyEmail />;
-  if (pathname === "/reset-password") return <ResetPassword />;
   if (pathname === "/dashboard") return <Dashboard />;
   if (pathname === "/" || pathname === "/login") return <Login />;
 
