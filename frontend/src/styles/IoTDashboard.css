@@ -4005,3 +4005,52 @@ select,
   background: #2118b5 !important;
   color: #ffffff !important;
 }
+
+
+.iot-dashboard .valve-daily-usage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 12px 0;
+  padding: 12px 14px;
+  border: 1px solid #e5e7ef;
+  border-radius: 10px;
+  background: #f8faff;
+  color: #172033;
+  font-size: 12px;
+}
+.iot-dashboard .valve-daily-usage > div:first-child {
+  display: grid;
+  gap: 5px;
+}
+.iot-dashboard .valve-limit-editor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+}
+.iot-dashboard .valve-limit-editor label {
+  display: grid;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.iot-dashboard .valve-limit-editor input {
+  width: 88px;
+  min-height: 34px;
+  padding: 6px 8px;
+  border: 1px solid #cfd5e1;
+  border-radius: 6px;
+}
+.iot-dashboard .valve-limit-editor button {
+  min-height: 34px;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: #10069f;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
