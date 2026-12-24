@@ -2,6 +2,16 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import "../styles/IoTDashboard.css";
 import { apiRequest } from "../api.js";
 
+const formatDeviceDate = (value) => value ? new Date(value).toLocaleString() : "Not yet communicated";
+const mapApiDevice = (device) => ({
+  ...device,
+  id: device._id || device.id,
+  lastCommunication: formatDeviceDate(device.lastCommunication),
+  activity: device.activity || [],
+});
+
+
+
 const tabs = [
   ["configuration", "⚙", "Configuration"],
   ["alarms", "♧", "Alarm Management"],
@@ -708,23 +718,26 @@ export default function IoTDashboard({ user, onLogout }) {
 
   const selected = devices.find((d) => d.id === selectedId),
     label = (d) => d.name || "Device " + String(d.id).slice(-6);
-  const formatDate = (value) => value ? new Date(value).toLocaleString() : "Not yet communicated";
-  const mapDevice = (device) => ({ ...device, id: device._id || device.id, lastCommunication: formatDate(device.lastCommunication), activity: device.activity || [] });
-  const loadDevices = async () => {
-    try {
-      const data = await apiRequest("/devices");
-      setDevices((data.devices || []).map(mapDevice));
-      setDeviceLoadError("DEVICE MANAGEMENT · Devices are stored in MongoDB. Controller responses remain simulated.");
-    } catch (error) { setDeviceLoadError(error.message || "Unable to load devices from MongoDB."); }
-  };
-  useEffect(() => { loadDevices(); }, []);
+  useEffect(() => {
+    let active = true;
+    apiRequest("/devices")
+      .then((data) => {
+        if (!active) return;
+        setDevices((data.devices || []).map(mapApiDevice));
+        setDeviceLoadError("DEVICE MANAGEMENT · Devices are stored in MongoDB. Controller responses remain simulated.");
+      })
+      .catch((error) => {
+        if (active) setDeviceLoadError(error.message || "Unable to load devices from MongoDB.");
+      });
+    return () => { active = false; };
+  }, []);
   useEffect(() => {
     if (!selectedId) return;
     let active = true;
     apiRequest("/devices/" + selectedId + "/commands?limit=50").then((data) => {
       if (!active) return;
       const activity = (data.commands || []).flatMap((entry) => {
-        const time = formatDate(entry.createdAt);
+        const time = formatDeviceDate(entry.createdAt);
         const rows = [{ id: entry._id + "-out", time, direction: "OUTGOING", command: entry.commandPayload, status: "Processed · Simulated" }];
         if (entry.response) rows.push({ id: entry._id + "-in", time: formatDate(entry.processedAt || entry.updatedAt), direction: "INCOMING", command: entry.response, status: "Controller reply · Simulated" });
         return rows;
@@ -767,7 +780,7 @@ export default function IoTDashboard({ user, onLogout }) {
       const data = await apiRequest(existing ? "/devices/" + (editing._id || editing.id) : "/devices", {
         method: existing ? "PATCH" : "POST", body: JSON.stringify(v),
       });
-      const saved = mapDevice(data.device);
+      const saved = mapApiDevice(data.device);
       setDevices((current) => existing ? current.map((d) => d.id === saved.id ? saved : d) : [saved, ...current]);
       setDeviceLoadError("DEVICE MANAGEMENT · Changes saved to MongoDB. Controller responses remain simulated.");
       setEditing(null);
