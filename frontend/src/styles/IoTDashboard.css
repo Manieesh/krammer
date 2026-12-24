@@ -3945,3 +3945,18 @@ select,
     transform: none;
   }
 }
+
+
+/* Keep controller actions directly beneath alarm information in the right column. */
+.iot-dashboard .feature-column {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  min-width: 0;
+}
+.iot-dashboard .controller-actions-section {
+  min-width: 0;
+}
+.iot-dashboard .controller-actions-section .feature-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
