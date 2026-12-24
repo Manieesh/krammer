@@ -715,7 +715,18 @@ export default function IoTDashboard({ user, onLogout }) {
       ...d, open: nextOpen, lastCommunication: now,
       activity: [log, reply, ...(d.activity || [])].slice(0, 30)
     } : d);
-    persist(updated);
+    if (!persist(updated)) {
+      setBusy(false);
+      setResult({
+        processing: "Not saved",
+        outgoingSms: "Not sent",
+        incomingSms: "No response",
+        acknowledgement: "Not acknowledged",
+        command,
+        timestamp: now,
+      });
+      return;
+    }
     setResult({
       processing: "Completed · Demo",
       outgoingSms: "Delivered · Simulated",
@@ -742,7 +753,11 @@ export default function IoTDashboard({ user, onLogout }) {
     }[feature] || "OK: COMMAND PROCESSED";
     const outgoing = { id: Date.now(), time: now, direction: "OUTGOING", command, status: "Sent · Simulated SMS" };
     const incoming = { id: Date.now()+1, time: now, direction: "INCOMING", command: responseText, status: "Received · Simulated controller reply" };
-    persist(devices.map(d => d.id === selected.id ? {...d,lastCommunication:now,activity:[outgoing,incoming,...(d.activity||[])].slice(0,30)} : d));
+    const saved = persist(devices.map(d => d.id === selected.id ? {...d,lastCommunication:now,activity:[outgoing,incoming,...(d.activity||[])].slice(0,30)} : d));
+    if (!saved) {
+      setResult({processing:"Not saved",outgoingSms:"Not sent",incomingSms:"No response",acknowledgement:"Not acknowledged",command,timestamp:now});
+      return;
+    }
     setResult({processing:"Completed · Demo",outgoingSms:"Sent · Simulated",incomingSms:responseText,acknowledgement:"Acknowledged · Simulated",command,timestamp:now});
   }
   function remove(id) {
