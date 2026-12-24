@@ -13,7 +13,8 @@ const read = () => {
     const stored = JSON.parse(localStorage.getItem("iotDashboardDevices"));
     return Array.isArray(stored) && stored.length ? stored : DEMO_DEVICES;
   } catch {
-    return [];
+    // Recover with the demo inventory if browser storage contains invalid JSON.
+    return DEMO_DEVICES;
   }
 };
 
