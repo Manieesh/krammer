@@ -64,9 +64,9 @@ The application still requires environment-specific configuration, integration t
 
 The authenticated Krammer account dashboard includes the IoT Device Management Dashboard from the companion repository.
 
-- Open `/dashboard` after signing in, then select **Open IoT Device Dashboard**.
-- The integrated frontend keeps device inventory in browser local storage. It does not create central/shared device records.
-- The companion repository supplies sample UI and SMS command previews only. No production IoT API, database, SMS gateway or hardware acknowledgement service is included.
-- Valve OPEN/CLOSE commands are intentionally disabled until a verified backend endpoint, authorization model, audit trail, device acknowledgement and safety checks are implemented.
-- Never interpret a command preview, manually selected status or local record as live telemetry or proof of hardware execution.
+- Open `/dashboard` after signing in to access the IoT device dashboard.
+- Device inventory is currently stored in the browser's local storage. A newly initialized browser starts with an empty inventory; records are not shared across browsers or users.
+- Controller configuration commands and valve OPEN/CLOSE actions currently run in simulation mode and create local activity/response entries only.
+- No production IoT API, central device database, SMS gateway, live telemetry transport or hardware acknowledgement service is connected.
+- Never interpret a simulated command response, manually selected status or local record as live telemetry or proof of hardware execution.
 
