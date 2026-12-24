@@ -13,25 +13,11 @@ const userSchema = new mongoose.Schema(
 
     email: {
       type: String,
+      required: true,
       unique: true,
-      sparse: true,
       lowercase: true,
       trim: true,
       maxlength: 254,
-      default: undefined,
-    },
-
-    phoneNumber: {
-      type: String,
-      unique: true,
-      sparse: true,
-      trim: true,
-      default: undefined,
-    },
-
-    phoneVerified: {
-      type: Boolean,
-      default: false,
     },
 
     passwordHash: {
