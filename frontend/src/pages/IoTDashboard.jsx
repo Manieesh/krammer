@@ -9,7 +9,12 @@ const read = () => {
     const stored = JSON.parse(localStorage.getItem("iotDashboardDevices"));
     return Array.isArray(stored) ? stored : EMPTY_DEVICES;
   } catch {
-    // Recover with the demo inventory if browser storage contains invalid JSON.
+    // Remove malformed saved data so the next page load starts cleanly.
+    try {
+      localStorage.removeItem("iotDashboardDevices");
+    } catch {
+      // Storage may be unavailable; keep the dashboard usable in memory.
+    }
     return EMPTY_DEVICES;
   }
 };
