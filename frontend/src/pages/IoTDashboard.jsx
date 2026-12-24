@@ -711,7 +711,7 @@ export default function IoTDashboard({ onExit }) {
     setResult({
       processing: "Unavailable",
       outgoingSms: "Not sent",
-      incomingSms: "No device command service is configured.",
+      incomingSms: "No verified command service is configured.",
       acknowledgement: "Not acknowledged",
     });
     setBusy(false);
