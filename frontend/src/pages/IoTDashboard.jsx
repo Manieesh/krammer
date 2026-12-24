@@ -1,18 +1,16 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import "../styles/IoTDashboard.css";
+import { apiRequest } from "../api.js";
 
-const EMPTY_DEVICES = [];
+const formatDeviceDate = (value) => value ? new Date(value).toLocaleString() : "Not yet communicated";
+const mapApiDevice = (device) => ({
+  ...device,
+  id: device._id || device.id,
+  lastCommunication: formatDeviceDate(device.lastCommunication),
+  activity: device.activity || [],
+});
 
 
-const read = () => {
-  try {
-    const stored = JSON.parse(localStorage.getItem("iotDashboardDevices"));
-    return Array.isArray(stored) ? stored : EMPTY_DEVICES;
-  } catch {
-    // Recover with the demo inventory if browser storage contains invalid JSON.
-    return EMPTY_DEVICES;
-  }
-};
 
 const tabs = [
   ["configuration", "⚙", "Configuration"],
@@ -44,6 +42,39 @@ function Select({ label, value, onChange, options }) {
   );
 }
 function DeviceForm({ device, onSave, onClose }) {
+  const dialogRef = useRef(null);
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    const focusable = () =>
+      Array.from(dialog.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'));
+    focusable()[0]?.focus();
+    function handleKeyDown(event) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onClose();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const items = focusable();
+      if (!items.length) {
+        event.preventDefault();
+        dialog.focus();
+        return;
+      }
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+    dialog.addEventListener("keydown", handleKeyDown);
+    return () => dialog.removeEventListener("keydown", handleKeyDown);
+  }, [onClose]);
   const [v, setV] = useState({
     name: device?.name || "",
     hardwareId: device?.hardwareId || "",
@@ -54,7 +85,7 @@ function DeviceForm({ device, onSave, onClose }) {
   const set = (k, x) => setV((s) => ({ ...s, [k]: x }));
   return (
     <div className="dialog-backdrop">
-      <dialog open className="device-dialog react-dialog">
+      <dialog ref={dialogRef} open aria-modal="true" aria-labelledby="device-dialog-title" tabIndex="-1" className="device-dialog react-dialog">
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -63,7 +94,7 @@ function DeviceForm({ device, onSave, onClose }) {
         >
           <div className="dialog-heading">
             <div>
-              <h2>{device ? "Edit Device" : "Add Device"}</h2>
+              <h2 id="device-dialog-title">{device ? "Edit Device" : "Add Device"}</h2>
               <p>Enter the device and SIM details.</p>
             </div>
             <button type="button" className="dialog-close" onClick={onClose}>
@@ -149,6 +180,52 @@ function Controller({ device, label, onExecute }) {
   const dayOpts = days.map((d, i) => [String(i), d]);
   function run(feature, e) {
     e.preventDefault();
+    const reject = (message) => {
+      setPreview("");
+      setNotice("Not generated · " + message);
+    };
+    if (feature === "serial" && !/^[A-Za-z0-9_-]{1,10}$/.test(v.serial.trim())) {
+      reject("Serial number must be 1–10 letters, numbers, underscores or hyphens.");
+      return;
+    }
+    const dateParts = v.date.split("-").map(Number);
+    const dateIsValid =
+      /^\d{4}-\d{2}-\d{2}$/.test(v.date) &&
+      dateParts[0] >= 1 &&
+      (() => {
+        const parsedDate = new Date(Date.UTC(dateParts[0], dateParts[1] - 1, dateParts[2]));
+        return (
+          parsedDate.getUTCFullYear() === dateParts[0] &&
+          parsedDate.getUTCMonth() === dateParts[1] - 1 &&
+          parsedDate.getUTCDate() === dateParts[2]
+        );
+      })();
+    if (feature === "time" && (!dateIsValid || !/^([01]\d|2[0-3]):[0-5]\d$/.test(v.time))) {
+      reject("Enter a real calendar date and valid time before generating the clock command.");
+      return;
+    }
+    if (feature === "alarm" && !/^([01]\d|2[0-3]):[0-5]\d$/.test(v.alarmTime)) {
+      reject("Enter a valid alarm time before generating the command.");
+      return;
+    }
+    if (feature === "fota") {
+      let firmware;
+      try {
+        firmware = new URL(v.firmwareUrl);
+      } catch {
+        reject("Enter a valid HTTPS firmware URL.");
+        return;
+      }
+      if (
+        firmware.protocol !== "https:" ||
+        firmware.username ||
+        firmware.password ||
+        /[,*$]/.test(v.firmwareUrl)
+      ) {
+        reject("Firmware URL must use HTTPS and must not contain command delimiters.");
+        return;
+      }
+    }
     let c = "";
     if (feature === "serial") c = "*SL," + v.serial.trim() + ",$";
     if (feature === "time") {
@@ -200,7 +277,7 @@ function Controller({ device, label, onExecute }) {
       c = v.firmwareUrl ? "*FOTA_START," + v.firmwareUrl + ",$" : "*FOTA_START$";
     setPreview(c);
     setNotice("Simulated controller executed the command for " + label + ".");
-    onExecute?.(c, feature);
+    onExecute?.(c, feature, { ...v });
   }
   function card(n, title, desc, feature, fields) {
     const names = {
@@ -468,7 +545,7 @@ function Controller({ device, label, onExecute }) {
               "Prepare a firmware update request.",
               "fota",
               <>
-                {inp("Firmware URL", "firmwareUrl", "url", { placeholder: "https://..." })}
+                {inp("Firmware URL", "firmwareUrl", "url", { required: true, placeholder: "https://..." })}
                 <label className="confirm-line">
                   <input type="checkbox" required /> I confirm this firmware update request.
                 </label>
@@ -614,8 +691,7 @@ function Details({ device, label, onBack, onCommand, onControllerCommand, busy, 
 }
 
 export default function IoTDashboard({ user, onLogout }) {
-  const [devices, setDevices] = useState(read),
-    [deviceLoadError, setDeviceLoadError] = useState("DEVICE MANAGEMENT · Add a device to get started. Controller responses remain simulated."),
+  const [devices, setDevices] = useState([]),
     [page, setPage] = useState("dashboard"),
     [selectedId, setSelectedId] = useState(null),
     [filter, setFilter] = useState("all"),
@@ -626,20 +702,48 @@ export default function IoTDashboard({ user, onLogout }) {
     [result, setResult] = useState(null),
     [accountOpen, setAccountOpen] = useState(false);
 
+  const editingTriggerRef = useRef(null);
+  const openDeviceForm = (device, event) => {
+    editingTriggerRef.current = event.currentTarget;
+    setEditing(device);
+  };
+  useEffect(() => {
+    if (editing === null && editingTriggerRef.current?.isConnected) {
+      editingTriggerRef.current.focus();
+      editingTriggerRef.current = null;
+    }
+  }, [editing]);
+
 
   const selected = devices.find((d) => d.id === selectedId),
-    label = (d) => d.name || "Device " + String(d.id).padStart(2, "0");
-  function persist(next) {
-    try {
-      localStorage.setItem("iotDashboardDevices", JSON.stringify(next));
-      setDevices(next);
-      setDeviceLoadError("DEVICE MANAGEMENT · Changes are saved in this browser. Controller responses remain simulated.");
-      return true;
-    } catch {
-      setDeviceLoadError("Unable to save demo data in this browser. Check storage permissions and available space.");
-      return false;
-    }
-  }
+    label = (d) => d.name || "Device " + String(d.id).slice(-6);
+  useEffect(() => {
+    let active = true;
+    apiRequest("/devices")
+      .then((data) => {
+        if (!active) return;
+        setDevices((data.devices || []).map(mapApiDevice));
+      })
+      .catch((error) => {
+        if (active) setDeviceLoadError(error.message || "Unable to load devices from MongoDB.");
+      });
+    return () => { active = false; };
+  }, []);
+  useEffect(() => {
+    if (!selectedId) return;
+    let active = true;
+    apiRequest("/devices/" + selectedId + "/commands?limit=50").then((data) => {
+      if (!active) return;
+      const activity = (data.commands || []).flatMap((entry) => {
+        const time = formatDeviceDate(entry.createdAt);
+        const rows = [{ id: entry._id + "-out", time, direction: "OUTGOING", command: entry.commandPayload, status: "Processed · Simulated" }];
+        if (entry.response) rows.push({ id: entry._id + "-in", time: formatDeviceDate(entry.processedAt || entry.updatedAt), direction: "INCOMING", command: entry.response, status: "Controller reply · Simulated" });
+        return rows;
+      });
+      setDevices((current) => current.map((device) => device.id === selectedId ? { ...device, activity } : device));
+    }).catch((error) => { if (active) setDeviceLoadError(error.message || "Unable to load command history."); });
+    return () => { active = false; };
+  }, [selectedId]);
   const visible = useMemo(
     () =>
       devices.filter((d) => {
@@ -667,33 +771,17 @@ export default function IoTDashboard({ user, onLogout }) {
       ),
     [devices, manageSearch]
   );
-  function saveDevice(v) {
-    if (!v.name.trim() || !v.hardwareId.trim() || !v.sim.trim()) {
-      alert("Please complete all device fields.");
-      return;
-    }
-    if (
-      devices.some(
-        (d) =>
-          d.id !== editing?.id &&
-          (d.hardwareId.toLowerCase() === v.hardwareId.trim().toLowerCase() ||
-            d.sim.toLowerCase() === v.sim.trim().toLowerCase())
-      )
-    ) {
-      alert("A device with this Hardware ID or SIM number already exists.");
-      return;
-    }
-    const next = editing?.id
-      ? devices.map((d) => (d.id === editing.id ? { ...d, ...v } : d))
-      : [
-          ...devices,
-          {
-            id: Math.max(0, ...devices.map((d) => d.id)) + 1,
-            ...v,
-            lastCommunication: "Not yet communicated",
-          },
-        ];
-    if (persist(next)) setEditing(null);
+  async function saveDevice(v) {
+    if (!v.name.trim() || !v.hardwareId.trim() || !v.sim.trim()) { alert("Please complete all device fields."); return; }
+    const existing = Boolean(editing?._id || editing?.id);
+    try {
+      const data = await apiRequest(existing ? "/devices/" + (editing._id || editing.id) : "/devices", {
+        method: existing ? "PATCH" : "POST", body: JSON.stringify(v),
+      });
+      const saved = mapApiDevice(data.device);
+      setDevices((current) => existing ? current.map((d) => d.id === saved.id ? saved : d) : [saved, ...current]);
+      setEditing(null);
+    } catch (error) { alert(error.message || "Unable to save device."); }
   }
   function openDevice(id) {
     setSelectedId(id);
@@ -703,53 +791,62 @@ export default function IoTDashboard({ user, onLogout }) {
     scrollTo(0, 0);
   }
   async function sendCommand(action) {
-    if (!selected || !selected.online || busy) return;
+    if (!selected || busy) return;
     setBusy(true);
-    const nextOpen = action === "open";
-    const now = new Date().toLocaleString();
-    const command = nextOpen ? "*VALVEOPEN$" : "*VALVECLOSE$";
-    const incoming = nextOpen ? "OK: VALVE OPENED" : "OK: VALVE CLOSED";
-    const log = { id: Date.now(), time: now, direction: "OUTGOING", command, status: "Delivered (simulated)" };
-    const reply = { id: Date.now() + 1, time: now, direction: "INCOMING", command: incoming, status: "Controller reply (simulated)" };
-    const updated = devices.map((d) => d.id === selected.id ? {
-      ...d, open: nextOpen, lastCommunication: now,
-      activity: [log, reply, ...(d.activity || [])].slice(0, 30)
-    } : d);
-    persist(updated);
-    setResult({
-      processing: "Completed · Demo",
-      outgoingSms: "Delivered · Simulated",
-      incomingSms: incoming,
-      acknowledgement: "Acknowledged · Simulated",
-      command, timestamp: now,
-    });
-    setTimeout(() => setBusy(false), 350);
+    const command = action === "open" ? "*VALVEOPEN$" : "*VALVECLOSE$";
+    try {
+      const data = await apiRequest("/devices/" + selected.id + "/commands", {
+        method: "POST",
+        body: JSON.stringify({ commandType: action === "open" ? "VALVE_OPEN" : "VALVE_CLOSE", commandPayload: command, parameters: {} }),
+      });
+      const saved = mapApiDevice(data.device);
+      setDevices((current) => current.map((d) => d.id === saved.id ? saved : d));
+      setResult({ processing: "Completed · Simulated", outgoingSms: "Not sent · Software simulation", incomingSms: data.command.response, acknowledgement: "Simulated response · No hardware acknowledgement", command, timestamp: formatDeviceDate(data.command.createdAt) });
+      const history = await apiRequest("/devices/" + selected.id + "/commands?limit=50");
+      const activity = (history.commands || []).flatMap((entry) => {
+        const time = formatDeviceDate(entry.createdAt);
+        const rows = [{ id: entry._id + "-out", time, direction: "OUTGOING", command: entry.commandPayload, status: "Processed · Simulated" }];
+        if (entry.response) rows.push({ id: entry._id + "-in", time: formatDeviceDate(entry.processedAt || entry.updatedAt), direction: "INCOMING", command: entry.response, status: "Controller reply · Simulated" });
+        return rows;
+      });
+      setDevices((current) => current.map((d) => d.id === selected.id ? { ...d, activity } : d));
+    } catch (error) {
+      setResult({ processing: "Failed", outgoingSms: "Not sent", incomingSms: error.message || "Command request failed.", acknowledgement: "Not acknowledged", command, timestamp: new Date().toLocaleString() });
+    } finally { setBusy(false); }
   }
-  function simulateControllerCommand(command, feature) {
+
+  async function simulateControllerCommand(command, feature, parameters = {}) {
     if (!selected) return;
-    const now = new Date().toLocaleString();
-    const responseText = {
-      serial: "OK: SERIAL NUMBER UPDATED",
-      time: "OK: CONTROLLER CLOCK UPDATED",
-      alarm: "OK: ALARM CONFIGURATION SAVED",
-      shutdown: "OK: SHUTDOWN SETTING UPDATED",
-      clear: "OK: MESSAGE QUEUE CLEARED",
-      add: "OK: AUTHORISED NUMBER ADDED",
-      delete: "OK: AUTHORISED NUMBER REMOVED",
-      alarminfo: "ALARM 1: ENABLED · 06:00",
-      info: "CONTROLLER ONLINE · FIRMWARE " + (selected.firmware || "v2.4.1"),
-      fota: "FOTA REQUEST ACCEPTED · DEMO ONLY",
-    }[feature] || "OK: COMMAND PROCESSED";
-    const outgoing = { id: Date.now(), time: now, direction: "OUTGOING", command, status: "Sent · Simulated SMS" };
-    const incoming = { id: Date.now()+1, time: now, direction: "INCOMING", command: responseText, status: "Received · Simulated controller reply" };
-    persist(devices.map(d => d.id === selected.id ? {...d,lastCommunication:now,activity:[outgoing,incoming,...(d.activity||[])].slice(0,30)} : d));
-    setResult({processing:"Completed · Demo",outgoingSms:"Sent · Simulated",incomingSms:responseText,acknowledgement:"Acknowledged · Simulated",command,timestamp:now});
+    const types = { serial: "SERIAL_UPDATE", time: "CLOCK_UPDATE", alarm: "ALARM_UPDATE", shutdown: "SHUTDOWN_UPDATE", clear: "CLEAR_MESSAGES", add: "ADD_AUTHORIZED_NUMBER", delete: "DELETE_AUTHORIZED_NUMBER", alarminfo: "ALARM_INFO", info: "CONTROLLER_INFO", fota: "FIRMWARE_UPDATE" };
+    try {
+      const data = await apiRequest("/devices/" + selected.id + "/commands", {
+        method: "POST",
+        body: JSON.stringify({ commandType: types[feature] || "CUSTOM", commandPayload: command, parameters: { ...parameters, feature } }),
+      });
+      setResult({ processing: "Completed · Simulated", outgoingSms: "Not sent · Software simulation", incomingSms: data.command.response, acknowledgement: "Simulated response · No hardware acknowledgement", command, timestamp: formatDeviceDate(data.command.createdAt) });
+      const history = await apiRequest("/devices/" + selected.id + "/commands?limit=50");
+      const activity = (history.commands || []).flatMap((entry) => {
+        const time = formatDeviceDate(entry.createdAt);
+        const rows = [{ id: entry._id + "-out", time, direction: "OUTGOING", command: entry.commandPayload, status: "Processed · Simulated" }];
+        if (entry.response) rows.push({ id: entry._id + "-in", time: formatDeviceDate(entry.processedAt || entry.updatedAt), direction: "INCOMING", command: entry.response, status: "Controller reply · Simulated" });
+        return rows;
+      });
+      setDevices((current) => current.map((d) => d.id === selected.id ? { ...d, activity } : d));
+    } catch (error) {
+      setResult({ processing: "Failed", outgoingSms: "Not sent", incomingSms: error.message || "Command request failed.", acknowledgement: "Not acknowledged", command, timestamp: new Date().toLocaleString() });
+    }
   }
-  function remove(id) {
-    const d = devices.find((x) => x.id === id);
-    if (d && confirm("Delete " + label(d) + " from this browser's device inventory?"))
-      persist(devices.filter((x) => x.id !== id));
+
+  async function remove(id) {
+    const device = devices.find((item) => item.id === id);
+    if (!device || !confirm("Delete " + label(device) + " from MongoDB? Command history will be retained.")) return;
+    try {
+      await apiRequest("/devices/" + id, { method: "DELETE" });
+      setDevices((current) => current.filter((item) => item.id !== id));
+      if (selectedId === id) { setSelectedId(null); setPage("dashboard"); }
+    } catch (error) { alert(error.message || "Unable to delete device."); }
   }
+
   return (
     <div className="iot-dashboard">
       <aside className="sidebar">
@@ -804,7 +901,6 @@ export default function IoTDashboard({ user, onLogout }) {
                     type="button"
                     className="iot-account-trigger"
                     aria-expanded={accountOpen}
-                    aria-haspopup="true"
                     onClick={() => setAccountOpen((open) => !open)}
                   >
                     <span className="iot-account-avatar">{(user?.name || "U").trim().charAt(0).toUpperCase()}</span>
@@ -812,13 +908,13 @@ export default function IoTDashboard({ user, onLogout }) {
                     <span className="iot-account-chevron">⌄</span>
                   </button>
                   {accountOpen && (
-                    <div className="iot-account-menu" role="menu">
+                    <div className="iot-account-menu">
                       <div className="iot-account-details">
                         <strong>{user?.name || "Krammer user"}</strong>
                         <span>{user?.email || ""}</span>
                         <small>Signed in to Krammer</small>
                       </div>
-                      <button type="button" role="menuitem" onClick={onLogout}>Sign out</button>
+                      <button type="button" onClick={onLogout}>Sign out</button>
                     </div>
                   )}
                 </div>
@@ -842,7 +938,6 @@ export default function IoTDashboard({ user, onLogout }) {
                   <span>Simulated offline</span>
                 </article>
               </div>
-              <div className="iot-demo-actions"><span><strong>Local device inventory</strong> · Device records are saved in this browser. Controller responses are simulated.</span><button type="button" onClick={() => { if (confirm("Clear all devices saved in this browser? This cannot be undone.")) { if (persist([])) { setSelectedId(null); setResult(null); setBusy(false); setPage("dashboard"); } } }}>Clear inventory</button></div>
               <div className="devices-toolbar">
                 <div>
                   <h2>Connected Devices</h2>
@@ -876,7 +971,12 @@ export default function IoTDashboard({ user, onLogout }) {
                     role="button"
                     tabIndex="0"
                     onClick={() => openDevice(d.id)}
-                    onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && openDevice(d.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        openDevice(d.id);
+                      }
+                    }}
                   >
                     <div className="device-top">
                       <div className="device-name">{label(d)}</div>
@@ -906,9 +1006,34 @@ export default function IoTDashboard({ user, onLogout }) {
                 <h1>Manage Devices</h1>
                 <p>Add, edit, remove and review registered IoT devices.</p>
               </div>
-              <button className="add-device-btn" onClick={() => setEditing({})}>
-                ＋ Add Device
-              </button>
+              <div className="dashboard-header-actions">
+                <button type="button" className="add-device-btn" onClick={(event) => openDeviceForm({}, event)}>
+                  ＋ Add Device
+                </button>
+                <div className="iot-account-wrap">
+                  <button
+                    type="button"
+                    className="iot-account-trigger"
+                    aria-expanded={accountOpen}
+                    aria-haspopup="true"
+                    onClick={() => setAccountOpen((open) => !open)}
+                  >
+                    <span className="iot-account-avatar">{(user?.name || "U").trim().charAt(0).toUpperCase()}</span>
+                    <span className="iot-account-trigger-text"><strong>{user?.name || "Account"}</strong><small>Account</small></span>
+                    <span className="iot-account-chevron">⌄</span>
+                  </button>
+                  {accountOpen && (
+                    <div className="iot-account-menu" role="menu">
+                      <div className="iot-account-details">
+                        <strong>{user?.name || "Krammer user"}</strong>
+                        <span>{user?.email || ""}</span>
+                        <small>Signed in to Krammer</small>
+                      </div>
+                      <button type="button" role="menuitem" onClick={onLogout}>Sign out</button>
+                    </div>
+                  )}
+                </div>
+              </div>
             </header>
             <section className="content dashboard-content">
               <div className="manage-table-card">
@@ -926,8 +1051,29 @@ export default function IoTDashboard({ user, onLogout }) {
                     placeholder="Search name, hardware ID or SIM"
                   />
                 </div>
+                <div className="mobile-device-list" aria-label="Device inventory cards">
+                  {managed.map((d) => (
+                    <article className="mobile-device-card" key={d.id}>
+                      <div className="mobile-device-card-heading">
+                        <strong>{label(d)}</strong>
+                        <span className={"status " + (d.online ? "" : "offline")}>{d.online ? "Online" : "Offline"}</span>
+                      </div>
+                      <dl>
+                        <div><dt>Hardware ID</dt><dd>{d.hardwareId}</dd></div>
+                        <div><dt>SIM Number</dt><dd>{d.sim}</dd></div>
+                        <div><dt>Valve</dt><dd className={d.open ? "mobile-valve-open" : "mobile-valve-closed"}>{d.open ? "OPEN" : "CLOSED"}</dd></div>
+                      </dl>
+                      <div className="mobile-device-actions">
+                        <button type="button" className="table-action" onClick={(event) => openDeviceForm(d, event)}>Edit</button>
+                        <button type="button" className="table-action danger" onClick={() => remove(d.id)}>Delete</button>
+                        <button type="button" className="table-action" onClick={() => openDevice(d.id)}>View</button>
+                      </div>
+                    </article>
+                  ))}
+                  {!managed.length && <p className="mobile-device-empty">No devices match your search.</p>}
+                </div>
                 <div className="table-scroll">
-                  <table className="manage-table">
+                  <table className={`manage-table${managed.length ? "" : " is-empty"}`}>
                     <thead>
                       <tr>
                         <th>Device</th>
@@ -957,7 +1103,7 @@ export default function IoTDashboard({ user, onLogout }) {
                             </span>
                           </td>
                           <td>
-                            <button className="table-action" onClick={() => setEditing(d)}>
+                            <button className="table-action" onClick={(event) => openDeviceForm(d, event)}>
                               Edit
                             </button>
                             <button className="table-action danger" onClick={() => remove(d.id)}>
