@@ -691,9 +691,9 @@ export default function IoTDashboard({ onExit }) {
     if (!selected || !selected.online || busy) return;
     setBusy(true);
     setResult({
-      processing: "Unavailable",
+      processing: "Not connected",
       outgoingSms: "Not sent",
-      incomingSms: "No verified command service is configured.",
+      incomingSms: "No hardware command endpoint is configured in Krammer.",
       acknowledgement: "Not acknowledged",
     });
     setBusy(false);
