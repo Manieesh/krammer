@@ -212,6 +212,9 @@ function Controller({ device, label, onExecute, onNightModeToggle, nightModeSavi
       reject("Enter a valid alarm time before generating the command.");
       return;
     }
+    if (feature === "add" && !window.confirm(`User ${v.slot} may already have a registered mobile number. Adding this number will overwrite the existing number in User ${v.slot}. For a sixth user, select User 1 to replace User 1. Do you want to continue?`)) {
+      return;
+    }
     if (feature === "fota") {
       let firmware;
       try {
@@ -491,6 +494,8 @@ function Controller({ device, label, onExecute, onNightModeToggle, nightModeSavi
                   ["1", "User 1"],
                   ["2", "User 2"],
                   ["3", "User 3"],
+                  ["4", "User 4"],
+                  ["5", "User 5"],
                 ])}
                 {inp("Mobile number", "mobile", "tel", {
                   required: true,
@@ -511,6 +516,8 @@ function Controller({ device, label, onExecute, onNightModeToggle, nightModeSavi
                   ["1", "User 1"],
                   ["2", "User 2"],
                   ["3", "User 3"],
+                  ["4", "User 4"],
+                  ["5", "User 5"],
                 ])}
                 <label className="confirm-line">
                   <input type="checkbox" required /> I confirm deleting this user.
