@@ -32,6 +32,10 @@ const deviceSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    nightModeEnabled: {
+      type: Boolean,
+      default: true,
+    },
     open: {
       type: Boolean,
       default: false,
