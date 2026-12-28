@@ -1203,6 +1203,7 @@ export default function IoTDashboard({ user, onLogout }) {
                         <span>{user?.email || ""}</span>
                         <small>Administrator access active</small>
                       </div>
+                      <button type="button" onClick={() => { setAccountOpen(false); setChangePinError(""); setChangePinOpen(true); }}>Change Admin PIN</button>
                       <button type="button" onClick={onLogout}>Sign out</button>
                     </div>
                   )}
