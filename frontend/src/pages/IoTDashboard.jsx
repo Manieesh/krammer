@@ -110,7 +110,7 @@ function DeviceForm({ device, onSave, onClose }) {
             maxLength="40"
           />
           <Input
-            label="Hardware ID"
+            label="Serial ID"
             value={v.hardwareId}
             onChange={(x) => set("hardwareId", x)}
             required
@@ -562,7 +562,7 @@ function Details({ device, label, onBack, onCommand, onControllerCommand, onUpda
           <h2>Information</h2>
           <dl>
             <div>
-              <dt>Hardware ID</dt>
+              <dt>Serial ID</dt>
               <dd>{device.hardwareId}</dd>
             </div>
             <div>
@@ -1248,7 +1248,7 @@ export default function IoTDashboard({ user, onLogout }) {
                     type="search"
                     value={manageSearch}
                     onChange={(e) => setManageSearch(e.target.value)}
-                    placeholder="Search name, hardware ID or SIM"
+                    placeholder="Search name, serial ID or SIM"
                   />
                 </div>
                 <div className="mobile-device-list" aria-label="Device inventory cards">
@@ -1259,7 +1259,7 @@ export default function IoTDashboard({ user, onLogout }) {
                         <span className={"status " + (d.online ? "" : "offline")}>{d.online ? "Online" : "Offline"}</span>
                       </div>
                       <dl>
-                        <div><dt>Hardware ID</dt><dd>{d.hardwareId}</dd></div>
+                        <div><dt>Serial ID</dt><dd>{d.hardwareId}</dd></div>
                         <div><dt>SIM Number</dt><dd>{d.sim}</dd></div>
                         <div><dt>Valve</dt><dd className={d.open ? "mobile-valve-open" : "mobile-valve-closed"}>{d.open ? "OPEN" : "CLOSED"}</dd></div>
                       </dl>
@@ -1277,7 +1277,7 @@ export default function IoTDashboard({ user, onLogout }) {
                     <thead>
                       <tr>
                         <th>Device</th>
-                        <th>Hardware ID</th>
+                        <th>Serial ID</th>
                         <th>SIM Number</th>
                         <th>Connection</th>
                         <th>Valve</th>
