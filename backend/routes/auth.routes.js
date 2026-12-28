@@ -245,6 +245,56 @@ router.post("/admin-pin/verify", adminPinLimiter, csrfSynchronisedProtection, as
   } catch (error) { next(error); }
 });
 
+
+// POST /api/auth/admin-pin/change
+// Requires the current administrator PIN before replacing it.
+router.post("/admin-pin/change", adminPinLimiter, csrfSynchronisedProtection, async (req, res, next) => {
+  try {
+    if (!req.session?.userId) {
+      return res.status(401).json({ success: false, message: "Please sign in again." });
+    }
+    const schema = z.object({
+      currentPin: z.string().regex(/^\\d{6}$/, "Enter your current six-digit PIN."),
+      newPin: z.string().regex(/^\\d{6}$/, "New PIN must contain exactly six digits."),
+    }).refine((value) => value.currentPin !== value.newPin, {
+      message: "Your new PIN must be different from your current PIN.",
+      path: ["newPin"],
+    });
+    const validation = schema.safeParse(req.body);
+    if (!validation.success) {
+      return res.status(400).json({
+        success: false,
+        message: validation.error.issues[0]?.message || "Enter valid PIN details.",
+      });
+    }
+    const user = await User.findById(req.session.userId).select("+adminPinHash");
+    if (!user?.adminPinHash) {
+      return res.status(409).json({
+        success: false,
+        code: "ADMIN_PIN_NOT_CONFIGURED",
+        message: "No administrator PIN is configured for this account.",
+      });
+    }
+    const matches = await bcrypt.compare(validation.data.currentPin, user.adminPinHash);
+    if (!matches) {
+      return res.status(401).json({
+        success: false,
+        code: "ADMIN_PIN_INCORRECT",
+        message: "Current administrator PIN is incorrect.",
+      });
+    }
+    user.adminPinHash = await bcrypt.hash(validation.data.newPin, 12);
+    await user.save();
+    adminPinLimiter.resetKey(req.ip);
+    delete req.session.adminAccessExpiresAt;
+    await new Promise((resolve, reject) => req.session.save((error) => error ? reject(error) : resolve()));
+    return res.status(200).json({
+      success: true,
+      message: "Administrator PIN changed successfully. Please verify your new PIN to continue.",
+    });
+  } catch (error) { next(error); }
+});
+
 // POST /api/auth/admin-pin/lock
 router.post("/admin-pin/lock", csrfSynchronisedProtection, (req, res, next) => {
   delete req.session.adminAccessExpiresAt;
