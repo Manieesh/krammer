@@ -742,7 +742,13 @@ export default function IoTDashboard({ user, onLogout }) {
     [adminPin, setAdminPin] = useState(""),
     [currentPassword, setCurrentPassword] = useState(""),
     [adminPinError, setAdminPinError] = useState(""),
-    [adminPinBusy, setAdminPinBusy] = useState(false);
+    [adminPinBusy, setAdminPinBusy] = useState(false),
+    [changePinOpen, setChangePinOpen] = useState(false),
+    [changePinCurrent, setChangePinCurrent] = useState(""),
+    [changePinNew, setChangePinNew] = useState(""),
+    [changePinConfirm, setChangePinConfirm] = useState(""),
+    [changePinError, setChangePinError] = useState(""),
+    [changePinBusy, setChangePinBusy] = useState(false);
 
   const hasAdminAccess = adminAccessExpiresAt > Date.now();
 
@@ -777,6 +783,40 @@ export default function IoTDashboard({ user, onLogout }) {
       setAdminPinError(error.message || "Unable to verify administrator PIN.");
     } finally {
       setAdminPinBusy(false);
+    }
+  }
+
+
+  async function submitChangeAdminPin(event) {
+    event.preventDefault();
+    if (changePinBusy) return;
+    setChangePinError("");
+    if (changePinNew !== changePinConfirm) {
+      setChangePinError("The new PIN and confirmation do not match.");
+      return;
+    }
+    if (changePinNew === changePinCurrent) {
+      setChangePinError("Your new PIN must be different from your current PIN.");
+      return;
+    }
+    setChangePinBusy(true);
+    try {
+      await apiRequest("/auth/admin-pin/change", {
+        method: "POST",
+        body: JSON.stringify({ currentPin: changePinCurrent, newPin: changePinNew }),
+      });
+      setChangePinOpen(false);
+      setChangePinCurrent("");
+      setChangePinNew("");
+      setChangePinConfirm("");
+      setAdminAccessExpiresAt(0);
+      setPage("dashboard");
+      setSelectedId(null);
+      alert("Admin PIN changed successfully. Please select Admin and verify your new PIN.");
+    } catch (error) {
+      setChangePinError(error.message || "Unable to change Admin PIN.");
+    } finally {
+      setChangePinBusy(false);
     }
   }
 
@@ -1285,6 +1325,7 @@ export default function IoTDashboard({ user, onLogout }) {
                         <span>{user?.email || ""}</span>
                         <small>Signed in to Krammer</small>
                       </div>
+                      {hasAdminAccess && <button type="button" role="menuitem" onClick={() => { setAccountOpen(false); setChangePinError(""); setChangePinOpen(true); }}>Change Admin PIN</button>}
                       <button type="button" role="menuitem" onClick={onLogout}>Sign out</button>
                     </div>
                   )}
@@ -1435,6 +1476,33 @@ export default function IoTDashboard({ user, onLogout }) {
               </button>
             </form>
             <small>Administrator access expires automatically after 10 minutes.</small>
+          </section>
+        </div>
+      )}
+ 
+      {changePinOpen && (
+        <div className="admin-pin-overlay" role="presentation">
+          <section className="admin-pin-dialog" role="dialog" aria-modal="true" aria-labelledby="change-admin-pin-title">
+            <button type="button" className="admin-pin-close" onClick={() => { setChangePinOpen(false); setChangePinError(""); }} aria-label="Close">×</button>
+            <div className="admin-pin-mark">K</div>
+            <h2 id="change-admin-pin-title">Change Admin PIN</h2>
+            <p>Enter your current six-digit PIN, then choose a new PIN.</p>
+            <form onSubmit={submitChangeAdminPin}>
+              <label className="admin-pin-field">Current Admin PIN
+                <input type="password" inputMode="numeric" autoComplete="current-password" pattern="[0-9]{6}" maxLength={6} value={changePinCurrent} onChange={(event) => setChangePinCurrent(event.target.value.replace(/[^0-9]/g, ""))} required />
+              </label>
+              <label className="admin-pin-field">New Admin PIN
+                <input type="password" inputMode="numeric" autoComplete="new-password" pattern="[0-9]{6}" maxLength={6} value={changePinNew} onChange={(event) => setChangePinNew(event.target.value.replace(/[^0-9]/g, ""))} required />
+              </label>
+              <label className="admin-pin-field">Confirm New Admin PIN
+                <input type="password" inputMode="numeric" autoComplete="new-password" pattern="[0-9]{6}" maxLength={6} value={changePinConfirm} onChange={(event) => setChangePinConfirm(event.target.value.replace(/[^0-9]/g, ""))} required />
+              </label>
+              {changePinError && <p className="admin-pin-error" role="alert">{changePinError}</p>}
+              <button type="submit" className="admin-pin-submit" disabled={changePinBusy || changePinCurrent.length !== 6 || changePinNew.length !== 6 || changePinConfirm.length !== 6}>
+                {changePinBusy ? "UPDATING..." : "CHANGE ADMIN PIN"}
+              </button>
+            </form>
+            <small>For security, you will need to verify the new PIN again after changing it.</small>
           </section>
         </div>
       )}
