@@ -112,9 +112,12 @@ function DeviceForm({ device, onSave, onClose }) {
           <Input
             label="Serial ID"
             value={v.hardwareId}
-            onChange={(x) => set("hardwareId", x)}
+            onChange={(x) => set("hardwareId", x.replace(/[^A-Za-z0-9]/g, "").slice(0, 10).toUpperCase())}
             required
-            maxLength="40"
+            maxLength="10"
+            minLength="10"
+            pattern="[A-Za-z0-9]{10}"
+            title="Enter exactly 10 letters and numbers."
           />
           <Input
             label="SIM number"
