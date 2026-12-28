@@ -40,6 +40,11 @@ const commandSchema = z.object({
 });
 
 const isObjectId = (value) => mongoose.isValidObjectId(value);
+const getIndiaDateKey = () => {
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+  const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+  return `${values.year}-${values.month}-${values.day}`;
+};
 
 const simulatedResponses = {
   VALVE_OPEN: "OK: VALVE OPENED",
@@ -144,7 +149,7 @@ router.patch("/:id/valve-limits", requireAdminAccess, csrfSynchronisedProtection
     if (!isObjectId(req.params.id)) return res.status(400).json({ success: false, message: "Invalid device ID." });
     const validation = z.object({ open: z.number().int().min(0).max(1000), close: z.number().int().min(0).max(1000) }).safeParse(req.body);
     if (!validation.success) return res.status(400).json({ success: false, message: "Valve limits must be whole numbers between 0 and 1000." });
-    const today = new Date().toISOString().slice(0, 10);
+    const today = getIndiaDateKey();
     const device = await Device.findOneAndUpdate(
       { _id: req.params.id, userId: req.user._id },
       {
@@ -264,11 +269,14 @@ router.post(
         const limitPath = isOpenCommand ? "$valveLimits.open" : "$valveLimits.close";
         const currentCount = { $cond: [{ $eq: ["$valveUsage.date", today] }, { $ifNull: [countPath, 0] }, 0] };
         updatedDevice = await Device.findOneAndUpdate({
-          _id: device._id, userId: req.user._id,
+          _id: device._id, userId: req.user._id, open: !isOpenCommand,
           $expr: { $or: [{ $ne: ["$valveUsage.date", today] }, { $lt: [currentCount, { $ifNull: [limitPath, 4] }] }] },
         }, [{ $set: { open: isOpenCommand, lastCommunication: new Date(), "valveUsage.date": today, [countField]: { $add: [currentCount, 1] } } }], { returnDocument: "after", updatePipeline: true });
         if (!updatedDevice) {
           const latest = await Device.findById(device._id).lean();
+          if (latest && latest.open === isOpenCommand) {
+            return res.status(409).json({ success: false, code: "VALVE_ALREADY_IN_TARGET_STATE", message: `Valve is already ${isOpenCommand ? "open" : "closed"}.` });
+          }
           const limit = isOpenCommand ? latest?.valveLimits?.open ?? 4 : latest?.valveLimits?.close ?? 4;
           return res.status(429).json({ success: false, code: "VALVE_DAILY_LIMIT_REACHED", message: `Daily valve ${isOpenCommand ? "opening" : "closing"} limit reached. Remaining: 0 of ${limit}.` });
         }
