@@ -3,6 +3,7 @@ import "../styles/IoTDashboard.css";
 import { apiRequest } from "../api.js";
 
 const formatDeviceDate = (value) => value ? new Date(value).toLocaleString() : "Not yet communicated";
+const getLocalDateKey = () => { const now = new Date(); return now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0"); };
 const mapApiDevice = (device) => ({
   ...device,
   id: device._id || device.id,
@@ -538,7 +539,7 @@ function Controller({ device, label, onExecute, isAdmin }) {
 
 function Details({ device, label, onBack, onCommand, onControllerCommand, onUpdateLimits, busy, result, isAdmin }) {
   const [showAllActivity, setShowAllActivity] = useState(false);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = getLocalDateKey();
   const usage = device.valveUsage?.date === today ? device.valveUsage : { openCount: 0, closeCount: 0 };
   const openLimit = device.valveLimits?.open ?? 4;
   const closeLimit = device.valveLimits?.close ?? 4;
@@ -621,14 +622,14 @@ function Details({ device, label, onBack, onCommand, onControllerCommand, onUpda
           <div className="control-buttons">
             <button
               className="command-btn open-command"
-              disabled={!device.online || busy}
+              disabled={!device.online || busy || device.open || (usage.openCount || 0) >= openLimit}
               onClick={() => onCommand("open")}
             >
               ＋ <span>OPEN VALVE</span>
             </button>
             <button
               className="command-btn close-command"
-              disabled={!device.online || busy}
+              disabled={!device.online || busy || !device.open || (usage.closeCount || 0) >= closeLimit}
               onClick={() => onCommand("close")}
             >
               × <span>CLOSE VALVE</span>
