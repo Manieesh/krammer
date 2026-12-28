@@ -143,6 +143,22 @@ router.patch("/:id", requireAdminAccess, csrfSynchronisedProtection, async (req,
   }
 });
 
+// PATCH /api/devices/:id/night-mode (administrator only)
+router.patch("/:id/night-mode", requireAdminAccess, csrfSynchronisedProtection, async (req, res, next) => {
+  try {
+    if (!isObjectId(req.params.id)) return res.status(400).json({ success: false, message: "Invalid device ID." });
+    const validation = z.object({ enabled: z.boolean() }).safeParse(req.body);
+    if (!validation.success) return res.status(400).json({ success: false, message: "Night Mode must be enabled or disabled." });
+    const device = await Device.findOneAndUpdate(
+      { _id: req.params.id, userId: req.user._id },
+      { $set: { nightModeEnabled: validation.data.enabled } },
+      { returnDocument: "after", runValidators: true }
+    );
+    if (!device) return res.status(404).json({ success: false, message: "Device not found." });
+    return res.json({ success: true, message: "Night Mode setting updated.", device });
+  } catch (error) { next(error); }
+});
+
 // PATCH /api/devices/:id/valve-limits (administrator only)
 router.patch("/:id/valve-limits", requireAdminAccess, csrfSynchronisedProtection, async (req, res, next) => {
   try {
