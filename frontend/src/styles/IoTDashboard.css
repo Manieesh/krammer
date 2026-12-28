@@ -4072,3 +4072,44 @@ select,
 .iot-dashboard .activity-view-more:hover {
   background: #f4f3ff;
 }
+
+
+/* Per-device Night Mode controls in Admin > Controller Actions. */
+.iot-dashboard .night-mode-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin: 0 0 18px;
+  padding: 18px;
+  border: 1px solid #dedcf8;
+  border-radius: 12px;
+  background: #f8f7ff;
+}
+.iot-dashboard .night-mode-copy { min-width: 0; }
+.iot-dashboard .night-mode-title-row { display: flex; align-items: center; gap: 11px; }
+.iot-dashboard .night-mode-icon {
+  display: grid; place-items: center; flex: 0 0 38px;
+  width: 38px; height: 38px; border-radius: 10px;
+  background: #10069f; color: #fff; font-size: 22px;
+}
+.iot-dashboard .night-mode-title-row h4 { margin: 0 0 4px; color: #172033; font-size: 14px; }
+.iot-dashboard .night-mode-title-row p,
+.iot-dashboard .night-mode-description { margin: 0; color: #596579; font-size: 11px; line-height: 1.5; }
+.iot-dashboard .night-mode-description { margin-top: 11px; }
+.iot-dashboard .night-mode-copy > small { display: block; margin-top: 7px; color: #7b8494; font-size: 10px; line-height: 1.45; }
+.iot-dashboard .night-mode-control { display: flex; flex: 0 0 auto; flex-direction: column; align-items: flex-end; gap: 9px; }
+.iot-dashboard .night-mode-status { font-size: 9px; font-weight: 850; letter-spacing: .7px; }
+.iot-dashboard .night-mode-status.enabled { color: #15803d; }
+.iot-dashboard .night-mode-status.disabled { color: #b42318; }
+.iot-dashboard .night-mode-toggle {
+  min-width: 100px; min-height: 36px; padding: 0 13px;
+  border: 1px solid #10069f; border-radius: 7px;
+  background: #fff; color: #10069f; font-size: 11px; font-weight: 750; cursor: pointer;
+}
+.iot-dashboard .night-mode-toggle.is-enabled { background: #10069f; color: #fff; }
+.iot-dashboard .night-mode-toggle:disabled { cursor: wait; opacity: .6; }
+@media (max-width: 650px) {
+  .iot-dashboard .night-mode-card { align-items: flex-start; flex-direction: column; }
+  .iot-dashboard .night-mode-control { width: 100%; align-items: center; flex-direction: row; justify-content: space-between; }
+}
