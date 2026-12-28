@@ -156,7 +156,7 @@ function DeviceForm({ device, onSave, onClose }) {
   );
 }
 
-function Controller({ device, label, onExecute, isAdmin }) {
+function Controller({ device, label, onExecute, onNightModeToggle, nightModeSaving, isAdmin }) {
   const [tab, setTab] = useState(isAdmin ? "configuration" : "operations"),
     [preview, setPreview] = useState(""),
     [notice, setNotice] = useState("Generate a command for this device to preview it here.");
@@ -438,6 +438,29 @@ function Controller({ device, label, onExecute, isAdmin }) {
             <h3>Controller Actions</h3>
             <p>Manage controller operation and authorised mobile users.</p>
           </div>
+          <div className="night-mode-card">
+            <div className="night-mode-copy">
+              <div className="night-mode-title-row">
+                <span className="night-mode-icon" aria-hidden="true">☾</span>
+                <div>
+                  <h4>Night Mode</h4>
+                  <p>Scheduled window: 10:00 PM – 4:00 AM (IST).</p>
+                </div>
+              </div>
+              <p className="night-mode-description">Night Mode is enabled by default for every new device. Admins can override this setting per device.</p>
+              <small>SMS reception and automatic message release are not connected in this software version.</small>
+            </div>
+            <div className="night-mode-control">
+              <span className={"night-mode-status " + (device.nightModeEnabled !== false ? "enabled" : "disabled")}>
+                {device.nightModeEnabled !== false ? "ENABLED" : "DISABLED"}
+              </span>
+              <button type="button" className={"night-mode-toggle " + (device.nightModeEnabled !== false ? "is-enabled" : "")}
+                role="switch" aria-checked={device.nightModeEnabled !== false} disabled={nightModeSaving}
+                onClick={() => onNightModeToggle(device.nightModeEnabled === false)}>
+                {nightModeSaving ? "Saving..." : device.nightModeEnabled !== false ? "Disable" : "Enable"}
+              </button>
+            </div>
+          </div>
           <div className="feature-grid">
             {card(
               "04",
@@ -540,7 +563,7 @@ function Controller({ device, label, onExecute, isAdmin }) {
   );
 }
 
-function Details({ device, label, onBack, onCommand, onControllerCommand, onUpdateLimits, busy, result, isAdmin }) {
+function Details({ device, label, onBack, onCommand, onControllerCommand, onUpdateLimits, onNightModeToggle, nightModeSaving, busy, result, isAdmin }) {
   const [showAllActivity, setShowAllActivity] = useState(false);
   const today = getLocalDateKey();
   const usage = device.valveUsage?.date === today ? device.valveUsage : { openCount: 0, closeCount: 0 };
@@ -640,7 +663,7 @@ function Details({ device, label, onBack, onCommand, onControllerCommand, onUpda
           </div>
         </article>
       </div>
-      <Controller device={device} label={label} onExecute={onControllerCommand} isAdmin={isAdmin} />
+      <Controller device={device} label={label} onExecute={onControllerCommand} onNightModeToggle={onNightModeToggle} nightModeSaving={nightModeSaving} isAdmin={isAdmin} />
       <article className="detail-card command-response">
         <div className="response-heading">
           <h2>Command Response</h2>
@@ -703,6 +726,7 @@ export default function IoTDashboard({ user, onLogout }) {
     [manageSearch, setManageSearch] = useState(""),
     [editing, setEditing] = useState(null),
     [busy, setBusy] = useState(false),
+    [nightModeSaving, setNightModeSaving] = useState(false),
     [result, setResult] = useState(null),
     [accountOpen, setAccountOpen] = useState(false),
     [adminPinConfigured, setAdminPinConfigured] = useState(Boolean(user?.adminPinConfigured)),
@@ -873,6 +897,28 @@ export default function IoTDashboard({ user, onLogout }) {
       alert("Daily valve limits updated.");
     } catch (error) { alert(error.message || "Unable to update valve limits."); }
   }
+  async function updateNightMode(enabled) {
+    if (!selected) return;
+    if (!enabled) {
+      const accepted = window.confirm("Disabling Night Mode may increase overnight battery consumption and reduce battery life. Do you want to continue?");
+      if (!accepted) return;
+    }
+    setNightModeSaving(true);
+    try {
+      const data = await apiRequest("/devices/" + selected.id + "/night-mode", {
+        method: "PATCH",
+        body: JSON.stringify({ enabled }),
+      });
+      const saved = mapApiDevice(data.device);
+      setDevices((current) => current.map((d) => d.id === saved.id ? saved : d));
+      alert("Night Mode " + (enabled ? "enabled" : "disabled") + " successfully.");
+    } catch (error) {
+      alert(error.message || "Unable to update Night Mode.");
+    } finally {
+      setNightModeSaving(false);
+    }
+  }
+
   async function sendCommand(action) {
     if (!selected || busy) return;
     setBusy(true);
@@ -1343,6 +1389,8 @@ export default function IoTDashboard({ user, onLogout }) {
             onCommand={sendCommand}
             onControllerCommand={simulateControllerCommand}
             onUpdateLimits={updateValveLimits}
+            onNightModeToggle={updateNightMode}
+            nightModeSaving={nightModeSaving}
             busy={busy}
             result={result}
             isAdmin={adminAccessExpiresAt > Date.now()}
