@@ -805,6 +805,32 @@ export default function IoTDashboard({ user, onLogout }) {
     };
   }, []);
 
+  // Keep the visible mode synchronized with the server-side 10-minute PIN window.
+  useEffect(() => {
+    if (!adminAccessExpiresAt) return undefined;
+    const remaining = adminAccessExpiresAt - Date.now();
+    if (remaining <= 0) {
+      setAdminAccessExpiresAt(0);
+      setPage("dashboard");
+      setSelectedId(null);
+      setAdminPinModalOpen(false);
+      setChangePinOpen(false);
+      apiRequest("/auth/admin-pin/lock", { method: "POST" }).catch(() => {});
+      notify("Administrator access expired. Switched to User mode.");
+      return undefined;
+    }
+    const timer = window.setTimeout(() => {
+      setAdminAccessExpiresAt(0);
+      setPage("dashboard");
+      setSelectedId(null);
+      setAdminPinModalOpen(false);
+      setChangePinOpen(false);
+      apiRequest("/auth/admin-pin/lock", { method: "POST" }).catch(() => {});
+      notify("Administrator access expired. Switched to User mode.");
+    }, remaining);
+    return () => window.clearTimeout(timer);
+  }, [adminAccessExpiresAt]);
+
   const hasAdminAccess = adminAccessExpiresAt > Date.now();
 
   function requestAdminAccess() {
