@@ -212,9 +212,6 @@ function Controller({ device, label, onExecute, onNightModeToggle, nightModeSavi
       reject("Enter a valid alarm time before generating the command.");
       return;
     }
-    if (feature === "add" && !window.confirm(`User ${v.slot} may already have a registered mobile number. Adding this number will overwrite the existing number in User ${v.slot}. For a sixth user, select User 1 to replace User 1. Do you want to continue?`)) {
-      return;
-    }
     if (feature === "fota") {
       let firmware;
       try {
@@ -752,7 +749,23 @@ export default function IoTDashboard({ user, onLogout }) {
     [changePinNew, setChangePinNew] = useState(""),
     [changePinConfirm, setChangePinConfirm] = useState(""),
     [changePinError, setChangePinError] = useState(""),
-    [changePinBusy, setChangePinBusy] = useState(false);
+    [changePinBusy, setChangePinBusy] = useState(false),
+    [operationConfirmation, setOperationConfirmation] = useState(null);
+  const confirmationResolverRef = useRef(null);
+
+  function confirmOperation(title, message, confirmLabel = "OK") {
+    return new Promise((resolve) => {
+      confirmationResolverRef.current = resolve;
+      setOperationConfirmation({ title, message, confirmLabel });
+    });
+  }
+
+  function finishOperationConfirmation(accepted) {
+    const resolve = confirmationResolverRef.current;
+    confirmationResolverRef.current = null;
+    setOperationConfirmation(null);
+    resolve?.(accepted);
+  }
 
   // Always start in User mode after a page reload and revoke any
   // administrator unlock that was stored in the server-side session.
@@ -819,6 +832,8 @@ export default function IoTDashboard({ user, onLogout }) {
       setChangePinError("Your new PIN must be different from your current PIN.");
       return;
     }
+    const accepted = await confirmOperation("Change Administrator PIN?", "Your current Admin PIN will be replaced with the new PIN. Continue?");
+    if (!accepted) return;
     setChangePinBusy(true);
     try {
       await apiRequest("/auth/admin-pin/change", {
@@ -935,6 +950,8 @@ export default function IoTDashboard({ user, onLogout }) {
   async function saveDevice(v) {
     if (!v.name.trim() || !v.hardwareId.trim() || !v.sim.trim()) { alert("Please complete all device fields."); return; }
     const existing = Boolean(editing?._id || editing?.id);
+    const accepted = await confirmOperation(existing ? "Save Device Changes?" : "Add New Device?", existing ? "Save the updated device details?" : "Add this device to your Krammer device inventory?");
+    if (!accepted) return;
     try {
       const data = await apiRequest(existing ? "/devices/" + (editing._id || editing.id) : "/devices", {
         method: existing ? "PATCH" : "POST", body: JSON.stringify(v),
@@ -970,6 +987,8 @@ export default function IoTDashboard({ user, onLogout }) {
   }
   async function updateValveLimits(limits) {
     if (!selected) return;
+    const accepted = await confirmOperation("Update Valve Limits?", "Apply the new daily valve opening and closing limits for " + label(selected) + "?");
+    if (!accepted) return;
     try {
       const data = await apiRequest("/devices/" + selected.id + "/valve-limits", {
         method: "PATCH",
@@ -982,10 +1001,11 @@ export default function IoTDashboard({ user, onLogout }) {
   }
   async function updateNightMode(enabled) {
     if (!selected) return;
-    if (!enabled) {
-      const accepted = window.confirm("Disabling Night Mode may increase overnight battery consumption and reduce battery life. Do you want to continue?");
-      if (!accepted) return;
-    }
+    const message = enabled
+      ? "Enable Night Mode for " + label(selected) + "?"
+      : "Disable Night Mode for " + label(selected) + "? This may increase overnight battery consumption and reduce battery life.";
+    const accepted = await confirmOperation(enabled ? "Enable Night Mode?" : "Disable Night Mode?", message);
+    if (!accepted) return;
     setNightModeSaving(true);
     try {
       const data = await apiRequest("/devices/" + selected.id + "/night-mode", {
@@ -1004,6 +1024,8 @@ export default function IoTDashboard({ user, onLogout }) {
 
   async function sendCommand(action) {
     if (!selected || busy) return;
+    const accepted = await confirmOperation(action === "open" ? "Open Valve?" : "Close Valve?", "Confirm " + (action === "open" ? "opening" : "closing") + " the valve on " + label(selected) + "?");
+    if (!accepted) return;
     setBusy(true);
     try {
       const data = await apiRequest("/devices/" + selected.id + "/commands", {
@@ -1074,6 +1096,19 @@ export default function IoTDashboard({ user, onLogout }) {
           : feature === "add"
             ? { mobileNumber: values.mobile }
             : {};
+    const featureLabels = {
+      serial: "Update Serial Number", time: "Update Controller Clock", alarm: "Save Alarm Settings",
+      shutdown: "Update Shutdown Setting", clear: "Clear Controller Messages",
+      add: "Add Authorized Mobile Number", delete: "Delete Authorized Mobile Number",
+      alarminfo: "Request Alarm Information", info: "Request Controller Information",
+    };
+    const extra = feature === "add"
+      ? " This may overwrite the currently registered number in User " + values.slot + "."
+      : feature === "delete"
+        ? " This removes the authorized number assigned to User " + values.slot + "."
+        : "";
+    const accepted = await confirmOperation(featureLabels[feature] || "Confirm Controller Operation?", "Proceed with " + (featureLabels[feature] || "this controller operation").toLowerCase() + " for " + label(selected) + "?" + extra);
+    if (!accepted) return;
     try {
       const data = await apiRequest("/devices/" + selected.id + "/commands", {
         method: "POST",
@@ -1111,7 +1146,9 @@ export default function IoTDashboard({ user, onLogout }) {
 
   async function remove(id) {
     const device = devices.find((item) => item.id === id);
-    if (!device || !confirm("Delete " + label(device) + " from MongoDB? Command history will be retained.")) return;
+    if (!device) return;
+    const accepted = await confirmOperation("Delete Device?", "Delete " + label(device) + " from Krammer? Its command history will be retained.");
+    if (!accepted) return;
     try {
       await apiRequest("/devices/" + id, { method: "DELETE" });
       setDevices((current) => current.filter((item) => item.id !== id));
@@ -1166,6 +1203,24 @@ export default function IoTDashboard({ user, onLogout }) {
           <button type="button" className={page === "admin" || page === "manage" || (page === "device" && deviceReturnPage === "admin") ? "active" : ""} onClick={requestAdminAccess}>Admin</button>
         </nav>
       </header>
+      {operationConfirmation && (
+        <div className="dialog-backdrop" onMouseDown={(event) => {
+          if (event.target === event.currentTarget) finishOperationConfirmation(false);
+        }}>
+          <dialog open aria-modal="true" aria-labelledby="operation-confirm-title" className="device-dialog react-dialog">
+            <div className="dialog-heading">
+              <div>
+                <h2 id="operation-confirm-title">{operationConfirmation.title}</h2>
+                <p>{operationConfirmation.message}</p>
+              </div>
+            </div>
+            <div className="dialog-actions">
+              <button type="button" className="dialog-cancel" onClick={() => finishOperationConfirmation(false)}>Cancel</button>
+              <button type="button" className="add-device-btn" onClick={() => finishOperationConfirmation(true)}>{operationConfirmation.confirmLabel}</button>
+            </div>
+          </dialog>
+        </div>
+      )}
       {userSwitchConfirmOpen && (
         <div className="dialog-backdrop" onMouseDown={(event) => {
           if (event.target === event.currentTarget && !userSwitchBusy) setUserSwitchConfirmOpen(false);
@@ -1236,7 +1291,10 @@ export default function IoTDashboard({ user, onLogout }) {
                         <span>{user?.email || ""}</span>
                         <small>Signed in to Krammer</small>
                       </div>
-                      <button type="button" onClick={onLogout}>Sign out</button>
+                      <button type="button" onClick={async () => {
+                        const accepted = await confirmOperation("Sign Out?", "Are you sure you want to sign out of Krammer?");
+                        if (accepted) onLogout();
+                      }}>Sign out</button>
                     </div>
                   )}
                 </div>
@@ -1356,7 +1414,10 @@ export default function IoTDashboard({ user, onLogout }) {
                         <small>Administrator access active</small>
                       </div>
                       <button type="button" onClick={() => { setAccountOpen(false); setChangePinError(""); setChangePinOpen(true); }}>Change Admin PIN</button>
-                      <button type="button" onClick={onLogout}>Sign out</button>
+                      <button type="button" onClick={async () => {
+                        const accepted = await confirmOperation("Sign Out?", "Are you sure you want to sign out of Krammer?");
+                        if (accepted) onLogout();
+                      }}>Sign out</button>
                     </div>
                   )}
                 </div>
@@ -1472,7 +1533,10 @@ export default function IoTDashboard({ user, onLogout }) {
                         <small>Signed in to Krammer</small>
                       </div>
                       {hasAdminAccess && <button type="button" role="menuitem" onClick={() => { setAccountOpen(false); setChangePinError(""); setChangePinOpen(true); }}>Change Admin PIN</button>}
-                      <button type="button" role="menuitem" onClick={onLogout}>Sign out</button>
+                      <button type="button" role="menuitem" onClick={async () => {
+                        const accepted = await confirmOperation("Sign Out?", "Are you sure you want to sign out of Krammer?");
+                        if (accepted) onLogout();
+                      }}>Sign out</button>
                     </div>
                   )}
                 </div>
