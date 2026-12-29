@@ -18,16 +18,32 @@ async function requireAuth(req, res, next) {
       user.accountStatus !== "active" ||
       (req.session.sessionVersion ?? 0) !== (user.sessionVersion || 0)
     ) {
-      return res.status(401).json({
-        success: false,
-        message: "Your session is no longer valid. Please sign in again.",
+      if (!req.session) {
+        return res.status(401).json({
+          success: false,
+          message: "Your session is no longer valid. Please sign in again.",
+        });
+      }
+
+      return req.session.destroy((error) => {
+        if (error) return next(error);
+        res.clearCookie("krammer.sid", {
+          httpOnly: true,
+          secure: process.env.NODE_ENV === "production",
+          sameSite: "lax",
+          path: "/",
+        });
+        return res.status(401).json({
+          success: false,
+          message: "Your session is no longer valid. Please sign in again.",
+        });
       });
     }
 
     req.user = user;
-    next();
+    return next();
   } catch (error) {
-    next(error);
+    return next(error);
   }
 }
 
