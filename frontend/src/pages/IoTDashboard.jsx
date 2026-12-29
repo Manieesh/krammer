@@ -626,7 +626,7 @@ function Details({ device, label, onBack, onCommand, onControllerCommand, onUpda
             <div className="pipeline-label pipeline-out">OUTLET</div>
           </div>
           <div className="valve-daily-usage">
-            <div><strong>Today's valve allowance</strong><span>Daily limits reset automatically at 12:00 AM (midnight) IST.</span><span>Opening: {Math.max(0, openLimit - (usage.openCount || 0))} / {openLimit} remaining</span><span>Closing: {Math.max(0, closeLimit - (usage.closeCount || 0))} / {closeLimit} remaining</span></div>
+            <div><strong>Configured daily command limits · Simulation only</strong><span>These are configured limits, not verified physical valve usage.</span><span>Live hardware usage tracking is not connected.</span><span>Opening allowance: {Math.max(0, openLimit - (usage.openCount || 0))} / {openLimit}</span><span>Closing allowance: {Math.max(0, closeLimit - (usage.closeCount || 0))} / {closeLimit}</span></div>
             {isAdmin && <form className="valve-limit-editor" onSubmit={(event) => { event.preventDefault(); onUpdateLimits({ open: Number(limitOpen), close: Number(limitClose) }); }}>
               <label>Daily open limit<input type="number" min="0" max="1000" step="1" value={limitOpen} onChange={(event) => setLimitOpen(event.target.value)} required /></label>
               <label>Daily close limit<input type="number" min="0" max="1000" step="1" value={limitClose} onChange={(event) => setLimitClose(event.target.value)} required /></label>
