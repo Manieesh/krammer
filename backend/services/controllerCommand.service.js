@@ -20,17 +20,28 @@ const customerAllowedCommands = new Set([
 export function buildControllerCommand(commandType, parameters = {}) {
   if (commandType === "SERIAL_UPDATE") {
     const serial = String(parameters.serialNumber || "");
-    if (!/^\d{10}$/.test(serial)) throw new Error("Serial number must contain exactly 10 digits.");
-    return \`*SL,\${serial},$\`;
+    if (!/^\\d{10}$/.test(serial)) {
+      throw new Error("Serial number must contain exactly 10 digits.");
+    }
+    return "*SL," + serial + ",$";
   }
 
   if (commandType === "CLOCK_UPDATE") {
     const { hour, minute, second, day, month, year, weekday } = parameters;
     const values = [hour, minute, second, day, month, year, weekday];
-    if (!values.every(Number.isInteger) || hour < 0 || hour > 23 || minute < 0 || minute > 59 || second < 0 || second > 59 || day < 1 || day > 31 || month < 1 || month > 12 || year < 2000 || year > 2099 || weekday < 0 || weekday > 6) {
+    if (
+      !values.every(Number.isInteger) ||
+      hour < 0 || hour > 23 ||
+      minute < 0 || minute > 59 ||
+      second < 0 || second > 59 ||
+      day < 1 || day > 31 ||
+      month < 1 || month > 12 ||
+      year < 2000 || year > 2099 ||
+      weekday < 0 || weekday > 6
+    ) {
       throw new Error("Clock parameters are invalid.");
     }
-    return \`*SETTIME,\${hour},\${minute},\${second},\${day},\${month},\${year},\${weekday},$\`;
+    return "*SETTIME," + values.join(",") + ",$";
   }
 
   if (commandType === "ALARM_UPDATE") {
@@ -39,11 +50,15 @@ export function buildControllerCommand(commandType, parameters = {}) {
 
   if (commandType === "ADD_AUTHORIZED_NUMBER") {
     const mobile = String(parameters.mobileNumber || "");
-    if (!/^\d{10}$/.test(mobile)) throw new Error("Authorised mobile number must contain exactly 10 digits.");
-    return \`*ADDCTRL,1,\${mobile},$\`;
+    if (!/^\\d{10}$/.test(mobile)) {
+      throw new Error("Authorised mobile number must contain exactly 10 digits.");
+    }
+    return "*ADDCTRL,1," + mobile + ",$";
   }
 
-  if (commandType === "DELETE_AUTHORIZED_NUMBER") return "*DELCTRL,1,$";
+  if (commandType === "DELETE_AUTHORIZED_NUMBER") {
+    return "*DELCTRL,1,$";
+  }
 
   const payload = fixedCommands[commandType];
   if (typeof payload === "string") return payload;
@@ -55,5 +70,5 @@ export function isCustomerCommandAllowed(commandType) {
 }
 
 export function getSimulationResponse(commandType) {
-  return \`SIMULATION ONLY: \${commandType} was validated. No SMS was sent and no controller action occurred.\`;
+  return "SIMULATION ONLY: " + commandType + " was validated. No SMS was sent and no controller action occurred.";
 }
