@@ -255,7 +255,7 @@ router.post("/:id/commands", csrfSynchronisedProtection, async (req, res, next) 
     let transport = { status: "simulation_only", smsBatchId: null, response: "" };
 
     if (liveSmsEnabled) {
-      const recipient = String(device.sim || "").replace(/[\\s()-]/g, "");
+      const recipient = String(device.sim || "").replace(/[\s()-]/g, "");
       if (!/^\\+?[1-9]\\d{7,14}$/.test(recipient)) {
         return res.status(400).json({
           success: false,
@@ -265,7 +265,7 @@ router.post("/:id/commands", csrfSynchronisedProtection, async (req, res, next) 
       }
       try {
         const result = await sendTextbeeSms({
-          recipient: recipient.startsWith("+") ? recipient : `+91${recipient}`,
+          recipient: recipient.startsWith("+") ? recipient : recipient.length === 10 ? `+91${recipient}` : `+${recipient}`,
           message: commandPayload,
         });
         transport = {
