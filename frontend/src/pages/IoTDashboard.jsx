@@ -134,7 +134,7 @@ function DeviceForm({ device, onSave, onClose }) {
             onChange={(x) => set("sim", x.replace(/[^0-9+]/g, "").replace(/(?!^)\+/g, "").slice(0, 16))}
             required
             maxLength="16"
-            pattern="\\+?[1-9][0-9]{7,14}"
+            pattern="\+?[1-9][0-9]{7,14}"
             title="Enter 8 to 15 digits, optionally starting with +."
             placeholder="Enter controller SIM number"
           />
