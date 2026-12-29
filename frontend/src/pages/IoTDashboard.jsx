@@ -1141,6 +1141,18 @@ export default function IoTDashboard({ user, onLogout }) {
               ← Back to Dashboard
             </button>
           )}
+          {page === "manage" && (
+            <button
+              type="button"
+              className="back-dashboard-nav"
+              onClick={() => {
+                setPage("admin");
+                setAccountOpen(false);
+              }}
+            >
+              ← Back to Admin Dashboard
+            </button>
+          )}
           <button type="button" className={page === "dashboard" || (page === "device" && deviceReturnPage === "dashboard") ? "active" : ""} onClick={async () => {
             setAdminAccessExpiresAt(0);
             setPage("dashboard");
@@ -1403,13 +1415,6 @@ export default function IoTDashboard({ user, onLogout }) {
                 <p>Add, edit, remove and review registered IoT devices.</p>
               </div>
               <div className="dashboard-header-actions">
-                <button
-                  type="button"
-                  className="table-action"
-                  onClick={() => { setPage("admin"); setAccountOpen(false); }}
-                >
-                  ← Back to Admin Dashboard
-                </button>
                 <button type="button" className="add-device-btn" onClick={(event) => openDeviceForm({}, event)}>
                   ＋ Add Device
                 </button>
