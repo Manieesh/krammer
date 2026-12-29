@@ -737,7 +737,7 @@ export default function IoTDashboard({ user, onLogout }) {
     [result, setResult] = useState(null),
     [accountOpen, setAccountOpen] = useState(false),
     [adminPinConfigured, setAdminPinConfigured] = useState(Boolean(user?.adminPinConfigured)),
-    [adminAccessExpiresAt, setAdminAccessExpiresAt] = useState(Number(user?.adminAccessExpiresAt || 0)),
+    [adminAccessExpiresAt, setAdminAccessExpiresAt] = useState(0),
     [adminPinModalOpen, setAdminPinModalOpen] = useState(false),
     [adminPin, setAdminPin] = useState(""),
     [currentPassword, setCurrentPassword] = useState(""),
@@ -749,6 +749,22 @@ export default function IoTDashboard({ user, onLogout }) {
     [changePinConfirm, setChangePinConfirm] = useState(""),
     [changePinError, setChangePinError] = useState(""),
     [changePinBusy, setChangePinBusy] = useState(false);
+
+  // Always start in User mode after a page reload and revoke any
+  // administrator unlock that was stored in the server-side session.
+  useEffect(() => {
+    let active = true;
+    apiRequest("/auth/admin-pin/lock", { method: "POST" })
+      .catch(() => {
+        // Local state remains locked if the server request fails.
+      })
+      .finally(() => {
+        if (active) setAdminAccessExpiresAt(0);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const hasAdminAccess = adminAccessExpiresAt > Date.now();
 
@@ -1091,11 +1107,15 @@ export default function IoTDashboard({ user, onLogout }) {
           <div><strong>KRAMMER</strong><span>DEVICE MANAGEMENT</span></div>
         </div>
         <nav className="krammer-role-navigation" aria-label="Account mode">
-          <button type="button" className={page === "dashboard" || (page === "device" && deviceReturnPage === "dashboard") ? "active" : ""} onClick={() => {
-            if (adminAccessExpiresAt > Date.now()) apiRequest("/auth/admin-pin/lock", { method: "POST" }).catch(() => {});
+          <button type="button" className={page === "dashboard" || (page === "device" && deviceReturnPage === "dashboard") ? "active" : ""} onClick={async () => {
             setAdminAccessExpiresAt(0);
             setPage("dashboard");
             setSelectedId(null);
+            try {
+              await apiRequest("/auth/admin-pin/lock", { method: "POST" });
+            } catch {
+              // Keep the UI locked if the request cannot complete.
+            }
           }}>User</button>
           <button type="button" className={page === "admin" || page === "manage" || (page === "device" && deviceReturnPage === "admin") ? "active" : ""} onClick={requestAdminAccess}>Admin</button>
         </nav>
