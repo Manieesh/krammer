@@ -403,33 +403,11 @@ function Controller({ device, label, onExecute, onNightModeToggle, onNotify, nig
                 )}
               </div>
             )}
-            {card(
-              "03",
-              "Configure Alarm",
-              "Configure one of the six supported alarms.",
-              "alarm",
-              <>
-                {sel(
-                  "Alarm number",
-                  "alarm",
-                  Array.from({ length: 6 }, (_, i) => [String(i + 1), String(i + 1)])
-                )}
-                {sel("Alarm state", "enabled", [
-                  ["1", "Enabled"],
-                  ["0", "Disabled"],
-                ])}
-                {sel("Valve state", "valve", [
-                  ["1", "OPEN"],
-                  ["0", "CLOSE"],
-                ])}
-                {inp("Time", "alarmTime", "time", { required: true })}
-                {sel("Weekday scheduling", "weekdayEnabled", [
-                  ["0", "Disabled"],
-                  ["1", "Enabled"],
-                ])}
-                {sel("Weekday", "alarmWeekday", dayOpts)}
-              </>
-            )}
+            <article className="feature-card feature-card-unavailable">
+              <div className="feature-title"><span>03</span><h3>Alarm Configuration</h3></div>
+              <p>Unavailable until the controller firmware command format is confirmed and tested.</p>
+              <p className="feature-note">Existing alarm information can still be requested. Configuration commands are not enabled in this version.</p>
+            </article>
             {isAdmin && card(
               "08",
               "Get Alarm Information",
@@ -1120,7 +1098,7 @@ export default function IoTDashboard({ user, onLogout }) {
 
   async function simulateControllerCommand(_previewCommand, feature, values = {}) {
     if (!selected) return;
-    const customerFeatures = new Set(["alarm", "alarminfo", "shutdown"]);
+    const customerFeatures = new Set(["alarminfo", "shutdown"]);
     if (!customerFeatures.has(feature) && adminAccessExpiresAt <= Date.now()) {
       setAdminPin("");
       setCurrentPassword("");
