@@ -1443,7 +1443,19 @@ export default function IoTDashboard({ user, onLogout }) {
                 </div>
                 <div className="mobile-device-list" aria-label="Device inventory cards">
                   {managed.map((d) => (
-                    <article className="mobile-device-card" key={d.id}>
+                    <article
+                      className="mobile-device-card"
+                      key={d.id}
+                      role="link"
+                      tabIndex={0}
+                      onClick={() => openDevice(d.id)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          openDevice(d.id);
+                        }
+                      }}
+                    >
                       <div className="mobile-device-card-heading">
                         <strong>{label(d)}</strong>
                         <span className={"status " + (d.online ? "" : "offline")}>{d.online ? "Online" : "Offline"}</span>
@@ -1454,9 +1466,9 @@ export default function IoTDashboard({ user, onLogout }) {
                         <div><dt>Valve</dt><dd className={d.open ? "mobile-valve-open" : "mobile-valve-closed"}>{d.open ? "OPEN" : "CLOSED"}</dd></div>
                       </dl>
                       <div className="mobile-device-actions">
-                        <button type="button" className="table-action" onClick={(event) => openDeviceForm(d, event)}>Edit</button>
-                        <button type="button" className="table-action danger" onClick={() => remove(d.id)}>Delete</button>
-                        <button type="button" className="table-action" onClick={() => openDevice(d.id)}>View</button>
+                        <button type="button" className="table-action" onClick={(event) => { event.stopPropagation(); openDeviceForm(d, event); }}>Edit</button>
+                        <button type="button" className="table-action danger" onClick={(event) => { event.stopPropagation(); remove(d.id); }}>Delete</button>
+                        <button type="button" className="table-action" onClick={(event) => { event.stopPropagation(); openDevice(d.id); }}>View</button>
                       </div>
                     </article>
                   ))}
@@ -1476,7 +1488,18 @@ export default function IoTDashboard({ user, onLogout }) {
                     </thead>
                     <tbody>
                       {managed.map((d) => (
-                        <tr key={d.id}>
+                        <tr
+                          key={d.id}
+                          tabIndex={0}
+                          className="manage-device-row"
+                          onClick={() => openDevice(d.id)}
+                          onKeyDown={(event) => {
+                            if (event.key === "Enter" || event.key === " ") {
+                              event.preventDefault();
+                              openDevice(d.id);
+                            }
+                          }}
+                        >
                           <td>
                             <strong>{label(d)}</strong>
                           </td>
@@ -1493,10 +1516,10 @@ export default function IoTDashboard({ user, onLogout }) {
                             </span>
                           </td>
                           <td>
-                            <button className="table-action" onClick={(event) => openDeviceForm(d, event)}>
+                            <button className="table-action" onClick={(event) => { event.stopPropagation(); openDeviceForm(d, event); }}>
                               Edit
                             </button>
-                            <button className="table-action danger" onClick={() => remove(d.id)}>
+                            <button className="table-action danger" onClick={(event) => { event.stopPropagation(); remove(d.id); }}>
                               Delete
                             </button>
                             <button className="table-action" onClick={() => openDevice(d.id)}>
