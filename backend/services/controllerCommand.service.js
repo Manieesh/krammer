@@ -4,7 +4,6 @@ const fixedCommands = Object.freeze({
   VALVE_STATUS: "*GET_STATUS,$",
   ALARM_INFO: "*ALARMINFO$",
   CONTROLLER_INFO: "*CTRLINFO$",
-  SHUTDOWN_UPDATE: "*SHUTDOWN,1,$",
   CLEAR_MESSAGES: "*CLEARMSG$",
 });
 
@@ -18,6 +17,13 @@ const customerAllowedCommands = new Set([
 ]);
 
 export function buildControllerCommand(commandType, parameters = {}) {
+  if (commandType === "SHUTDOWN_UPDATE") {
+    if (typeof parameters.enabled !== "boolean") {
+      throw new Error("Shutdown command requires an enabled boolean.");
+    }
+    return parameters.enabled ? "*SHUTDOWN,1,$" : "*SHUTDOWN,0,$";
+  }
+
   if (commandType === "SERIAL_UPDATE") {
     const serial = String(parameters.serialNumber || "");
     if (!/^[0-9]{10}$/.test(serial)) {
