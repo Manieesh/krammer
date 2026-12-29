@@ -969,29 +969,37 @@ export default function IoTDashboard({ user, onLogout }) {
   async function sendCommand(action) {
     if (!selected || busy) return;
     setBusy(true);
-    const command = action === "open" ? "*VALVEOPEN$" : "*VALVECLOSE$";
     try {
       const data = await apiRequest("/devices/" + selected.id + "/commands", {
         method: "POST",
-        body: JSON.stringify({ commandType: action === "open" ? "VALVE_OPEN" : "VALVE_CLOSE", commandPayload: command, parameters: {} }),
+        body: JSON.stringify({ commandType: action === "open" ? "VALVE_OPEN" : "VALVE_CLOSE", parameters: {} }),
       });
-      const saved = mapApiDevice(data.device);
-      setDevices((current) => current.map((d) => d.id === saved.id ? saved : d));
-      setResult({ processing: "Completed · Simulated", outgoingSms: "Not sent · Software simulation", incomingSms: data.command.response, acknowledgement: "Simulated response · No hardware acknowledgement", command, timestamp: formatDeviceDate(data.command.createdAt) });
+      const command = data.command.commandPayload;
+      setResult({
+        processing: "Validated · Simulation only",
+        outgoingSms: "Not sent · SMS transport disabled",
+        incomingSms: data.command.response,
+        acknowledgement: "Not received · Hardware not contacted",
+        command,
+        timestamp: formatDeviceDate(data.command.createdAt),
+      });
       const history = await apiRequest("/devices/" + selected.id + "/commands?limit=50");
-      const activity = (history.commands || []).flatMap((entry) => {
-        const time = formatDeviceDate(entry.createdAt);
-        const rows = [{ id: entry._id + "-out", time, direction: "OUTGOING", command: entry.commandPayload, status: "Processed · Simulated" }];
-        if (entry.response) rows.push({ id: entry._id + "-in", time: formatDeviceDate(entry.processedAt || entry.updatedAt), direction: "INCOMING", command: entry.response, status: "Controller reply · Simulated" });
-        return rows;
-      });
+      const activity = (history.commands || []).map((entry) => ({
+        id: entry._id,
+        time: formatDeviceDate(entry.createdAt),
+        direction: "OUTGOING",
+        command: entry.commandPayload,
+        status: entry.status === "simulated_success" ? "Validated · Simulation only" : entry.status,
+      }));
       setDevices((current) => current.map((d) => d.id === selected.id ? { ...d, activity } : d));
     } catch (error) {
-      setResult({ processing: "Failed", outgoingSms: "Not sent", incomingSms: error.message || "Command request failed.", acknowledgement: "Not acknowledged", command, timestamp: new Date().toLocaleString() });
-    } finally { setBusy(false); }
+      setResult({ processing: "Rejected", outgoingSms: "Not sent", incomingSms: error.message || "Command request failed.", acknowledgement: "Not received", command: "Not generated", timestamp: new Date().toLocaleString() });
+    } finally {
+      setBusy(false);
+    }
   }
 
-  async function simulateControllerCommand(command, feature, parameters = {}) {
+  async function simulateControllerCommand(_previewCommand, feature, values = {}) {
     if (!selected) return;
     const customerFeatures = new Set(["alarm", "alarminfo", "shutdown"]);
     if (!customerFeatures.has(feature) && adminAccessExpiresAt <= Date.now()) {
@@ -1001,23 +1009,67 @@ export default function IoTDashboard({ user, onLogout }) {
       setAdminPinModalOpen(true);
       return;
     }
-    const types = { serial: "SERIAL_UPDATE", time: "CLOCK_UPDATE", alarm: "ALARM_UPDATE", shutdown: "SHUTDOWN_UPDATE", clear: "CLEAR_MESSAGES", add: "ADD_AUTHORIZED_NUMBER", delete: "DELETE_AUTHORIZED_NUMBER", alarminfo: "ALARM_INFO", info: "CONTROLLER_INFO", fota: "FIRMWARE_UPDATE" };
+    const types = {
+      serial: "SERIAL_UPDATE",
+      time: "CLOCK_UPDATE",
+      alarm: "ALARM_UPDATE",
+      shutdown: "SHUTDOWN_UPDATE",
+      clear: "CLEAR_MESSAGES",
+      add: "ADD_AUTHORIZED_NUMBER",
+      delete: "DELETE_AUTHORIZED_NUMBER",
+      alarminfo: "ALARM_INFO",
+      info: "CONTROLLER_INFO",
+    };
+    const commandType = types[feature];
+    if (!commandType) {
+      setResult({ processing: "Unavailable", outgoingSms: "Not sent", incomingSms: "This controller function is not enabled until its protocol is verified.", acknowledgement: "Not received", command: "Not generated", timestamp: new Date().toLocaleString() });
+      return;
+    }
+    const parameters = feature === "serial"
+      ? { serialNumber: values.serial }
+      : feature === "time"
+        ? (() => {
+            const [year, month, day] = values.date.split("-").map(Number);
+            const [hour, minute] = values.time.split(":").map(Number);
+            return { year, month, day, hour, minute, second: 0, weekday: Number(values.weekday) };
+          })()
+        : feature === "shutdown"
+          ? { enabled: values.shutdown === "1" }
+          : feature === "add"
+            ? { mobileNumber: values.mobile }
+            : {};
     try {
       const data = await apiRequest("/devices/" + selected.id + "/commands", {
         method: "POST",
-        body: JSON.stringify({ commandType: types[feature] || "CUSTOM", commandPayload: command, parameters: { ...parameters, feature } }),
+        body: JSON.stringify({ commandType, parameters }),
       });
-      setResult({ processing: "Completed · Simulated", outgoingSms: "Not sent · Software simulation", incomingSms: data.command.response, acknowledgement: "Simulated response · No hardware acknowledgement", command, timestamp: formatDeviceDate(data.command.createdAt) });
+      const command = data.command.commandPayload;
+      setResult({
+        processing: "Validated · Simulation only",
+        outgoingSms: "Not sent · SMS transport disabled",
+        incomingSms: data.command.response,
+        acknowledgement: "Not received · Hardware not contacted",
+        command,
+        timestamp: formatDeviceDate(data.command.createdAt),
+      });
       const history = await apiRequest("/devices/" + selected.id + "/commands?limit=50");
-      const activity = (history.commands || []).flatMap((entry) => {
-        const time = formatDeviceDate(entry.createdAt);
-        const rows = [{ id: entry._id + "-out", time, direction: "OUTGOING", command: entry.commandPayload, status: "Processed · Simulated" }];
-        if (entry.response) rows.push({ id: entry._id + "-in", time: formatDeviceDate(entry.processedAt || entry.updatedAt), direction: "INCOMING", command: entry.response, status: "Controller reply · Simulated" });
-        return rows;
-      });
+      const activity = (history.commands || []).map((entry) => ({
+        id: entry._id,
+        time: formatDeviceDate(entry.createdAt),
+        direction: "OUTGOING",
+        command: entry.commandPayload,
+        status: entry.status === "simulated_success" ? "Validated · Simulation only" : entry.status,
+      }));
       setDevices((current) => current.map((d) => d.id === selected.id ? { ...d, activity } : d));
     } catch (error) {
-      setResult({ processing: "Failed", outgoingSms: "Not sent", incomingSms: error.message || "Command request failed.", acknowledgement: "Not acknowledged", command, timestamp: new Date().toLocaleString() });
+      setResult({
+        processing: "Rejected",
+        outgoingSms: "Not sent",
+        incomingSms: error.message || "Command request failed.",
+        acknowledgement: "Not received",
+        command: "Not generated",
+        timestamp: new Date().toLocaleString(),
+      });
     }
   }
 
