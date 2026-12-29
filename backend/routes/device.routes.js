@@ -16,7 +16,7 @@ router.use(requireAuth);
 const createDeviceSchema = z.object({
   name: z.string().trim().min(1).max(40),
   hardwareId: z.string().trim().toUpperCase().regex(/^[A-Z0-9]{10}$/, "Serial ID must contain exactly 10 letters and numbers."),
-  sim: z.string().trim().min(1).max(20),
+  sim: z.string().trim().regex(/^\+?[1-9][0-9]{7,14}$/, "Enter a valid SIM number with 8 to 15 digits, optionally starting with +."),
   online: z.boolean().optional().default(false),
   open: z.boolean().optional().default(false),
 });
@@ -24,7 +24,7 @@ const createDeviceSchema = z.object({
 const updateDeviceSchema = z.object({
   name: z.string().trim().min(1).max(40).optional(),
   hardwareId: z.string().trim().toUpperCase().regex(/^[A-Z0-9]{10}$/, "Serial ID must contain exactly 10 letters and numbers.").optional(),
-  sim: z.string().trim().min(1).max(20).optional(),
+  sim: z.string().trim().regex(/^\+?[1-9][0-9]{7,14}$/, "Enter a valid SIM number with 8 to 15 digits, optionally starting with +.").optional(),
   online: z.boolean().optional(),
   open: z.boolean().optional(),
 }).refine((value) => Object.keys(value).length > 0);
