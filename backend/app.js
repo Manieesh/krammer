@@ -15,6 +15,8 @@ import errorHandler from "./middleware/errorHandler.js";
 import sessionMiddleware from "./config/session.js";
 
 const app = express();
+// Trust the single reverse-proxy hop used by ngrok in local webhook testing.
+app.set("trust proxy", 1);
 
 app.disable("x-powered-by");
 app.use(helmet());
