@@ -1753,7 +1753,7 @@ export default function IoTDashboard({ user, onLogout }) {
         <div className="admin-pin-overlay" role="presentation">
           <section className="admin-pin-dialog" role="dialog" aria-modal="true" aria-labelledby="admin-pin-title">
             <button type="button" className="admin-pin-close" onClick={() => setAdminPinModalOpen(false)} aria-label="Close">×</button>
-            <div className="admin-pin-mark">K</div>
+            <div className="admin-pin-mark"><img src="/krammer-symbol.svg" alt="Krammer logo" /></div>
             <h2 id="admin-pin-title">{adminPinConfigured ? "Administrator Verification" : "Set Administrator PIN"}</h2>
             <p>{adminPinConfigured ? "Enter your six-digit PIN to unlock administrator features for 10 minutes." : "Confirm your account password and create a six-digit PIN for administrator access."}</p>
             {!adminPinConfigured && (
