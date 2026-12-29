@@ -801,6 +801,7 @@ export default function IoTDashboard({ user, onLogout }) {
     if (hasAdminAccess) {
       setPage("admin");
       setSelectedId(null);
+      notify("Switched to Admin mode.");
       return;
     }
     setAdminPin("");
@@ -824,8 +825,11 @@ export default function IoTDashboard({ user, onLogout }) {
       setPage("admin");
       setSelectedId(null);
       setAccountOpen(false);
+      notify("Switched to Admin mode successfully.");
     } catch (error) {
-      setAdminPinError(error.message || "Unable to verify administrator PIN.");
+      const message = error.message || "Unable to verify administrator PIN.";
+      setAdminPinError(message);
+      notify(message, "error");
     } finally {
       setAdminPinBusy(false);
     }
@@ -971,6 +975,7 @@ export default function IoTDashboard({ user, onLogout }) {
       const saved = mapApiDevice(data.device);
       setDevices((current) => existing ? current.map((d) => d.id === saved.id ? saved : d) : [saved, ...current]);
       setEditing(null);
+      notify(existing ? "Device details updated successfully." : "Device added successfully.");
     } catch (error) { notify(error.message || "Unable to save device.", "error"); }
   }
   useEffect(() => {
