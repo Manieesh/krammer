@@ -198,8 +198,8 @@ function Controller({ device, label, onExecute, onNightModeToggle, onNotify, nig
       setNotice("Not generated · " + message);
       onNotify?.(message, "error");
     };
-    if (feature === "serial" && !/^[A-Za-z0-9_-]{1,10}$/.test(v.serial.trim())) {
-      reject("Serial number must be 1–10 letters, numbers, underscores or hyphens.");
+    if (feature === "serial" && !/^[A-Za-z0-9]{10}$/.test(v.serial.trim())) {
+      reject("Serial number must contain exactly 10 letters and numbers.");
       return;
     }
     const dateParts = v.date.split("-").map(Number);
