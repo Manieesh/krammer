@@ -451,7 +451,7 @@ function Controller({ device, label, onExecute, onNightModeToggle, nightModeSavi
                 </div>
               </div>
               <p className="night-mode-description">Night Mode is enabled by default for every new device. Admins can override this setting per device.</p>
-              <small>SMS reception and automatic message release are not connected in this software version.</small>
+              <small>Controller message reception is not connected in this software version.</small>
             </div>
             <div className="night-mode-control">
               <span className={"night-mode-status " + (device.nightModeEnabled !== false ? "enabled" : "disabled")}>
@@ -559,11 +559,11 @@ function Controller({ device, label, onExecute, onNightModeToggle, nightModeSavi
         </section>
       )}
       <div className="sms-preview">
-        <h3>SMS Command Preview</h3>
+        <h3>Controller Command Preview</h3>
         <p>{notice}</p>
         <code className="sms-command-output">{preview || "No command generated"}</code>
         <p className="sms-safety-note">
-          Preview only. SMS sending is not connected; no command has been sent.
+          Preview only. Hardware communication is not connected; no command has been sent.
         </p>
       </div>
     </section>
@@ -679,7 +679,7 @@ function Details({ device, label, onBack, onCommand, onControllerCommand, onUpda
         <div className="response-grid">
           {[
             ["↻", "Command Processing", result?.processing || "Not started"],
-            ["SMS", "SMS Delivery", result?.outgoingSms || "No command sent"],
+            ["SMS", "Command Transport", result?.outgoingSms || "No command sent"],
             ["✓", "Hardware Acknowledgement", result?.acknowledgement || "Not received"],
           ].map(([ic, t, val]) => (
             <div className={"response-indicator " + (result ? "" : "neutral")} key={t}>
@@ -687,7 +687,7 @@ function Details({ device, label, onBack, onCommand, onControllerCommand, onUpda
               <div>
                 <small>{t}</small>
                 <b>{val}</b>
-                {t === "SMS Delivery" && (
+                {t === "Command Transport" && (
                   <span className="response-detail">
                     Incoming: {result?.incomingSms || "No response"}
                   </span>
@@ -977,7 +977,7 @@ export default function IoTDashboard({ user, onLogout }) {
       const command = data.command.commandPayload;
       setResult({
         processing: "Validated · Simulation only",
-        outgoingSms: "Not sent · SMS transport disabled",
+        outgoingSms: "Not transmitted · simulation only",
         incomingSms: data.command.response,
         acknowledgement: "Not received · Hardware not contacted",
         command,
@@ -1046,7 +1046,7 @@ export default function IoTDashboard({ user, onLogout }) {
       const command = data.command.commandPayload;
       setResult({
         processing: "Validated · Simulation only",
-        outgoingSms: "Not sent · SMS transport disabled",
+        outgoingSms: "Not transmitted · simulation only",
         incomingSms: data.command.response,
         acknowledgement: "Not received · Hardware not contacted",
         command,
