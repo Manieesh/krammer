@@ -4229,3 +4229,21 @@ select,
     font-size: 12px;
   }
 }
+
+/* Use the official Krammer symbol artwork in the confirmation popup */
+.iot-dashboard .operation-confirm-mark {
+  width: 66px;
+  height: 64px;
+  margin-bottom: 13px;
+  padding: 0;
+  overflow: visible;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.iot-dashboard .operation-confirm-mark img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
