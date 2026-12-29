@@ -671,7 +671,7 @@ function Details({ device, label, onBack, onCommand, onControllerCommand, onUpda
                 <b>{val}</b>
                 {t === "Command Transport" && (
                   <span className="response-detail">
-                    Incoming: {result?.incomingSms || "No response"}
+                    Simulation result: {result?.incomingSms || "No simulation result"}
                   </span>
                 )}
               </div>
@@ -681,7 +681,7 @@ function Details({ device, label, onBack, onCommand, onControllerCommand, onUpda
       </article>
       <article className="detail-card activity-card">
         <div className="response-heading">
-          <h2>Recent Activity</h2>
+          <h2>Command History · Simulation Only</h2>
         </div>
         <div className="iot-message-list">
           {(device.activity || []).length ? (
@@ -948,7 +948,7 @@ export default function IoTDashboard({ user, onLogout }) {
       if (!active) return;
       const activity = (data.commands || []).flatMap((entry) => {
         const time = formatDeviceDate(entry.createdAt);
-        const rows = [{ id: entry._id + "-out", time, direction: "OUTGOING", command: entry.commandPayload, status: entry.status === "simulated_success" ? "Validated · Simulation only" : entry.status }];
+        const rows = [{ id: entry._id + "-out", time, direction: "SIMULATION", command: entry.commandPayload, status: entry.status === "simulated_success" ? "Validated · Simulation only" : entry.status }];
         
         return rows;
       });
@@ -1082,7 +1082,7 @@ export default function IoTDashboard({ user, onLogout }) {
       const activity = (history.commands || []).map((entry) => ({
         id: entry._id,
         time: formatDeviceDate(entry.createdAt),
-        direction: "OUTGOING",
+        direction: "SIMULATION",
         command: entry.commandPayload,
         status: entry.status === "simulated_success" ? "Validated · Simulation only" : entry.status,
       }));
