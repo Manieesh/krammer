@@ -1122,8 +1122,10 @@ export default function IoTDashboard({ user, onLogout }) {
         : feature === "shutdown"
           ? { enabled: values.shutdown === "1" }
           : feature === "add"
-            ? { mobileNumber: values.mobile }
-            : {};
+            ? { mobileNumber: values.mobile, slot: Number(values.slot) }
+            : feature === "delete"
+              ? { slot: Number(values.slot) }
+              : {};
     const featureLabels = {
       serial: "Update Serial Number", time: "Update Controller Clock", alarm: "Save Alarm Settings",
       shutdown: "Update Shutdown Setting", clear: "Clear Controller Messages",
