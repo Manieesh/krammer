@@ -1273,8 +1273,11 @@ export default function IoTDashboard({ user, onLogout }) {
                   setPage("dashboard");
                   setSelectedId(null);
                   setUserSwitchConfirmOpen(false);
+                  notify("Switched to User mode successfully.");
                 } catch (error) {
-                  setUserSwitchError(error.message || "Unable to lock Admin access. Please try again.");
+                  const message = error.message || "Unable to lock Admin access. Please try again.";
+                  setUserSwitchError(message);
+                  notify(message, "error");
                 } finally {
                   setUserSwitchBusy(false);
                 }
@@ -1321,7 +1324,7 @@ export default function IoTDashboard({ user, onLogout }) {
                       </div>
                       <button type="button" onClick={async () => {
                         const accepted = await confirmOperation("Sign Out?", "Are you sure you want to sign out of Krammer?");
-                        if (accepted) onLogout();
+                        if (accepted) { notify("Signing out of Krammer."); onLogout(); }
                       }}>Sign out</button>
                     </div>
                   )}
