@@ -11,7 +11,7 @@ function App() {
     return () => window.removeEventListener("popstate", updatePath);
   }, []);
 
-  if (pathname === "/dashboard") return <Dashboard />;
+  if (pathname === "/dashboard" || /^\/dashboard\/devices\/[^/]+$/.test(pathname)) return <Dashboard />;
   if (pathname === "/" || pathname === "/login") return <Login />;
 
   return (
