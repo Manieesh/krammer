@@ -751,19 +751,11 @@ export default function IoTDashboard({ user, onLogout }) {
     [changePinError, setChangePinError] = useState(""),
     [changePinBusy, setChangePinBusy] = useState(false),
     [operationConfirmation, setOperationConfirmation] = useState(null),
-    [siteNotification, setSiteNotification] = useState(null),
-    [notificationItems, setNotificationItems] = useState([]),
-    [notificationPanelOpen, setNotificationPanelOpen] = useState(false);
+    [siteNotification, setSiteNotification] = useState(null);
   const confirmationResolverRef = useRef(null);
 
   function notify(message, type = "success") {
-    const item = { id: Date.now(), message, type, createdAt: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), read: false };
-    setSiteNotification(item);
-    setNotificationItems((items) => [item, ...items].slice(0, 30));
-  }
-
-  function markNotificationsRead() {
-    setNotificationItems((items) => items.map((item) => ({ ...item, read: true })));
+    setSiteNotification({ id: Date.now(), message, type });
   }
 
   useEffect(() => {
@@ -1182,7 +1174,6 @@ export default function IoTDashboard({ user, onLogout }) {
         <div className={`site-notification site-notification-${siteNotification.type}`} role="status" aria-live="polite">
           <span className="site-notification-icon" aria-hidden="true">{siteNotification.type === "error" ? "!" : "✓"}</span>
           <span className="site-notification-message">{siteNotification.message}</span>
-          <button type="button" className="site-notification-close" onClick={() => setSiteNotification(null)} aria-label="Dismiss notification">×</button>
         </div>
       )}
       <header className="krammer-role-header">
@@ -1191,17 +1182,6 @@ export default function IoTDashboard({ user, onLogout }) {
           <div><strong>KRAMMER</strong><span>DEVICE MANAGEMENT</span></div>
         </div>
         <nav className="krammer-role-navigation" aria-label="Account mode">
-          <div className="krammer-notification-wrap">
-            <button type="button" className={"krammer-notification-trigger" + (notificationPanelOpen ? " active" : "")} aria-label={"Notifications, " + notificationItems.filter((item) => !item.read).length + " unread"} aria-expanded={notificationPanelOpen} onClick={() => { setNotificationPanelOpen((open) => !open); markNotificationsRead(); }}>
-              <span className="krammer-bell-icon" aria-hidden="true">♢</span><span className="krammer-notification-label">Notifications</span>
-              {notificationItems.some((item) => !item.read) && <span className="krammer-notification-count">{notificationItems.filter((item) => !item.read).length}</span>}
-            </button>
-            {notificationPanelOpen && <section className="krammer-notification-panel" aria-label="Notification center">
-              <div className="krammer-notification-panel-head"><div><strong>Notifications</strong><span>{notificationItems.length} recent updates</span></div><button type="button" onClick={() => setNotificationPanelOpen(false)} aria-label="Close notifications">×</button></div>
-              {notificationItems.length ? <div className="krammer-notification-list">{notificationItems.map((item) => <article className={"krammer-notification-item krammer-notification-item-" + item.type} key={item.id}><span className="krammer-notification-item-icon">{item.type === "error" ? "!" : "✓"}</span><div><p>{item.message}</p><time>{item.createdAt}</time></div></article>)}</div> : <div className="krammer-notification-empty"><strong>You are all caught up</strong><p>Updates about your device actions will appear here.</p></div>}
-              {notificationItems.length > 0 && <button type="button" className="krammer-notification-clear" onClick={() => setNotificationItems([])}>Clear all notifications</button>}
-            </section>}
-          </div>
           {page === "device" && (
             <button
               type="button"
