@@ -655,14 +655,14 @@ function Details({ device, label, onBack, onCommand, onControllerCommand, onUpda
       <Controller device={device} label={label} onExecute={onControllerCommand} onNightModeToggle={onNightModeToggle} onNotify={onNotify} nightModeSaving={nightModeSaving} isAdmin={isAdmin} />
       <article className="detail-card command-response">
         <div className="response-heading">
-          <h2>Command Response</h2>
-          {result && <span className="response-tag">Latest command</span>}
+          <h2>Command Simulation Result</h2>
+          {result && <span className="response-tag">Software only · No hardware contact</span>}
         </div>
         <div className="response-grid">
           {[
-            ["↻", "Command Processing", result?.processing || "Not started"],
-            ["SMS", "Command Transport", result?.outgoingSms || "No command sent"],
-            ["✓", "Hardware Acknowledgement", result?.acknowledgement || "Not received"],
+            ["↻", "Command Validation", result?.processing || "Not started"],
+            ["SMS", "SMS Transport", result?.outgoingSms || "Not connected"],
+            ["✓", "Physical Controller Acknowledgement", result?.acknowledgement || "Not available · No hardware connection"],
           ].map(([ic, t, val]) => (
             <div className={"response-indicator " + (result ? "" : "neutral")} key={t}>
               <span className="response-icon">{ic}</span>
@@ -671,7 +671,7 @@ function Details({ device, label, onBack, onCommand, onControllerCommand, onUpda
                 <b>{val}</b>
                 {t === "Command Transport" && (
                   <span className="response-detail">
-                    Simulation result: {result?.incomingSms || "No simulation result"}
+                    Software simulation output: {result?.incomingSms || "No simulation result"}
                   </span>
                 )}
               </div>
