@@ -3808,9 +3808,10 @@ select,
   border: 0;
 }
 .iot-dashboard > .krammer-role-header .iot-sidebar-brand img {
-  width: auto;
-  max-width: 48px;
-  height: 34px;
+  display: block;
+  width: 44px;
+  height: 44px;
+  max-width: 44px;
   object-fit: contain;
 }
 .iot-dashboard .krammer-role-navigation {
