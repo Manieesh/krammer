@@ -96,10 +96,9 @@ router.post("/incoming", async (req, res) => {
           { $set: { open: false, online: true, lastCommunication: new Date() } }
         );
       } else {
-        // Preserve the raw reply; never infer a valve state from an unrelated
-        // or unrecognised controller message.
-        pendingCommand.status = "acknowledged";
-        pendingCommand.processedAt = new Date();
+        // A received SMS is not automatically a command acknowledgement.
+        // Keep the command pending until a recognised response is available.
+        pendingCommand.response = "Controller message received; awaiting a recognised acknowledgement.";
       }
 
       await pendingCommand.save();
