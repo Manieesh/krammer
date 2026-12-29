@@ -56,14 +56,22 @@ export function buildControllerCommand(commandType, parameters = {}) {
 
   if (commandType === "ADD_AUTHORIZED_NUMBER") {
     const mobile = String(parameters.mobileNumber || "");
+    const slot = Number(parameters.slot);
     if (!/^[0-9]{10}$/.test(mobile)) {
       throw new Error("Authorised mobile number must contain exactly 10 digits.");
     }
-    return "*ADDCTRL,1," + mobile + ",$";
+    if (!Number.isInteger(slot) || slot < 1 || slot > 5) {
+      throw new Error("User slot must be a number between 1 and 5.");
+    }
+    return "*ADDCTRL," + slot + "," + mobile + ",$";
   }
 
   if (commandType === "DELETE_AUTHORIZED_NUMBER") {
-    return "*DELCTRL,1,$";
+    const slot = Number(parameters.slot);
+    if (!Number.isInteger(slot) || slot < 1 || slot > 5) {
+      throw new Error("User slot must be a number between 1 and 5.");
+    }
+    return "*DELCTRL," + slot + ",$";
   }
 
   const payload = fixedCommands[commandType];
