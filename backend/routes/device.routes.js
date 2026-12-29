@@ -53,13 +53,13 @@ const getIndiaDateKey = () => {
 // POST /api/devices/test-sms. Admin-only harmless TextBee connectivity test.
 router.post("/test-sms", requireAdminAccess, csrfSynchronisedProtection, async (req, res) => {
   const validation = z.object({
-    recipient: z.string().trim().regex(/^\\+?[1-9]\\d{7,14}$/, "Enter a valid international mobile number."),
+    recipient: z.string().trim().regex(/^\+?[1-9]\d{7,14}$/, "Enter a valid international mobile number."),
   }).safeParse(req.body);
   if (!validation.success) {
     return res.status(400).json({ success: false, message: "Enter a valid mobile number with country code." });
   }
   try {
-    const raw = validation.data.recipient.replace(/[\\s()-]/g, "");
+    const raw = validation.data.recipient.replace(/[\s()-]/g, "");
     const recipient = raw.startsWith("+") ? raw : raw.length === 10 ? `+91${raw}` : `+${raw}`;
     const result = await sendTextbeeSms({
       recipient,
