@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
 import User from "../models/User.js";
+import requireAuth from "../middleware/requireAuth.js";
 import { generateToken, csrfSynchronisedProtection } from "../config/csrf.js";
 
 const router = Router();
@@ -184,7 +185,7 @@ router.post("/login", loginLimiter, csrfSynchronisedProtection, async (req, res,
 
 // POST /api/auth/admin-pin/setup
 // The account password must be confirmed before the first PIN is created.
-router.post("/admin-pin/setup", adminPinLimiter, csrfSynchronisedProtection, async (req, res, next) => {
+router.post("/admin-pin/setup", requireAuth, adminPinLimiter, csrfSynchronisedProtection, async (req, res, next) => {
   try {
     const schema = z.object({
       currentPassword: z.string().min(1).max(128),
@@ -223,7 +224,7 @@ router.post("/admin-pin/setup", adminPinLimiter, csrfSynchronisedProtection, asy
 });
 
 // POST /api/auth/admin-pin/verify
-router.post("/admin-pin/verify", adminPinLimiter, csrfSynchronisedProtection, async (req, res, next) => {
+router.post("/admin-pin/verify", requireAuth, adminPinLimiter, csrfSynchronisedProtection, async (req, res, next) => {
   try {
     const schema = z.object({ pin: z.string().regex(/^\d{6}$/) });
     const validation = schema.safeParse(req.body);
@@ -255,7 +256,7 @@ router.post("/admin-pin/verify", adminPinLimiter, csrfSynchronisedProtection, as
 
 // POST /api/auth/admin-pin/change
 // Requires the current administrator PIN before replacing it.
-router.post("/admin-pin/change", adminPinLimiter, csrfSynchronisedProtection, async (req, res, next) => {
+router.post("/admin-pin/change", requireAuth, adminPinLimiter, csrfSynchronisedProtection, async (req, res, next) => {
   try {
     if (!req.session?.userId) {
       return res.status(401).json({ success: false, message: "Please sign in again." });
@@ -303,7 +304,7 @@ router.post("/admin-pin/change", adminPinLimiter, csrfSynchronisedProtection, as
 });
 
 // POST /api/auth/admin-pin/lock
-router.post("/admin-pin/lock", csrfSynchronisedProtection, (req, res, next) => {
+router.post("/admin-pin/lock", requireAuth, csrfSynchronisedProtection, (req, res, next) => {
   delete req.session.adminAccessExpiresAt;
   req.session.save((error) => {
     if (error) return next(error);
