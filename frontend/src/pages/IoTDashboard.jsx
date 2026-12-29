@@ -136,7 +136,7 @@ function DeviceForm({ device, onSave, onClose }) {
             maxLength="20"
           />
           <Select
-            label="Initial connection status"
+            label="Simulated connection status"
             value={v.online}
             onChange={(x) => set("online", x)}
             options={[
@@ -145,7 +145,7 @@ function DeviceForm({ device, onSave, onClose }) {
             ]}
           />
           <Select
-            label="Initial valve status"
+            label="Simulated valve status"
             value={v.open}
             onChange={(x) => set("open", x)}
             options={[
@@ -569,7 +569,7 @@ function Details({ device, label, onBack, onCommand, onControllerCommand, onUpda
       <div className="detail-header">
         <h1>{label}</h1>
         <span className={"status " + (device.online ? "" : "offline")}>
-          {device.online ? "Online" : "Offline"}
+          {device.online ? "SIMULATED ONLINE" : "SIMULATED OFFLINE"}
         </span>
       </div>
       <div className="detail-grid">
@@ -586,13 +586,13 @@ function Details({ device, label, onBack, onCommand, onControllerCommand, onUpda
             </div>
             <div>
               <dt>Connection status</dt>
-              <dd>{device.online ? "Online" : "Offline"}</dd>
+              <dd>{device.online ? "SIMULATED ONLINE" : "SIMULATED OFFLINE"}</dd>
             </div>
             <div>
-              <dt>Last communication</dt>
-              <dd>{device.lastCommunication}</dd>
+              <dt>Hardware communication</dt>
+              <dd>Not connected</dd>
             </div>
-            <div><dt>Signal strength</dt><dd>{device.signal ?? 0}%</dd></div>
+            <div><dt>Signal strength</dt><dd>Unavailable · No live telemetry</dd></div>
             <div><dt>Firmware</dt><dd>{device.firmware || "v2.4.1"}</dd></div>
           </dl>
         </article>
@@ -603,7 +603,7 @@ function Details({ device, label, onBack, onCommand, onControllerCommand, onUpda
               <p>Valve V{String(device.id).padStart(2, "0")}</p>
             </div>
             <span className={"scada-state " + (device.open ? "open" : "closed")}>
-              {device.open ? "OPEN" : "CLOSED"}
+              {device.open ? "SIMULATED OPEN" : "SIMULATED CLOSED"}
             </span>
           </div>
           <div className={"pipeline-assembly " + (device.open ? "is-open" : "is-closed")}>
@@ -1416,16 +1416,16 @@ export default function IoTDashboard({ user, onLogout }) {
                     <div className="device-top">
                       <div className="device-name">{label(d)}</div>
                       <span className={"status " + (d.online ? "" : "offline")}>
-                        {d.online ? "Online" : "Offline"}
+                        {d.online ? "Simulated online" : "Simulated offline"}
                       </span>
                     </div>
                     <div className="device-sim">
                       SIM <span>{d.sim}</span>
                     </div>
                     <div className="device-bottom">
-                      <span className="valve-label">Valve status</span>
+                      <span className="valve-label">Simulated valve state</span>
                       <span className={"valve-state " + (d.open ? "" : "closed")}>
-                        {d.open ? "OPEN" : "CLOSED"}
+                        {d.open ? "SIMULATED OPEN" : "SIMULATED CLOSED"}
                       </span>
                     </div>
                   </article>
@@ -1539,16 +1539,16 @@ export default function IoTDashboard({ user, onLogout }) {
                     <div className="device-top">
                       <div className="device-name">{label(d)}</div>
                       <span className={"status " + (d.online ? "" : "offline")}>
-                        {d.online ? "Online" : "Offline"}
+                        {d.online ? "Simulated online" : "Simulated offline"}
                       </span>
                     </div>
                     <div className="device-sim">
                       SIM <span>{d.sim}</span>
                     </div>
                     <div className="device-bottom">
-                      <span className="valve-label">Valve status</span>
+                      <span className="valve-label">Simulated valve state</span>
                       <span className={"valve-state " + (d.open ? "" : "closed")}>
-                        {d.open ? "OPEN" : "CLOSED"}
+                        {d.open ? "SIMULATED OPEN" : "SIMULATED CLOSED"}
                       </span>
                     </div>
                   </article>
@@ -1630,12 +1630,12 @@ export default function IoTDashboard({ user, onLogout }) {
                     >
                       <div className="mobile-device-card-heading">
                         <strong>{label(d)}</strong>
-                        <span className={"status " + (d.online ? "" : "offline")}>{d.online ? "Online" : "Offline"}</span>
+                        <span className={"status " + (d.online ? "" : "offline")}>{d.online ? "Simulated online" : "Simulated offline"}</span>
                       </div>
                       <dl>
                         <div><dt>Serial ID</dt><dd>{d.hardwareId}</dd></div>
                         <div><dt>SIM Number</dt><dd>{d.sim}</dd></div>
-                        <div><dt>Valve</dt><dd className={d.open ? "mobile-valve-open" : "mobile-valve-closed"}>{d.open ? "OPEN" : "CLOSED"}</dd></div>
+                        <div><dt>Valve</dt><dd className={d.open ? "mobile-valve-open" : "mobile-valve-closed"}>{d.open ? "SIMULATED OPEN" : "SIMULATED CLOSED"}</dd></div>
                       </dl>
                       <div className="mobile-device-actions">
                         <button type="button" className="table-action" onClick={(event) => { event.stopPropagation(); openDeviceForm(d, event); }}>Edit</button>
@@ -1653,8 +1653,8 @@ export default function IoTDashboard({ user, onLogout }) {
                         <th>Device</th>
                         <th>Serial ID</th>
                         <th>SIM Number</th>
-                        <th>Connection</th>
-                        <th>Valve</th>
+                        <th>Configured connection</th>
+                        <th>Simulated valve</th>
                         <th>Actions</th>
                       </tr>
                     </thead>
@@ -1679,12 +1679,12 @@ export default function IoTDashboard({ user, onLogout }) {
                           <td>{d.sim}</td>
                           <td>
                             <span className={"status " + (d.online ? "" : "offline")}>
-                              {d.online ? "Online" : "Offline"}
+                              {d.online ? "Simulated online" : "Simulated offline"}
                             </span>
                           </td>
                           <td>
                             <span className={"valve-state " + (d.open ? "" : "closed")}>
-                              {d.open ? "OPEN" : "CLOSED"}
+                              {d.open ? "SIMULATED OPEN" : "SIMULATED CLOSED"}
                             </span>
                           </td>
                           <td>
