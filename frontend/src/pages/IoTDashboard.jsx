@@ -1208,7 +1208,7 @@ export default function IoTDashboard({ user, onLogout }) {
           if (event.target === event.currentTarget) finishOperationConfirmation(false);
         }}>
           <dialog open aria-modal="true" aria-labelledby="operation-confirm-title" className="device-dialog react-dialog operation-confirm-dialog">
-            <div className="operation-confirm-mark" aria-hidden="true">K</div>
+            <div className="operation-confirm-mark"><img src="/krammer-symbol.svg" alt="Krammer logo" /></div>
             <div className="operation-confirm-content">
               <span className="operation-confirm-eyebrow">KRAMMER CONFIRMATION</span>
               <h2 id="operation-confirm-title">{operationConfirmation.title}</h2>
