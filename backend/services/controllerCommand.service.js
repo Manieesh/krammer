@@ -26,7 +26,7 @@ export function buildControllerCommand(commandType, parameters = {}) {
 
   if (commandType === "SERIAL_UPDATE") {
     const serial = String(parameters.serialNumber || "");
-    if (!/^[0-9]{10}$/.test(serial)) {
+    if (!/^[A-Za-z0-9]{10}$/.test(serial)) {
       throw new Error("Serial number must contain exactly 10 digits.");
     }
     return "*SL," + serial + ",$";
