@@ -131,9 +131,12 @@ function DeviceForm({ device, onSave, onClose }) {
           <Input
             label="SIM number"
             value={v.sim}
-            onChange={(x) => set("sim", x)}
+            onChange={(x) => set("sim", x.replace(/[^0-9+]/g, "").replace(/(?!^)\+/g, "").slice(0, 16))}
             required
-            maxLength="20"
+            maxLength="16"
+            pattern="\\+?[1-9][0-9]{7,14}"
+            title="Enter 8 to 15 digits, optionally starting with +."
+            placeholder="Enter controller SIM number"
           />
           <Select
             label="Simulated connection status"
