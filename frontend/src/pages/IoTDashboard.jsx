@@ -760,7 +760,7 @@ export default function IoTDashboard({ user, onLogout }) {
 
   useEffect(() => {
     if (!siteNotification) return undefined;
-    const timer = window.setTimeout(() => setSiteNotification(null), 4200);
+    const timer = window.setTimeout(() => setSiteNotification(null), 3000);
     return () => window.clearTimeout(timer);
   }, [siteNotification]);
 
