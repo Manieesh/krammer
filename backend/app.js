@@ -8,6 +8,7 @@ import rateLimit from "express-rate-limit";
 import authRoutes from "./routes/auth.routes.js";
 import deviceRoutes from "./routes/device.routes.js";
 import healthRoutes from "./routes/health.routes.js";
+import twilioRoutes from "./routes/twilio.routes.js";
 import notFound from "./middleware/notFound.js";
 import errorHandler from "./middleware/errorHandler.js";
 import sessionMiddleware from "./config/session.js";
@@ -54,6 +55,7 @@ const apiLimiter = rateLimit({
 
 app.use("/api", apiLimiter);
 app.use("/api/health", healthRoutes);
+app.use("/api/twilio", twilioRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/devices", deviceRoutes);
 
