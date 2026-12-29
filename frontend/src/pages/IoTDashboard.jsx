@@ -156,7 +156,7 @@ function DeviceForm({ device, onSave, onClose }) {
   );
 }
 
-function Controller({ device, label, onExecute, onNightModeToggle, nightModeSaving, isAdmin }) {
+function Controller({ device, label, onExecute, onNightModeToggle, onNotify, nightModeSaving, isAdmin }) {
   const [tab, setTab] = useState(isAdmin ? "configuration" : "operations"),
     [preview, setPreview] = useState(""),
     [notice, setNotice] = useState("Generate a command for this device to preview it here.");
@@ -187,6 +187,7 @@ function Controller({ device, label, onExecute, onNightModeToggle, nightModeSavi
     const reject = (message) => {
       setPreview("");
       setNotice("Not generated · " + message);
+      onNotify?.(message, "error");
     };
     if (feature === "serial" && !/^[A-Za-z0-9_-]{1,10}$/.test(v.serial.trim())) {
       reject("Serial number must be 1–10 letters, numbers, underscores or hyphens.");
@@ -567,7 +568,7 @@ function Controller({ device, label, onExecute, onNightModeToggle, nightModeSavi
   );
 }
 
-function Details({ device, label, onBack, onCommand, onControllerCommand, onUpdateLimits, onNightModeToggle, nightModeSaving, busy, result, isAdmin }) {
+function Details({ device, label, onBack, onCommand, onControllerCommand, onUpdateLimits, onNightModeToggle, onNotify, nightModeSaving, busy, result, isAdmin }) {
   const [showAllActivity, setShowAllActivity] = useState(false);
   const today = getLocalDateKey();
   const usage = device.valveUsage?.date === today ? device.valveUsage : { openCount: 0, closeCount: 0 };
@@ -664,7 +665,7 @@ function Details({ device, label, onBack, onCommand, onControllerCommand, onUpda
           </div>
         </article>
       </div>
-      <Controller device={device} label={label} onExecute={onControllerCommand} onNightModeToggle={onNightModeToggle} nightModeSaving={nightModeSaving} isAdmin={isAdmin} />
+      <Controller device={device} label={label} onExecute={onControllerCommand} onNightModeToggle={onNightModeToggle} onNotify={onNotify} nightModeSaving={nightModeSaving} isAdmin={isAdmin} />
       <article className="detail-card command-response">
         <div className="response-heading">
           <h2>Command Response</h2>
@@ -841,11 +842,15 @@ export default function IoTDashboard({ user, onLogout }) {
     if (changePinBusy) return;
     setChangePinError("");
     if (changePinNew !== changePinConfirm) {
-      setChangePinError("The new PIN and confirmation do not match.");
+      const message = "The new PIN and confirmation do not match.";
+      setChangePinError(message);
+      notify(message, "error");
       return;
     }
     if (changePinNew === changePinCurrent) {
-      setChangePinError("Your new PIN must be different from your current PIN.");
+      const message = "Your new PIN must be different from your current PIN.";
+      setChangePinError(message);
+      notify(message, "error");
       return;
     }
     const accepted = await confirmOperation("Change Administrator PIN?", "Your current Admin PIN will be replaced with the new PIN. Continue?");
@@ -865,7 +870,9 @@ export default function IoTDashboard({ user, onLogout }) {
       setSelectedId(null);
       notify("Admin PIN changed successfully. Please select Admin and verify your new PIN.");
     } catch (error) {
-      setChangePinError(error.message || "Unable to change Admin PIN.");
+      const message = error.message || "Unable to change Admin PIN.";
+      setChangePinError(message);
+      notify(message, "error");
     } finally {
       setChangePinBusy(false);
     }
@@ -1099,7 +1106,9 @@ export default function IoTDashboard({ user, onLogout }) {
     };
     const commandType = types[feature];
     if (!commandType) {
-      setResult({ processing: "Unavailable", outgoingSms: "Not sent", incomingSms: "This controller function is not enabled until its protocol is verified.", acknowledgement: "Not received", command: "Not generated", timestamp: new Date().toLocaleString() });
+      const message = "This controller function is unavailable until its protocol is verified.";
+      setResult({ processing: "Unavailable", outgoingSms: "Not sent", incomingSms: message, acknowledgement: "Not received", command: "Not generated", timestamp: new Date().toLocaleString() });
+      notify(message, "error");
       return;
     }
     const parameters = feature === "serial"
@@ -1447,7 +1456,7 @@ export default function IoTDashboard({ user, onLogout }) {
                       <button type="button" onClick={() => { setAccountOpen(false); setChangePinError(""); setChangePinOpen(true); }}>Change Admin PIN</button>
                       <button type="button" onClick={async () => {
                         const accepted = await confirmOperation("Sign Out?", "Are you sure you want to sign out of Krammer?");
-                        if (accepted) onLogout();
+                        if (accepted) { notify("Signing out of Krammer."); onLogout(); }
                       }}>Sign out</button>
                     </div>
                   )}
@@ -1566,7 +1575,7 @@ export default function IoTDashboard({ user, onLogout }) {
                       {hasAdminAccess && <button type="button" role="menuitem" onClick={() => { setAccountOpen(false); setChangePinError(""); setChangePinOpen(true); }}>Change Admin PIN</button>}
                       <button type="button" role="menuitem" onClick={async () => {
                         const accepted = await confirmOperation("Sign Out?", "Are you sure you want to sign out of Krammer?");
-                        if (accepted) onLogout();
+                        if (accepted) { notify("Signing out of Krammer."); onLogout(); }
                       }}>Sign out</button>
                     </div>
                   )}
@@ -1711,6 +1720,7 @@ export default function IoTDashboard({ user, onLogout }) {
             busy={busy}
             result={result}
             isAdmin={adminAccessExpiresAt > Date.now()}
+            onNotify={notify}
           />
         )}
       </main>
