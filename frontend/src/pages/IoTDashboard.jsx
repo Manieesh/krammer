@@ -585,7 +585,7 @@ function Details({ device, label, onBack, onCommand, onControllerCommand, onUpda
               <dd>{device.sim}</dd>
             </div>
             <div>
-              <dt>Connection status</dt>
+              <dt>Configured connection state</dt>
               <dd>{device.online ? "SIMULATED ONLINE" : "SIMULATED OFFLINE"}</dd>
             </div>
             <div>
@@ -1363,12 +1363,12 @@ export default function IoTDashboard({ user, onLogout }) {
                   <span>Registered units</span>
                 </article>
                 <article>
-                  <small>Online Devices</small>
+                  <small>Simulated Online</small>
                   <b>{devices.filter((d) => d.online).length}</b>
                   <span>Simulated online</span>
                 </article>
                 <article>
-                  <small>Offline Devices</small>
+                  <small>Simulated Offline</small>
                   <b>{devices.filter((d) => !d.online).length}</b>
                   <span>Simulated offline</span>
                 </article>
@@ -1382,10 +1382,10 @@ export default function IoTDashboard({ user, onLogout }) {
                   <div className="device-filters">
                     {[
                       ["all", "All Devices"],
-                      ["online", "Online"],
-                      ["offline", "Offline"],
-                      ["open", "Valve Open"],
-                      ["closed", "Valve Closed"],
+                      ["online", "Simulated Online"],
+                      ["offline", "Simulated Offline"],
+                      ["open", "Simulated Valve Open"],
+                      ["closed", "Simulated Valve Closed"],
                     ].map(([k, t]) => (
                       <button
                         key={k}
@@ -1486,12 +1486,12 @@ export default function IoTDashboard({ user, onLogout }) {
                   <span>Registered units</span>
                 </article>
                 <article>
-                  <small>Online Devices</small>
+                  <small>Simulated Online</small>
                   <b>{devices.filter((d) => d.online).length}</b>
                   <span>Simulated online</span>
                 </article>
                 <article>
-                  <small>Offline Devices</small>
+                  <small>Simulated Offline</small>
                   <b>{devices.filter((d) => !d.online).length}</b>
                   <span>Simulated offline</span>
                 </article>
@@ -1505,10 +1505,10 @@ export default function IoTDashboard({ user, onLogout }) {
                   <div className="device-filters">
                     {[
                       ["all", "All Devices"],
-                      ["online", "Online"],
-                      ["offline", "Offline"],
-                      ["open", "Valve Open"],
-                      ["closed", "Valve Closed"],
+                      ["online", "Simulated Online"],
+                      ["offline", "Simulated Offline"],
+                      ["open", "Simulated Valve Open"],
+                      ["closed", "Simulated Valve Closed"],
                     ].map(([k, t]) => (
                       <button
                         key={k}
@@ -1635,7 +1635,7 @@ export default function IoTDashboard({ user, onLogout }) {
                       <dl>
                         <div><dt>Serial ID</dt><dd>{d.hardwareId}</dd></div>
                         <div><dt>SIM Number</dt><dd>{d.sim}</dd></div>
-                        <div><dt>Valve</dt><dd className={d.open ? "mobile-valve-open" : "mobile-valve-closed"}>{d.open ? "SIMULATED OPEN" : "SIMULATED CLOSED"}</dd></div>
+                        <div><dt>Simulated valve</dt><dd className={d.open ? "mobile-valve-open" : "mobile-valve-closed"}>{d.open ? "SIMULATED OPEN" : "SIMULATED CLOSED"}</dd></div>
                       </dl>
                       <div className="mobile-device-actions">
                         <button type="button" className="table-action" onClick={(event) => { event.stopPropagation(); openDeviceForm(d, event); }}>Edit</button>
