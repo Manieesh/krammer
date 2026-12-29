@@ -42,7 +42,37 @@ function Login() {
     }
   }, []);
 
-  useEffect(() => { loadCaptcha(); }, [loadCaptcha]);
+  useEffect(() => {
+    let active = true;
+
+    const redirectIfAuthenticated = async () => {
+      try {
+        const response = await fetch(`${API_URL}/auth/me`, {
+          credentials: "include",
+          cache: "no-store",
+        });
+        const data = await response.json().catch(() => ({}));
+        if (active && response.ok && data.authenticated) {
+          window.location.replace("/dashboard");
+        }
+      } catch {
+        // Keep the login page available when the session check cannot reach the API.
+      }
+    };
+
+    redirectIfAuthenticated();
+    loadCaptcha();
+
+    // Browsers may restore this page from the back-forward cache without
+    // remounting React. Re-check the session when that happens.
+    const handlePageShow = () => redirectIfAuthenticated();
+    window.addEventListener("pageshow", handlePageShow);
+
+    return () => {
+      active = false;
+      window.removeEventListener("pageshow", handlePageShow);
+    };
+  }, [loadCaptcha]);
 
   const submitForm = async (event) => {
     event.preventDefault();
