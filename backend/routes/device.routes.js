@@ -7,6 +7,7 @@ import DeviceCommand from "../models/DeviceCommand.js";
 import requireAuth from "../middleware/requireAuth.js";
 import requireAdminAccess from "../middleware/requireAdminAccess.js";
 import { csrfSynchronisedProtection } from "../config/csrf.js";
+import { buildControllerCommand, getSimulationResponse, isCustomerCommandAllowed } from "../services/controllerCommand.service.js";
 
 const router = Router();
 
@@ -30,12 +31,11 @@ const updateDeviceSchema = z.object({
 
 const commandSchema = z.object({
   commandType: z.enum([
-    "VALVE_OPEN", "VALVE_CLOSE", "SERIAL_UPDATE", "CLOCK_UPDATE",
+    "VALVE_OPEN", "VALVE_CLOSE", "VALVE_STATUS", "SERIAL_UPDATE", "CLOCK_UPDATE",
     "ALARM_UPDATE", "SHUTDOWN_UPDATE", "CLEAR_MESSAGES",
     "ADD_AUTHORIZED_NUMBER", "DELETE_AUTHORIZED_NUMBER",
-    "ALARM_INFO", "CONTROLLER_INFO", "FIRMWARE_UPDATE", "CUSTOM",
+    "ALARM_INFO", "CONTROLLER_INFO", "NIGHT_MODE", "FIRMWARE_UPDATE",
   ]),
-  commandPayload: z.string().trim().min(1).max(2000),
   parameters: z.record(z.string(), z.unknown()).optional().default({}),
 });
 
@@ -46,21 +46,7 @@ const getIndiaDateKey = () => {
   return `${values.year}-${values.month}-${values.day}`;
 };
 
-const simulatedResponses = {
-  VALVE_OPEN: "OK: VALVE OPENED",
-  VALVE_CLOSE: "OK: VALVE CLOSED",
-  SERIAL_UPDATE: "OK: SERIAL NUMBER UPDATED",
-  CLOCK_UPDATE: "OK: CONTROLLER CLOCK UPDATED",
-  ALARM_UPDATE: "OK: ALARM CONFIGURATION SAVED",
-  SHUTDOWN_UPDATE: "OK: SHUTDOWN SETTING UPDATED",
-  CLEAR_MESSAGES: "OK: MESSAGE QUEUE CLEARED",
-  ADD_AUTHORIZED_NUMBER: "OK: AUTHORISED NUMBER ADDED",
-  DELETE_AUTHORIZED_NUMBER: "OK: AUTHORISED NUMBER REMOVED",
-  ALARM_INFO: "ALARM INFORMATION RETRIEVED · SIMULATED",
-  CONTROLLER_INFO: "CONTROLLER INFORMATION RETRIEVED · SIMULATED",
-  FIRMWARE_UPDATE: "FIRMWARE REQUEST ACCEPTED · SIMULATED",
-  CUSTOM: "OK: COMMAND PROCESSED · SIMULATED",
-};
+
 
 // GET /api/devices
 router.get("/", async (req, res, next) => {
@@ -227,90 +213,67 @@ router.get("/:id/commands", async (req, res, next) => {
   }
 });
 
-// POST /api/devices/:id/commands. This is a software simulation, not hardware delivery.
-router.post(
-  "/:id/commands",
-  csrfSynchronisedProtection,
-  async (req, res, next) => {
-    try {
-      if (!isObjectId(req.params.id)) {
-        return res.status(400).json({ success: false, message: "Invalid device ID." });
-      }
-
-      const validation = commandSchema.safeParse(req.body);
-      if (!validation.success) {
-        return res.status(400).json({
-          success: false,
-          message: "Invalid command details.",
-          errors: validation.error.issues.map(({ path, message }) => ({
-            field: path.join("."),
-            message,
-          })),
-        });
-      }
-
-      const device = await Device.findOne({
-        _id: req.params.id,
-        userId: req.user._id,
-      });
-
-      if (!device) {
-        return res.status(404).json({ success: false, message: "Device not found." });
-      }
-
-      const { commandType, commandPayload, parameters } = validation.data;
-      const customerAllowedCommands = new Set([
-        "VALVE_OPEN",
-        "VALVE_CLOSE",
-        "ALARM_UPDATE",
-        "ALARM_INFO",
-        "SHUTDOWN_UPDATE",
-      ]);
-      const adminAccessExpiresAt = Number(req.session?.adminAccessExpiresAt || 0);
-      if (!customerAllowedCommands.has(commandType) && adminAccessExpiresAt <= Date.now()) {
-        return res.status(403).json({
-          success: false,
-          code: "ADMIN_ACCESS_REQUIRED",
-          message: "Administrator PIN verification is required for this controller feature.",
-        });
-      }
-
-      const isOpenCommand = commandType === "VALVE_OPEN";
-      const isCloseCommand = commandType === "VALVE_CLOSE";
-      let updatedDevice = device;
-      if (isOpenCommand || isCloseCommand) {
-        const today = new Date().toISOString().slice(0, 10);
-        const countField = isOpenCommand ? "valveUsage.openCount" : "valveUsage.closeCount";
-        const countPath = isOpenCommand ? "$valveUsage.openCount" : "$valveUsage.closeCount";
-        const limitPath = isOpenCommand ? "$valveLimits.open" : "$valveLimits.close";
-        const currentCount = { $cond: [{ $eq: ["$valveUsage.date", today] }, { $ifNull: [countPath, 0] }, 0] };
-        updatedDevice = await Device.findOneAndUpdate({
-          _id: device._id, userId: req.user._id, open: !isOpenCommand,
-          $expr: { $or: [{ $ne: ["$valveUsage.date", today] }, { $lt: [currentCount, { $ifNull: [limitPath, 4] }] }] },
-        }, [{ $set: { open: isOpenCommand, lastCommunication: new Date(), "valveUsage.date": today, [countField]: { $add: [currentCount, 1] } } }], { returnDocument: "after", updatePipeline: true });
-        if (!updatedDevice) {
-          const latest = await Device.findById(device._id).lean();
-          if (latest && latest.open === isOpenCommand) {
-            return res.status(409).json({ success: false, code: "VALVE_ALREADY_IN_TARGET_STATE", message: `Valve is already ${isOpenCommand ? "open" : "closed"}.` });
-          }
-          const limit = isOpenCommand ? latest?.valveLimits?.open ?? 4 : latest?.valveLimits?.close ?? 4;
-          return res.status(429).json({ success: false, code: "VALVE_DAILY_LIMIT_REACHED", message: `Daily valve ${isOpenCommand ? "opening" : "closing"} limit reached. Remaining: 0 of ${limit}.` });
-        }
-      } else {
-        updatedDevice.lastCommunication = new Date();
-        await updatedDevice.save();
-      }
-      const command = await DeviceCommand.create({
-        userId: req.user._id, deviceId: updatedDevice._id, deviceName: updatedDevice.name,
-        hardwareId: updatedDevice.hardwareId, userName: req.user.name, commandType,
-        commandPayload, parameters, status: "simulated_success", source: "software_simulation",
-        response: simulatedResponses[commandType], processedAt: new Date(),
-      });
-      return res.status(201).json({ success: true, message: "Command processed in software simulation. No hardware communication occurred.", command, device: updatedDevice });
-    } catch (error) {
-      next(error);
+// POST /api/devices/:id/commands. Validates and records a safe software simulation.
+// Hardware transmission remains disabled until live SMS transport is explicitly enabled.
+router.post("/:id/commands", csrfSynchronisedProtection, async (req, res, next) => {
+  try {
+    if (!isObjectId(req.params.id)) {
+      return res.status(400).json({ success: false, message: "Invalid device ID." });
     }
+
+    const validation = commandSchema.safeParse(req.body);
+    if (!validation.success) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid command details.",
+        errors: validation.error.issues.map(({ path, message }) => ({ field: path.join("."), message })),
+      });
+    }
+
+    const device = await Device.findOne({ _id: req.params.id, userId: req.user._id });
+    if (!device) return res.status(404).json({ success: false, message: "Device not found." });
+
+    const { commandType, parameters } = validation.data;
+    const adminAccessExpiresAt = Number(req.session?.adminAccessExpiresAt || 0);
+    if (!isCustomerCommandAllowed(commandType) && adminAccessExpiresAt <= Date.now()) {
+      return res.status(403).json({
+        success: false,
+        code: "ADMIN_ACCESS_REQUIRED",
+        message: "Administrator PIN verification is required for this controller feature.",
+      });
+    }
+
+    let commandPayload;
+    try {
+      commandPayload = buildControllerCommand(commandType, parameters);
+    } catch (error) {
+      return res.status(400).json({ success: false, code: "COMMAND_NOT_SUPPORTED", message: error.message });
+    }
+
+    const command = await DeviceCommand.create({
+      userId: req.user._id,
+      deviceId: device._id,
+      deviceName: device.name,
+      hardwareId: device.hardwareId,
+      userName: req.user.name,
+      commandType,
+      commandPayload,
+      parameters,
+      status: "simulated_success",
+      source: "software_simulation",
+      response: getSimulationResponse(commandType),
+      processedAt: new Date(),
+    });
+
+    return res.status(201).json({
+      success: true,
+      message: "Command validated and recorded in simulation mode. No SMS was sent and no device state was changed.",
+      command,
+      device,
+    });
+  } catch (error) {
+    next(error);
   }
-);
+});
 
 export default router;
