@@ -1120,7 +1120,8 @@ export default function IoTDashboard({ user, onLogout }) {
     <div className="iot-dashboard">
       <header className="krammer-role-header">
         <div className="iot-sidebar-brand">
-          <img src="/krammer-k-logo.webp" alt="Krammer K logo" />
+          <img src="/krammer-k-logo.webp" alt="Krammer" />
+          <div><strong>KRAMMER</strong><span>DEVICE MANAGEMENT</span></div>
         </div>
         <nav className="krammer-role-navigation" aria-label="Account mode">
           {page === "device" && (
