@@ -17,6 +17,8 @@ const deviceCommandSchema = new mongoose.Schema(
       index: true,
     },
     response: { type: String, default: "", maxlength: 2000 },
+    transport: { type: String, enum: ["software_simulation", "textbee"], default: "software_simulation" },
+    smsBatchId: { type: String, default: null, maxlength: 100 },
     rawControllerResponse: { type: String, default: "", maxlength: 2000 },
     sentAt: { type: Date, default: null },
     replyReceivedAt: { type: Date, default: null },
