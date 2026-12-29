@@ -1207,14 +1207,14 @@ export default function IoTDashboard({ user, onLogout }) {
         <div className="dialog-backdrop" onMouseDown={(event) => {
           if (event.target === event.currentTarget) finishOperationConfirmation(false);
         }}>
-          <dialog open aria-modal="true" aria-labelledby="operation-confirm-title" className="device-dialog react-dialog">
-            <div className="dialog-heading">
-              <div>
-                <h2 id="operation-confirm-title">{operationConfirmation.title}</h2>
-                <p>{operationConfirmation.message}</p>
-              </div>
+          <dialog open aria-modal="true" aria-labelledby="operation-confirm-title" className="device-dialog react-dialog operation-confirm-dialog">
+            <div className="operation-confirm-mark" aria-hidden="true">K</div>
+            <div className="operation-confirm-content">
+              <span className="operation-confirm-eyebrow">KRAMMER CONFIRMATION</span>
+              <h2 id="operation-confirm-title">{operationConfirmation.title}</h2>
+              <p>{operationConfirmation.message}</p>
             </div>
-            <div className="dialog-actions">
+            <div className="dialog-actions operation-confirm-actions">
               <button type="button" className="dialog-cancel" onClick={() => finishOperationConfirmation(false)}>Cancel</button>
               <button type="button" className="add-device-btn" onClick={() => finishOperationConfirmation(true)}>{operationConfirmation.confirmLabel}</button>
             </div>
