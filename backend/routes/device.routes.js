@@ -153,14 +153,26 @@ router.patch("/:id/valve-limits", requireAdminAccess, csrfSynchronisedProtection
     const validation = z.object({ open: z.number().int().min(0).max(1000), close: z.number().int().min(0).max(1000) }).safeParse(req.body);
     if (!validation.success) return res.status(400).json({ success: false, message: "Valve limits must be whole numbers between 0 and 1000." });
     const today = getIndiaDateKey();
+    const current = await Device.findOne(
+      { _id: req.params.id, userId: req.user._id },
+      { valveUsage: 1 }
+    ).lean();
+    if (!current) return res.status(404).json({ success: false, message: "Device not found." });
+
+    // Changing a limit must not reset today's usage. Only start fresh counters
+    // when the stored usage date is from a previous day.
+    const sameDayUsage = current.valveUsage?.date === today;
+    const valveUsage = sameDayUsage
+      ? {
+          date: today,
+          openCount: current.valveUsage?.openCount || 0,
+          closeCount: current.valveUsage?.closeCount || 0,
+        }
+      : { date: today, openCount: 0, closeCount: 0 };
+
     const device = await Device.findOneAndUpdate(
       { _id: req.params.id, userId: req.user._id },
-      {
-        $set: {
-          valveLimits: validation.data,
-          valveUsage: { date: today, openCount: 0, closeCount: 0 },
-        },
-      },
+      { $set: { valveLimits: validation.data, valveUsage } },
       { returnDocument: "after", runValidators: true }
     );
     if (!device) return res.status(404).json({ success: false, message: "Device not found." });
