@@ -1002,14 +1002,16 @@ export default function IoTDashboard({ user, onLogout }) {
     } catch (error) { notify(error.message || "Unable to save device.", "error"); }
   }
   useEffect(() => {
-    const syncDeviceRoute = () => {
+    const syncDeviceRoute = (event) => {
       const match = window.location.pathname.match(/^\/dashboard\/devices\/([^/]+)$/);
       if (match) {
         setSelectedId(decodeURIComponent(match[1]));
         setPage("device");
       } else if (window.location.pathname === "/dashboard") {
         setSelectedId(null);
-        setPage("dashboard");
+        const returnPage = event.state?.krammerReturnPage === "admin" ? "admin" : "dashboard";
+        setPage(returnPage);
+        setDeviceReturnPage(returnPage);
       }
     };
     window.addEventListener("popstate", syncDeviceRoute);
@@ -1017,7 +1019,9 @@ export default function IoTDashboard({ user, onLogout }) {
   }, []);
 
   function openDevice(id) {
-    setDeviceReturnPage(page === "admin" || page === "manage" ? "admin" : "dashboard");
+    const returnPage = page === "admin" || page === "manage" ? "admin" : "dashboard";
+    setDeviceReturnPage(returnPage);
+    window.history.replaceState({ ...(window.history.state || {}), krammerReturnPage: returnPage }, "", "/dashboard");
     window.history.pushState({ krammerDevice: true }, "", "/dashboard/devices/" + encodeURIComponent(id));
     setSelectedId(id);
     setResult(null);
