@@ -1067,8 +1067,10 @@ export default function IoTDashboard({ user, onLogout }) {
         status: entry.status === "simulated_success" ? "Validated · Simulation only" : entry.status,
       }));
       setDevices((current) => current.map((d) => d.id === selected.id ? { ...d, activity } : d));
+      notify(action === "open" ? "Valve OPEN command validated (simulation only)." : "Valve CLOSE command validated (simulation only).");
     } catch (error) {
       setResult({ processing: "Rejected", outgoingSms: "Not sent", incomingSms: error.message || "Command request failed.", acknowledgement: "Not received", command: "Not generated", timestamp: new Date().toLocaleString() });
+      notify(error.message || "Valve command could not be processed.", "error");
     } finally {
       setBusy(false);
     }
@@ -1149,7 +1151,9 @@ export default function IoTDashboard({ user, onLogout }) {
         status: entry.status === "simulated_success" ? "Validated · Simulation only" : entry.status,
       }));
       setDevices((current) => current.map((d) => d.id === selected.id ? { ...d, activity } : d));
+      notify((featureLabels[feature] || "Controller operation") + " validated (simulation only).");
     } catch (error) {
+      notify(error.message || "Controller operation could not be processed.", "error");
       setResult({
         processing: "Rejected",
         outgoingSms: "Not sent",
@@ -1170,6 +1174,7 @@ export default function IoTDashboard({ user, onLogout }) {
       await apiRequest("/devices/" + id, { method: "DELETE" });
       setDevices((current) => current.filter((item) => item.id !== id));
       if (selectedId === id) { setSelectedId(null); setPage("dashboard"); }
+      notify("Device deleted successfully.");
     } catch (error) { notify(error.message || "Unable to delete device.", "error"); }
   }
 
