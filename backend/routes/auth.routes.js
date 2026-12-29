@@ -254,8 +254,8 @@ router.post("/admin-pin/change", adminPinLimiter, csrfSynchronisedProtection, as
       return res.status(401).json({ success: false, message: "Please sign in again." });
     }
     const schema = z.object({
-      currentPin: z.string().regex(/^\\d{6}$/, "Enter your current six-digit PIN."),
-      newPin: z.string().regex(/^\\d{6}$/, "New PIN must contain exactly six digits."),
+      currentPin: z.string().regex(/^\d{6}$/, "Enter your current six-digit PIN."),
+      newPin: z.string().regex(/^\d{6}$/, "New PIN must contain exactly six digits."),
     }).refine((value) => value.currentPin !== value.newPin, {
       message: "Your new PIN must be different from your current PIN.",
       path: ["newPin"],
