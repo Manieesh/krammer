@@ -1182,29 +1182,6 @@ export default function IoTDashboard({ user, onLogout }) {
                   <span>Simulated offline</span>
                 </article>
               </div>
-              <section className="textbee-test-panel" aria-labelledby="textbee-test-title">
-                <div className="textbee-test-copy">
-                  <span className="textbee-test-icon" aria-hidden="true">✉</span>
-                  <div>
-                    <h2 id="textbee-test-title">TextBee SMS Test</h2>
-                    <p>Send a harmless test message to verify Krammer's SMS gateway. No controller command will be sent.</p>
-                  </div>
-                </div>
-                <form className="textbee-test-form" onSubmit={sendTestSms}>
-                  <label htmlFor="textbee-test-number">Test mobile number</label>
-                  <div className="textbee-test-controls">
-                    <input id="textbee-test-number" type="tel" inputMode="tel" autoComplete="tel" value={testSmsNumber} onChange={(event) => setTestSmsNumber(event.target.value)} placeholder="+91XXXXXXXXXX" required maxLength={16} />
-                    <button type="submit" disabled={testSmsBusy || !testSmsNumber.trim()}>{testSmsBusy ? "Sending..." : "Send Test SMS"}</button>
-                  </div>
-                </form>
-                {testSmsResult && (
-                  <div className={"textbee-test-result " + (testSmsResult.success ? "success" : "error")} role="status" aria-live="polite">
-                    <strong>{testSmsResult.success ? "Request accepted" : "SMS not sent"}</strong>
-                    <p>{testSmsResult.message}</p>
-                    {testSmsResult.success && <small>Status: {testSmsResult.status} · Batch ID: {testSmsResult.smsBatchId}</small>}
-                  </div>
-                )}
-              </section>
               <div className="devices-toolbar">
                 <div>
                   <h2>Connected Devices</h2>
@@ -1325,6 +1302,29 @@ export default function IoTDashboard({ user, onLogout }) {
                   <span>Simulated offline</span>
                 </article>
               </div>
+              <section className="textbee-test-panel" aria-labelledby="textbee-test-title">
+                <div className="textbee-test-copy">
+                  <span className="textbee-test-icon" aria-hidden="true">✉</span>
+                  <div>
+                    <h2 id="textbee-test-title">TextBee SMS Test</h2>
+                    <p>Send a harmless test message to verify Krammer's SMS gateway. No controller command will be sent.</p>
+                  </div>
+                </div>
+                <form className="textbee-test-form" onSubmit={sendTestSms}>
+                  <label htmlFor="textbee-test-number">Test mobile number</label>
+                  <div className="textbee-test-controls">
+                    <input id="textbee-test-number" type="tel" inputMode="tel" autoComplete="tel" value={testSmsNumber} onChange={(event) => setTestSmsNumber(event.target.value)} placeholder="+91XXXXXXXXXX" required maxLength={16} />
+                    <button type="submit" disabled={testSmsBusy || !testSmsNumber.trim()}>{testSmsBusy ? "Sending..." : "Send Test SMS"}</button>
+                  </div>
+                </form>
+                {testSmsResult && (
+                  <div className={"textbee-test-result " + (testSmsResult.success ? "success" : "error")} role="status" aria-live="polite">
+                    <strong>{testSmsResult.success ? "Request accepted" : "SMS not sent"}</strong>
+                    <p>{testSmsResult.message}</p>
+                    {testSmsResult.success && <small>Status: {testSmsResult.status} · Batch ID: {testSmsResult.smsBatchId}</small>}
+                  </div>
+                )}
+              </section>
               <div className="devices-toolbar">
                 <div>
                   <h2>Connected Devices</h2>
