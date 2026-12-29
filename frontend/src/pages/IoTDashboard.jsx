@@ -750,8 +750,20 @@ export default function IoTDashboard({ user, onLogout }) {
     [changePinConfirm, setChangePinConfirm] = useState(""),
     [changePinError, setChangePinError] = useState(""),
     [changePinBusy, setChangePinBusy] = useState(false),
-    [operationConfirmation, setOperationConfirmation] = useState(null);
+    [operationConfirmation, setOperationConfirmation] = useState(null),
+    [siteNotification, setSiteNotification] = useState(null);
   const confirmationResolverRef = useRef(null);
+
+  function notify(message, type = "success") {
+    setSiteNotification({ id: Date.now(), message, type });
+  }
+
+  useEffect(() => {
+    if (!siteNotification) return undefined;
+    const timer = window.setTimeout(() => setSiteNotification(null), 4200);
+    return () => window.clearTimeout(timer);
+  }, [siteNotification]);
+
 
   function confirmOperation(title, message, confirmLabel = "OK") {
     return new Promise((resolve) => {
@@ -847,7 +859,7 @@ export default function IoTDashboard({ user, onLogout }) {
       setAdminAccessExpiresAt(0);
       setPage("dashboard");
       setSelectedId(null);
-      alert("Admin PIN changed successfully. Please select Admin and verify your new PIN.");
+      notify("Admin PIN changed successfully. Please select Admin and verify your new PIN.");
     } catch (error) {
       setChangePinError(error.message || "Unable to change Admin PIN.");
     } finally {
@@ -948,7 +960,7 @@ export default function IoTDashboard({ user, onLogout }) {
     [devices, manageSearch]
   );
   async function saveDevice(v) {
-    if (!v.name.trim() || !v.hardwareId.trim() || !v.sim.trim()) { alert("Please complete all device fields."); return; }
+    if (!v.name.trim() || !v.hardwareId.trim() || !v.sim.trim()) { notify("Please complete all device fields.", "error"); return; }
     const existing = Boolean(editing?._id || editing?.id);
     const accepted = await confirmOperation(existing ? "Save Device Changes?" : "Add New Device?", existing ? "Save the updated device details?" : "Add this device to your Krammer device inventory?");
     if (!accepted) return;
@@ -959,7 +971,7 @@ export default function IoTDashboard({ user, onLogout }) {
       const saved = mapApiDevice(data.device);
       setDevices((current) => existing ? current.map((d) => d.id === saved.id ? saved : d) : [saved, ...current]);
       setEditing(null);
-    } catch (error) { alert(error.message || "Unable to save device."); }
+    } catch (error) { notify(error.message || "Unable to save device.", "error"); }
   }
   useEffect(() => {
     const syncDeviceRoute = () => {
@@ -996,8 +1008,8 @@ export default function IoTDashboard({ user, onLogout }) {
       });
       const saved = mapApiDevice(data.device);
       setDevices((current) => current.map((d) => d.id === saved.id ? saved : d));
-      alert("Daily valve limits updated.");
-    } catch (error) { alert(error.message || "Unable to update valve limits."); }
+      notify("Daily valve limits updated.");
+    } catch (error) { notify(error.message || "Unable to update valve limits.", "error"); }
   }
   async function updateNightMode(enabled) {
     if (!selected) return;
@@ -1014,9 +1026,9 @@ export default function IoTDashboard({ user, onLogout }) {
       });
       const saved = mapApiDevice(data.device);
       setDevices((current) => current.map((d) => d.id === saved.id ? saved : d));
-      alert("Night Mode " + (enabled ? "enabled" : "disabled") + " successfully.");
+      notify("Night Mode " + (enabled ? "enabled" : "disabled") + " successfully.");
     } catch (error) {
-      alert(error.message || "Unable to update Night Mode.");
+      notify(error.message || "Unable to update Night Mode.", "error");
     } finally {
       setNightModeSaving(false);
     }
@@ -1153,11 +1165,18 @@ export default function IoTDashboard({ user, onLogout }) {
       await apiRequest("/devices/" + id, { method: "DELETE" });
       setDevices((current) => current.filter((item) => item.id !== id));
       if (selectedId === id) { setSelectedId(null); setPage("dashboard"); }
-    } catch (error) { alert(error.message || "Unable to delete device."); }
+    } catch (error) { notify(error.message || "Unable to delete device.", "error"); }
   }
 
   return (
     <div className="iot-dashboard">
+      {siteNotification && (
+        <div className={`site-notification site-notification-${siteNotification.type}`} role="status" aria-live="polite">
+          <span className="site-notification-icon" aria-hidden="true">{siteNotification.type === "error" ? "!" : "✓"}</span>
+          <span className="site-notification-message">{siteNotification.message}</span>
+          <button type="button" className="site-notification-close" onClick={() => setSiteNotification(null)} aria-label="Dismiss notification">×</button>
+        </div>
+      )}
       <header className="krammer-role-header">
         <div className="iot-sidebar-brand">
           <img src="/krammer-k-logo.webp" alt="Krammer" />
