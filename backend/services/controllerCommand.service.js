@@ -20,7 +20,7 @@ const customerAllowedCommands = new Set([
 export function buildControllerCommand(commandType, parameters = {}) {
   if (commandType === "SERIAL_UPDATE") {
     const serial = String(parameters.serialNumber || "");
-    if (!/^\\d{10}$/.test(serial)) {
+    if (!/^[0-9]{10}$/.test(serial)) {
       throw new Error("Serial number must contain exactly 10 digits.");
     }
     return "*SL," + serial + ",$";
@@ -50,7 +50,7 @@ export function buildControllerCommand(commandType, parameters = {}) {
 
   if (commandType === "ADD_AUTHORIZED_NUMBER") {
     const mobile = String(parameters.mobileNumber || "");
-    if (!/^\\d{10}$/.test(mobile)) {
+    if (!/^[0-9]{10}$/.test(mobile)) {
       throw new Error("Authorised mobile number must contain exactly 10 digits.");
     }
     return "*ADDCTRL,1," + mobile + ",$";
