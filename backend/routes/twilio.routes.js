@@ -38,12 +38,12 @@ router.post("/test", async (req, res, next) => {
     const message = await client.messages.create({
       from: TWILIO_PHONE_NUMBER,
       to: TWILIO_TEST_TO,
-      body: "Krammer SMS Integration Test - Connection successful.",
+      body: "sms_customer_support",
     });
 
     return res.status(202).json({
       success: true,
-      message: "Test SMS submitted to Twilio. This confirms API acceptance, not handset delivery.",
+      message: "Twilio accepted the predefined Customer Support / Chat trial template. This confirms API acceptance, not handset delivery.",
       sms: {
         sid: message.sid,
         status: message.status,
