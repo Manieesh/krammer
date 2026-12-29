@@ -7,7 +7,7 @@ export async function sendTextbeeSms({ recipient, message }) {
   if (!apiKey || !deviceId) {
     throw new Error("TextBee API credentials are not configured.");
   }
-  if (!/^\\+?[1-9]\\d{7,14}$/.test(recipient)) {
+  if (!/^\+?[1-9]\d{7,14}$/.test(recipient)) {
     throw new Error("Recipient must be a valid international phone number.");
   }
   if (typeof message !== "string" || !message.trim() || message.length > 1600) {
