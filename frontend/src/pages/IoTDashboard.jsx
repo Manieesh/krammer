@@ -182,7 +182,7 @@ function Controller({ device, label, onExecute, onNightModeToggle, nightModeSavi
     ),
     sel = (l, k, o) => <Select label={l} value={v[k]} onChange={(x) => set(k, x)} options={o} />;
   const dayOpts = days.map((d, i) => [String(i), d]);
-  function run(feature, e) {
+  async function run(feature, e) {
     e.preventDefault();
     const reject = (message) => {
       setPreview("");
@@ -282,9 +282,9 @@ function Controller({ device, label, onExecute, onNightModeToggle, nightModeSavi
     if (feature === "info") c = "*CTRLINFO$";
     if (feature === "fota")
       c = v.firmwareUrl ? "*FOTA_START," + v.firmwareUrl + ",$" : "*FOTA_START$";
-    setPreview(c);
-    setNotice("Simulated controller executed the command for " + label + ".");
-    onExecute?.(c, feature, { ...v });
+    setPreview("Command payload is generated and validated by the backend.");
+    setNotice("Submitting for backend validation. No SMS is sent in simulation mode.");
+    await onExecute?.(c, feature, { ...v });
   }
   function card(n, title, desc, feature, fields) {
     const names = {
@@ -716,7 +716,7 @@ function Details({ device, label, onBack, onCommand, onControllerCommand, onUpda
                 </button>
               )}
             </>
-          ) : <p className="activity-empty">No commands yet. Use the simulated controller tools to generate activity.</p>}
+          ) : <p className="activity-empty">No command history yet.</p>}
         </div>
       </article>
     </section>
@@ -877,8 +877,8 @@ export default function IoTDashboard({ user, onLogout }) {
       if (!active) return;
       const activity = (data.commands || []).flatMap((entry) => {
         const time = formatDeviceDate(entry.createdAt);
-        const rows = [{ id: entry._id + "-out", time, direction: "OUTGOING", command: entry.commandPayload, status: "Processed · Simulated" }];
-        if (entry.response) rows.push({ id: entry._id + "-in", time: formatDeviceDate(entry.processedAt || entry.updatedAt), direction: "INCOMING", command: entry.response, status: "Controller reply · Simulated" });
+        const rows = [{ id: entry._id + "-out", time, direction: "OUTGOING", command: entry.commandPayload, status: entry.status === "simulated_success" ? "Validated · Simulation only" : entry.status }];
+        
         return rows;
       });
       setDevices((current) => current.map((device) => device.id === selectedId ? { ...device, activity } : device));
