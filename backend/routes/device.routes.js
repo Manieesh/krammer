@@ -8,6 +8,7 @@ import requireAuth from "../middleware/requireAuth.js";
 import requireAdminAccess from "../middleware/requireAdminAccess.js";
 import { csrfSynchronisedProtection } from "../config/csrf.js";
 import { buildControllerCommand, getSimulationResponse, isCustomerCommandAllowed } from "../services/controllerCommand.service.js";
+import { sendTextbeeSms } from "../services/textbee.service.js";
 
 const router = Router();
 
@@ -250,6 +251,37 @@ router.post("/:id/commands", csrfSynchronisedProtection, async (req, res, next) 
       return res.status(400).json({ success: false, code: "COMMAND_NOT_SUPPORTED", message: error.message });
     }
 
+    const liveSmsEnabled = process.env.TEXTBEE_LIVE_COMMANDS_ENABLED === "true";
+    let transport = { status: "simulation_only", smsBatchId: null, response: "" };
+
+    if (liveSmsEnabled) {
+      const recipient = String(device.sim || "").replace(/[\\s()-]/g, "");
+      if (!/^\\+?[1-9]\\d{7,14}$/.test(recipient)) {
+        return res.status(400).json({
+          success: false,
+          code: "INVALID_CONTROLLER_SIM",
+          message: "Register a valid controller SIM number in international format before sending commands.",
+        });
+      }
+      try {
+        const result = await sendTextbeeSms({
+          recipient: recipient.startsWith("+") ? recipient : `+91${recipient}`,
+          message: commandPayload,
+        });
+        transport = {
+          status: "queued",
+          smsBatchId: result.smsBatchId || null,
+          response: "TextBee accepted the SMS for processing. Delivery and controller execution are not yet confirmed.",
+        };
+      } catch (error) {
+        return res.status(502).json({
+          success: false,
+          code: "TEXTBEE_SEND_FAILED",
+          message: "TextBee could not accept the controller SMS. No successful transmission was recorded.",
+        });
+      }
+    }
+
     const command = await DeviceCommand.create({
       userId: req.user._id,
       deviceId: device._id,
@@ -259,15 +291,16 @@ router.post("/:id/commands", csrfSynchronisedProtection, async (req, res, next) 
       commandType,
       commandPayload,
       parameters,
-      status: "simulated_success",
-      source: "software_simulation",
-      response: getSimulationResponse(commandType),
+      status: liveSmsEnabled ? "queued" : "simulated_success",
+      transport: liveSmsEnabled ? "textbee" : "software_simulation",
+      smsBatchId: transport.smsBatchId,
+      response: liveSmsEnabled ? transport.response : getSimulationResponse(commandType),
       processedAt: new Date(),
     });
 
     return res.status(201).json({
       success: true,
-      message: "Command validated and recorded in simulation mode. No SMS was sent and no device state was changed.",
+      message: liveSmsEnabled ? "SMS accepted by TextBee for processing. Delivery and controller execution are not confirmed." : "Command validated and recorded in simulation mode. No SMS was sent and no device state was changed.",
       command,
       device,
     });
