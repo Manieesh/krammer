@@ -34,7 +34,7 @@ const commandSchema = z.object({
     "VALVE_OPEN", "VALVE_CLOSE", "VALVE_STATUS", "SERIAL_UPDATE", "CLOCK_UPDATE",
     "ALARM_UPDATE", "SHUTDOWN_UPDATE", "CLEAR_MESSAGES",
     "ADD_AUTHORIZED_NUMBER", "DELETE_AUTHORIZED_NUMBER",
-    "ALARM_INFO", "CONTROLLER_INFO", "NIGHT_MODE", "FIRMWARE_UPDATE",
+    "ALARM_INFO", "CONTROLLER_INFO",
   ]),
   parameters: z.record(z.string(), z.unknown()).optional().default({}),
 });
