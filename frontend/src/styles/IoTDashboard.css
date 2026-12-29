@@ -4113,3 +4113,18 @@ select,
   .iot-dashboard .night-mode-card { align-items: flex-start; flex-direction: column; }
   .iot-dashboard .night-mode-control { width: 100%; align-items: center; flex-direction: row; justify-content: space-between; }
 }
+
+
+/* Persistent device-page back navigation beside the User/Admin switch. */
+.iot-dashboard .krammer-role-navigation .back-dashboard-nav {
+  min-width: 0;
+  padding: 0 14px;
+  white-space: nowrap;
+}
+@media (max-width: 650px) {
+  .iot-dashboard .krammer-role-navigation .back-dashboard-nav {
+    min-width: 0;
+    padding: 0 9px;
+    font-size: 10px;
+  }
+}
