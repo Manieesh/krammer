@@ -3720,6 +3720,13 @@ select,
   font-size: 23px;
   font-weight: 800;
 }
+.admin-pin-mark img {
+  display: block;
+  width: 31px;
+  height: 31px;
+  object-fit: contain;
+  filter: brightness(0) invert(1);
+}
 .admin-pin-dialog h2 {
   margin: 0 0 8px;
   color: #10069F;
