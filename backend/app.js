@@ -8,15 +8,11 @@ import rateLimit from "express-rate-limit";
 import authRoutes from "./routes/auth.routes.js";
 import deviceRoutes from "./routes/device.routes.js";
 import healthRoutes from "./routes/health.routes.js";
-import twilioRoutes from "./routes/twilio.routes.js";
-import twilioWebhookRoutes from "./routes/twilio.webhook.routes.js";
 import notFound from "./middleware/notFound.js";
 import errorHandler from "./middleware/errorHandler.js";
 import sessionMiddleware from "./config/session.js";
 
 const app = express();
-// Trust the single reverse-proxy hop used by ngrok in local webhook testing.
-app.set("trust proxy", 1);
 
 app.disable("x-powered-by");
 app.use(helmet());
@@ -39,7 +35,6 @@ app.use(
 );
 
 app.use(express.json({ limit: "10kb" }));
-app.use(express.urlencoded({ extended: false, limit: "10kb" }));
 app.use(cookieParser());
 
 // Session must be initialized before routes and CSRF token generation.
@@ -58,8 +53,6 @@ const apiLimiter = rateLimit({
 
 app.use("/api", apiLimiter);
 app.use("/api/health", healthRoutes);
-app.use("/api/twilio/webhook", twilioWebhookRoutes);
-app.use("/api/twilio", twilioRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/devices", deviceRoutes);
 
