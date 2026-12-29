@@ -744,6 +744,9 @@ export default function IoTDashboard({ user, onLogout }) {
     [currentPassword, setCurrentPassword] = useState(""),
     [adminPinError, setAdminPinError] = useState(""),
     [adminPinBusy, setAdminPinBusy] = useState(false),
+    [userSwitchConfirmOpen, setUserSwitchConfirmOpen] = useState(false),
+    [userSwitchBusy, setUserSwitchBusy] = useState(false),
+    [userSwitchError, setUserSwitchError] = useState(""),
     [changePinOpen, setChangePinOpen] = useState(false),
     [changePinCurrent, setChangePinCurrent] = useState(""),
     [changePinNew, setChangePinNew] = useState(""),
@@ -1153,19 +1156,50 @@ export default function IoTDashboard({ user, onLogout }) {
               ← Back to Admin Dashboard
             </button>
           )}
-          <button type="button" className={page === "dashboard" || (page === "device" && deviceReturnPage === "dashboard") ? "active" : ""} onClick={async () => {
-            setAdminAccessExpiresAt(0);
-            setPage("dashboard");
-            setSelectedId(null);
-            try {
-              await apiRequest("/auth/admin-pin/lock", { method: "POST" });
-            } catch {
-              // Keep the UI locked if the request cannot complete.
+          <button type="button" className={page === "dashboard" || (page === "device" && deviceReturnPage === "dashboard") ? "active" : ""} onClick={() => {
+            const isAdminMode = page === "admin" || page === "manage" || (page === "device" && deviceReturnPage === "admin");
+            if (isAdminMode) {
+              setUserSwitchError("");
+              setUserSwitchConfirmOpen(true);
             }
           }}>User</button>
           <button type="button" className={page === "admin" || page === "manage" || (page === "device" && deviceReturnPage === "admin") ? "active" : ""} onClick={requestAdminAccess}>Admin</button>
         </nav>
       </header>
+      {userSwitchConfirmOpen && (
+        <div className="dialog-backdrop" onMouseDown={(event) => {
+          if (event.target === event.currentTarget && !userSwitchBusy) setUserSwitchConfirmOpen(false);
+        }}>
+          <dialog open aria-modal="true" aria-labelledby="user-switch-title" className="device-dialog react-dialog">
+            <div className="dialog-heading">
+              <div>
+                <h2 id="user-switch-title">Switch to User Mode?</h2>
+                <p>Are you sure you want to leave Admin mode? Your administrator access will be locked, and you will need to enter your Admin PIN again to access it.</p>
+              </div>
+            </div>
+            {userSwitchError && <p className="form-error" role="alert">{userSwitchError}</p>}
+            <div className="dialog-actions">
+              <button type="button" className="dialog-cancel" disabled={userSwitchBusy} onClick={() => setUserSwitchConfirmOpen(false)}>Cancel</button>
+              <button type="button" className="add-device-btn" disabled={userSwitchBusy} onClick={async () => {
+                if (userSwitchBusy) return;
+                setUserSwitchBusy(true);
+                setUserSwitchError("");
+                try {
+                  await apiRequest("/auth/admin-pin/lock", { method: "POST" });
+                  setAdminAccessExpiresAt(0);
+                  setPage("dashboard");
+                  setSelectedId(null);
+                  setUserSwitchConfirmOpen(false);
+                } catch (error) {
+                  setUserSwitchError(error.message || "Unable to lock Admin access. Please try again.");
+                } finally {
+                  setUserSwitchBusy(false);
+                }
+              }}>{userSwitchBusy ? "Locking..." : "Yes, Switch to User"}</button>
+            </div>
+          </dialog>
+        </div>
+      )}
       <main>
         {page === "dashboard" && (
           <div id="dashboard">
