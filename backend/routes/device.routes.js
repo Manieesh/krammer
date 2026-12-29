@@ -247,8 +247,12 @@ router.post("/:id/commands", csrfSynchronisedProtection, async (req, res, next) 
     if (!device) return res.status(404).json({ success: false, message: "Device not found." });
 
     const { commandType, parameters } = validation.data;
-    const adminAccessExpiresAt = Number(req.session?.adminAccessExpiresAt || 0);
-    if (!isCustomerCommandAllowed(commandType) && adminAccessExpiresAt <= Date.now()) {
+    const adminAccessExpiresAt = req.session?.adminAccessExpiresAt;
+    const hasValidAdminAccess =
+      typeof adminAccessExpiresAt === "number" &&
+      Number.isFinite(adminAccessExpiresAt) &&
+      adminAccessExpiresAt > Date.now();
+    if (!isCustomerCommandAllowed(commandType) && !hasValidAdminAccess) {
       return res.status(403).json({
         success: false,
         code: "ADMIN_ACCESS_REQUIRED",
