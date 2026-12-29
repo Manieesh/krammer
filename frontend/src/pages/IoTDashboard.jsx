@@ -581,9 +581,6 @@ function Details({ device, label, onBack, onCommand, onControllerCommand, onUpda
   useEffect(() => { setLimitOpen(String(openLimit)); setLimitClose(String(closeLimit)); }, [openLimit, closeLimit]);
   return (
     <section className="detail-page">
-      <button className="back-btn" onClick={onBack}>
-        ← Back to Dashboard
-      </button>
       <div className="detail-header">
         <h1>{label}</h1>
         <span className={"status " + (device.online ? "" : "offline")}>
@@ -1127,6 +1124,23 @@ export default function IoTDashboard({ user, onLogout }) {
           <div><strong>KRAMMER</strong><span>DEVICE MANAGEMENT</span></div>
         </div>
         <nav className="krammer-role-navigation" aria-label="Account mode">
+          {page === "device" && (
+            <button
+              type="button"
+              className="back-dashboard-nav"
+              onClick={() => {
+                if (window.history.state?.krammerDevice) {
+                  window.history.back();
+                } else {
+                  window.history.pushState({}, "", "/dashboard");
+                  setPage(deviceReturnPage);
+                  setSelectedId(null);
+                }
+              }}
+            >
+              ← Back to Dashboard
+            </button>
+          )}
           <button type="button" className={page === "dashboard" || (page === "device" && deviceReturnPage === "dashboard") ? "active" : ""} onClick={async () => {
             setAdminAccessExpiresAt(0);
             setPage("dashboard");
