@@ -3802,7 +3802,7 @@ select,
 .iot-dashboard > .krammer-role-header .iot-sidebar-brand {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 4px;
   min-height: 42px;
   padding: 0;
   border: 0;
@@ -3852,7 +3852,7 @@ select,
     gap: 10px;
   }
   .iot-dashboard > .krammer-role-header .iot-sidebar-brand {
-    gap: 6px;
+    gap: 3px;
   }
   .iot-dashboard > .krammer-role-header .iot-sidebar-brand img {
     max-width: 34px;
