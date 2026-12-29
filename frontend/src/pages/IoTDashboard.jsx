@@ -724,10 +724,14 @@ function Details({ device, label, onBack, onCommand, onControllerCommand, onUpda
 }
 
 export default function IoTDashboard({ user, onLogout }) {
+  const initialDeviceId = (() => {
+    const match = window.location.pathname.match(/^\/dashboard\/devices\/([^/]+)$/);
+    return match ? decodeURIComponent(match[1]) : null;
+  })();
   const [devices, setDevices] = useState([]),
-    [page, setPage] = useState("dashboard"),
+    [page, setPage] = useState(initialDeviceId ? "device" : "dashboard"),
     [deviceReturnPage, setDeviceReturnPage] = useState("dashboard"),
-    [selectedId, setSelectedId] = useState(null),
+    [selectedId, setSelectedId] = useState(initialDeviceId),
     [filter, setFilter] = useState("all"),
     [search, setSearch] = useState(""),
     [manageSearch, setManageSearch] = useState(""),
@@ -940,8 +944,24 @@ export default function IoTDashboard({ user, onLogout }) {
       setEditing(null);
     } catch (error) { alert(error.message || "Unable to save device."); }
   }
+  useEffect(() => {
+    const syncDeviceRoute = () => {
+      const match = window.location.pathname.match(/^\/dashboard\/devices\/([^/]+)$/);
+      if (match) {
+        setSelectedId(decodeURIComponent(match[1]));
+        setPage("device");
+      } else if (window.location.pathname === "/dashboard") {
+        setSelectedId(null);
+        setPage("dashboard");
+      }
+    };
+    window.addEventListener("popstate", syncDeviceRoute);
+    return () => window.removeEventListener("popstate", syncDeviceRoute);
+  }, []);
+
   function openDevice(id) {
     setDeviceReturnPage(page === "admin" || page === "manage" ? "admin" : "dashboard");
+    window.history.pushState({ krammerDevice: true }, "", "/dashboard/devices/" + encodeURIComponent(id));
     setSelectedId(id);
     setResult(null);
     setBusy(false);
@@ -1504,8 +1524,13 @@ export default function IoTDashboard({ user, onLogout }) {
             device={selected}
             label={label(selected)}
             onBack={() => {
-              setPage(deviceReturnPage);
-              setSelectedId(null);
+              if (window.history.state?.krammerDevice) {
+                window.history.back();
+              } else {
+                window.history.pushState({}, "", "/dashboard");
+                setPage(deviceReturnPage);
+                setSelectedId(null);
+              }
             }}
             onCommand={sendCommand}
             onControllerCommand={simulateControllerCommand}
