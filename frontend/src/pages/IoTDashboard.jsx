@@ -418,9 +418,6 @@ function Controller({ device, label, onExecute, onNightModeToggle, onNotify, nig
                 {inp("Alarm time", "alarmTime", "time", { required: true })}
                 {sel("Weekday schedule", "weekdayEnabled", [["0", "Disabled"], ["1", "Enabled"]])}
                 {sel("Weekday", "alarmWeekday", dayOpts)}
-                <p className="feature-note">Command format: *SETALARM,1,1,1,HH,MM,0,0,$</p>
-                <p className="feature-note">Example: *SETALARM,1,1,1,06,30,1,1,$</p>
-                <p className="feature-note">Command validation is currently simulation-only; no SMS is sent and no physical controller is changed.</p>
               </>
             )}
             {isAdmin && card(
