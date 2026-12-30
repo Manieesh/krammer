@@ -2,7 +2,7 @@ import mongoose from "mongoose";
 
 const deviceCommandSchema = new mongoose.Schema(
   {
-    userId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, index: true },
+    organisationId: { type: mongoose.Schema.Types.ObjectId, ref: "Organisation", required: true, index: true },
     deviceId: { type: mongoose.Schema.Types.ObjectId, ref: "Device", required: true, index: true },
     deviceName: { type: String, required: true, trim: true, maxlength: 40 },
     hardwareId: { type: String, required: true, trim: true, maxlength: 40, index: true },
@@ -25,7 +25,7 @@ const deviceCommandSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-deviceCommandSchema.index({ userId: 1, deviceId: 1, createdAt: -1 });
+deviceCommandSchema.index({ organisationId: 1, deviceId: 1, createdAt: -1 });
 deviceCommandSchema.index({ deviceId: 1, status: 1, createdAt: -1 });
 
 export default mongoose.model("DeviceCommand", deviceCommandSchema);
