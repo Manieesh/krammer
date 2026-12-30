@@ -240,6 +240,9 @@ router.put("/sms-gateway", requireAuth, csrfSynchronisedProtection, async (req, 
       catch (error) { if (error?.code !== 11000) throw error; organisation = await Organisation.findOne({ apiKeyFingerprint: fingerprint }); }
     }
     if (!organisation) return res.status(500).json({ success: false, message: "Unable to assign this API key to an organisation." });
+    // Refresh the encrypted gateway details whenever an authorised account saves
+    // this organisation's matching API key, including when replacing credentials.
+    await Organisation.updateOne({ _id: organisation._id }, { $set: { gatewayEncrypted: encrypted, gatewayProvider: "Airtel IQ" } });
     await Promise.all([
       User.updateOne({ _id: req.user._id }, { $set: { organisationId: organisation._id } }),
       Device.updateMany({ userId: req.user._id, organisationId: { $exists: false } }, { $set: { organisationId: organisation._id } }),
