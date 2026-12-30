@@ -2,12 +2,7 @@ import mongoose from "mongoose";
 
 const deviceSchema = new mongoose.Schema(
   {
-    userId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "User",
-      required: true,
-      index: true,
-    },
+    organisationId: { type: mongoose.Schema.Types.ObjectId, ref: "Organisation", required: true, index: true },
     name: {
       type: String,
       required: true,
@@ -61,7 +56,7 @@ const deviceSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-deviceSchema.index({ userId: 1, hardwareId: 1 }, { unique: true });
-deviceSchema.index({ userId: 1, sim: 1 }, { unique: true });
+deviceSchema.index({ organisationId: 1, hardwareId: 1 }, { unique: true });
+deviceSchema.index({ organisationId: 1, sim: 1 }, { unique: true });
 
 export default mongoose.model("Device", deviceSchema);
