@@ -85,6 +85,18 @@ function DeviceForm({ device, onSave, onClose }) {
     dialog.addEventListener("keydown", handleKeyDown);
     return () => dialog.removeEventListener("keydown", handleKeyDown);
   }, [onClose]);
+  const [deployments, setDeployments] = useState([]);
+  const [deploymentLoading, setDeploymentLoading] = useState(false);
+  useEffect(() => {
+    if (tab !== "firmware" || !isAdmin) return;
+    let active = true;
+    setDeploymentLoading(true);
+    apiRequest("/devices/" + device.id + "/firmware-deployments")
+      .then((data) => { if (active) setDeployments(data.deployments || []); })
+      .catch((error) => { if (active) onNotify?.(error.message || "Unable to load firmware history.", "error"); })
+      .finally(() => { if (active) setDeploymentLoading(false); });
+    return () => { active = false; };
+  }, [tab, isAdmin, device.id, onNotify]);
   const [v, setV] = useState({
     name: device?.name || "",
     hardwareId: device?.hardwareId || "",
@@ -187,6 +199,9 @@ function Controller({ device, label, onExecute, onNightModeToggle, onNotify, nig
     slot: "1",
     mobile: "",
     firmwareUrl: "",
+    firmwareVersion: "",
+    firmwareSha256: "",
+    firmwareNotes: "",
   });
   const set = (k, x) => setV((s) => ({ ...s, [k]: x })),
     inp = (l, k, t = "text", p = {}) => (
@@ -233,13 +248,16 @@ function Controller({ device, label, onExecute, onNightModeToggle, onNotify, nig
         reject("Enter a valid HTTPS firmware URL.");
         return;
       }
-      if (
-        firmware.protocol !== "https:" ||
-        firmware.username ||
-        firmware.password ||
-        /[,*$]/.test(v.firmwareUrl)
-      ) {
-        reject("Firmware URL must use HTTPS and must not contain command delimiters.");
+      if (firmware.protocol !== "https:" || firmware.username || firmware.password) {
+        reject("Firmware URL must use HTTPS and must not contain embedded credentials.");
+        return;
+      }
+      if (!v.firmwareVersion.trim()) {
+        reject("Enter the firmware version.");
+        return;
+      }
+      if (!/^[a-fA-F0-9]{64}$/.test(v.firmwareSha256.trim())) {
+        reject("Enter the 64-character SHA-256 checksum for the firmware file.");
         return;
       }
     }
@@ -290,8 +308,7 @@ function Controller({ device, label, onExecute, onNightModeToggle, onNotify, nig
     if (feature === "delete") c = "*DELCTRL," + v.slot + ",$";
     if (feature === "alarminfo") c = "*ALARMINFO$";
     if (feature === "info") c = "*CTRLINFO$";
-    if (feature === "fota")
-      c = v.firmwareUrl ? "*FOTA_START," + v.firmwareUrl + ",$" : "*FOTA_START$";
+    if (feature === "fota") c = "FOTA deployment plan";
     setPreview("Command payload is generated and validated by the backend.");
     setNotice("Submitting for backend validation. No SMS is sent in simulation mode.");
     await onExecute?.(c, feature, { ...v });
@@ -546,12 +563,26 @@ function Controller({ device, label, onExecute, onNightModeToggle, onNotify, nig
               "Prepare a firmware update request.",
               "fota",
               <>
-                {inp("Firmware URL", "firmwareUrl", "url", { required: true, placeholder: "https://..." })}
+                {inp("Firmware version", "firmwareVersion", "text", { required: true, maxLength: 40, placeholder: "e.g. 2.5.0" })}
+                {inp("Firmware HTTPS download URL", "firmwareUrl", "url", { required: true, placeholder: "https://your-host/firmware.bin" })}
+                {inp("SHA-256 checksum", "firmwareSha256", "text", { required: true, minLength: 64, maxLength: 64, pattern: "[A-Fa-f0-9]{64}", placeholder: "64 hexadecimal characters" })}
+                <label>Notes<textarea value={v.firmwareNotes} maxLength={500} onChange={(event) => set("firmwareNotes", event.target.value)} placeholder="Optional release notes" /></label>
                 <label className="confirm-line">
-                  <input type="checkbox" required /> I confirm this firmware update request.
+                  <input type="checkbox" required /> I confirm saving this firmware deployment plan. No firmware will be sent.
                 </label>
               </>
             )}
+          </div>
+          <div className="firmware-deployment-history">
+            <h3>Deployment Plans</h3>
+            {deploymentLoading ? <p>Loading deployment history...</p> : deployments.length ? deployments.map((item) => (
+              <article className="feature-card" key={item._id}>
+                <strong>Version {item.firmwareVersion}</strong>
+                <p>Status: Pending hardware integration</p>
+                <p>SHA-256: <code>{item.sha256}</code></p>
+                <p>Saved: {new Date(item.createdAt).toLocaleString()}</p>
+              </article>
+            )) : <p>No firmware deployment plans saved for this controller.</p>}
           </div>
         </section>
       )}
