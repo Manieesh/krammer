@@ -12,6 +12,7 @@ const customerAllowedCommands = new Set([
   "VALVE_CLOSE",
   "VALVE_STATUS",
   "ALARM_INFO",
+  "ALARM_UPDATE",
   "SHUTDOWN_UPDATE",
 ]);
 
