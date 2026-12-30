@@ -62,6 +62,51 @@ router.get("/csrf-token", (req, res, next) => {
   } catch (error) { next(error); }
 });
 
+
+// POST /api/auth/register
+// A Krammer account is the organisation boundary for devices and gateway settings.
+router.post("/register", loginLimiter, csrfSynchronisedProtection, async (req, res, next) => {
+  try {
+    const schema = z.object({
+      email: z.string().trim().email().max(254),
+      password: z.string().min(8).max(128),
+    });
+    const validation = schema.safeParse(req.body);
+    if (!validation.success) {
+      return res.status(400).json({ success: false, message: "Enter a valid email and a password with at least 8 characters." });
+    }
+    const email = validation.data.email.toLowerCase();
+    const existing = await User.findOne({ email }).select("_id");
+    if (existing) {
+      return res.status(409).json({ success: false, code: "ACCOUNT_EXISTS", message: "An account with this email already exists. Please sign in." });
+    }
+    const user = await User.create({
+      name: email.split("@")[0].slice(0, 80) || "Krammer Customer",
+      email,
+      passwordHash: await bcrypt.hash(validation.data.password, 12),
+      accountStatus: "active",
+    });
+    req.session.regenerate((error) => {
+      if (error) return next(error);
+      req.session.userId = user._id.toString();
+      req.session.sessionVersion = user.sessionVersion || 0;
+      req.session.authenticatedAt = Date.now();
+      req.session.save((saveError) => {
+        if (saveError) return next(saveError);
+        return res.status(201).json({
+          success: true,
+          message: "Krammer account created.",
+          authenticated: true,
+          user: { id: user._id, name: user.name, email: user.email },
+        });
+      });
+    });
+  } catch (error) {
+    if (error?.code === 11000) return res.status(409).json({ success: false, code: "ACCOUNT_EXISTS", message: "An account with this email already exists. Please sign in." });
+    next(error);
+  }
+});
+
 // POST /api/auth/login
 router.post("/login", loginLimiter, csrfSynchronisedProtection, async (req, res, next) => {
   try {
