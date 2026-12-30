@@ -3,6 +3,8 @@ import mongoose from "mongoose";
 const deviceCommandSchema = new mongoose.Schema(
   {
     organisationId: { type: mongoose.Schema.Types.ObjectId, ref: "Organisation", required: true, index: true },
+    // Retained only to migrate historical command records to an organisation.
+    userId: { type: mongoose.Schema.Types.ObjectId, ref: "User", select: false },
     deviceId: { type: mongoose.Schema.Types.ObjectId, ref: "Device", required: true, index: true },
     deviceName: { type: String, required: true, trim: true, maxlength: 40 },
     hardwareId: { type: String, required: true, trim: true, maxlength: 40, index: true },
