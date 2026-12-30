@@ -1891,6 +1891,7 @@ export default function IoTDashboard({ user, onLogout }) {
                 <label className="admin-pin-field">API Key
                   <input type="password" autoComplete="new-password" value={gatewayApiKey} onChange={(event) => setGatewayApiKey(event.target.value)} placeholder={gatewayConfigured ? "Enter a new key to replace saved key" : "Enter Airtel IQ API key"} required />
                 </label>
+                {!gatewayConfigured && <button type="button" className="gateway-demo-key" onClick={() => setGatewayApiKey("KRAMMER-DEMO-ONLY-KEY")}>Use Demo API Key</button>}
                 {gatewayConfigured && <label className="admin-pin-field">API Secret (if provided)
                   <input type="password" autoComplete="new-password" value={gatewayApiSecret} onChange={(event) => setGatewayApiSecret(event.target.value)} />
                 </label>}
@@ -1904,7 +1905,7 @@ export default function IoTDashboard({ user, onLogout }) {
                 <button type="submit" className="admin-pin-submit" disabled={gatewaySaving || !gatewayApiKey.trim()}>{gatewaySaving ? "SAVING..." : "SAVE GATEWAY SETTINGS"}</button>
               </form>
             )}
-            <small>Your API key is stored encrypted and associated with this Krammer account. Saving it does not yet verify the Airtel IQ connection or send SMS.</small>
+            <small>Your API key is stored encrypted and associated with this Krammer account. Demo key: KRAMMER-DEMO-ONLY-KEY. Demo mode does not connect to Airtel IQ or send SMS.</small>
           </section>
         </div>
       )}
