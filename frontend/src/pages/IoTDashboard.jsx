@@ -831,7 +831,7 @@ export default function IoTDashboard({ user, onLogout }) {
       setGatewayConfigured(true);
       setGatewayApiKey("");
       setGatewayApiSecret("");
-      setGatewayMessage("Airtel IQ API key saved securely for this organisation.");
+      setGatewayMessage("Airtel IQ API key saved securely. It will remain linked to your account until you change it.");
       setGatewayOpen(false);
       notify("Organisation Airtel IQ API key saved.");
     } catch (error) {
@@ -1954,12 +1954,12 @@ export default function IoTDashboard({ user, onLogout }) {
           <section className="admin-pin-dialog gateway-settings-dialog" role="dialog" aria-modal="true" aria-labelledby="gateway-settings-title">
             {gatewayConfigured && <button type="button" className="admin-pin-close" onClick={() => setGatewayOpen(false)} aria-label="Close">×</button>}
             <h2 id="gateway-settings-title">{gatewayConfigured ? "SMS Gateway Settings" : "Set Up Your SMS Gateway"}</h2>
-            <p>{gatewayConfigured ? "Manage this organisation Airtel IQ credentials." : "Enter your organisation Airtel IQ API key to continue to Krammer. Each customer account stores its own key."}</p>
+            <p>{gatewayConfigured ? "Your API key is saved to your account and stays configured across sign-ins until you replace it here." : "Enter your Airtel IQ API key once. It stays linked to your account across sign-ins. You can replace it any time from Account → SMS Gateway Settings."}</p>
             <div className="gateway-status"><strong>Provider:</strong> Airtel IQ <span>{gatewayConfigured ? "Credentials saved" : "Not configured"}</span></div>
             {gatewayLoading ? <p>Loading settings…</p> : (
               <form onSubmit={saveGatewaySettings}>
                 <label className="admin-pin-field">API Key
-                  <input type="password" autoComplete="new-password" value={gatewayApiKey} onChange={(event) => setGatewayApiKey(event.target.value)} placeholder={gatewayConfigured ? "Enter a new key to replace saved key" : "Enter Airtel IQ API key"} required />
+                  <input type="password" autoComplete="new-password" value={gatewayApiKey} onChange={(event) => setGatewayApiKey(event.target.value)} placeholder={gatewayConfigured ? "Enter new API key to replace the saved key" : "Enter Airtel IQ API key"} required />
                 </label>
                 {!gatewayConfigured && <button type="button" className="gateway-demo-key" onClick={() => setGatewayApiKey("KRAMMER-DEMO-ONLY-KEY")}>Use Demo API Key</button>}
                 {gatewayConfigured && <label className="admin-pin-field">API Secret (if provided)
