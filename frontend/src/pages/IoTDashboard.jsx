@@ -406,7 +406,7 @@ function Controller({ device, label, onExecute, onNightModeToggle, onNotify, nig
                 )}
               </div>
             )}
-            {isAdmin ? card(
+            card(
               "03",
               "Alarm Configuration",
               "The PMV supports 6 independently configurable alarms (Alarm 1 to Alarm 6).",
@@ -428,7 +428,7 @@ function Controller({ device, label, onExecute, onNightModeToggle, onNotify, nig
                 <p>The PMV supports 6 independently configurable alarms (Alarm 1 to Alarm 6).</p>
                 <p className="feature-note">Each alarm can be configured with enable/disable, valve state, time and weekday settings. Administrator access is required to configure alarms.</p>
               </article>
-            )}
+            )
             {isAdmin && card(
               "08",
               "Get Alarm Information",
