@@ -17,6 +17,7 @@ function LoadingContent({ children }) {
 }
 
 function Login() {
+  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [registerMode, setRegisterMode] = useState(false);
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -80,9 +81,9 @@ function Login() {
     event.preventDefault();
     if (loading) return;
     setMessage("");
-    if (!email.trim() || !password) {
+    if (!email.trim() || !password || (registerMode && !name.trim())) {
       setMessageType("error");
-      setMessage("Enter your email and password.");
+      setMessage(registerMode ? "Enter your name, email and password." : "Enter your email and password.");
       return;
     }
     if (registerMode && password !== confirmPassword) {
@@ -103,7 +104,7 @@ function Login() {
         credentials: "include",
         headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken },
         body: JSON.stringify(registerMode
-          ? { email: email.trim(), password }
+          ? { name: name.trim(), email: email.trim(), password }
           : { email: email.trim(), password, captchaAnswer: captchaAnswer.trim() }),
       });
       const data = await response.json();
@@ -130,6 +131,7 @@ function Login() {
             <p>{registerMode ? "Create an organisation workspace on Krammer" : "Sign in to your Krammer account"}</p>
           </header>
           <form onSubmit={submitForm} noValidate>
+            {registerMode && <InputField label="Full Name" type="text" placeholder="Enter your name" value={name} onChange={(event) => setName(event.target.value)} autoComplete="name" />}
             <InputField label="Email Address" type="email" placeholder="Enter your email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="username" />
             <InputField label="Password" type="password" placeholder="Enter your password" value={password} onChange={(event) => setPassword(event.target.value)} showPassword={showPassword} onTogglePassword={() => setShowPassword((value) => !value)} autoComplete="current-password" />
             {registerMode ? (
