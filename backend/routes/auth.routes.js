@@ -1,5 +1,6 @@
 import { Router } from "express";
 import bcrypt from "bcryptjs";
+import crypto from "node:crypto";
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
 import User from "../models/User.js";
@@ -7,6 +8,27 @@ import requireAuth from "../middleware/requireAuth.js";
 import { generateToken, csrfSynchronisedProtection } from "../config/csrf.js";
 
 const router = Router();
+
+function getGatewayEncryptionKey() {
+  const encoded = process.env.KRAMMER_CREDENTIAL_ENCRYPTION_KEY || "";
+  const key = Buffer.from(encoded, "base64");
+  if (key.length !== 32) throw new Error("KRAMMER_CREDENTIAL_ENCRYPTION_KEY must be a base64-encoded 32-byte key.");
+  return key;
+}
+function encryptGatewayCredentials(value) {
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv("aes-256-gcm", getGatewayEncryptionKey(), iv);
+  const encrypted = Buffer.concat([cipher.update(JSON.stringify(value), "utf8"), cipher.final()]);
+  return [iv.toString("base64"), cipher.getAuthTag().toString("base64"), encrypted.toString("base64")].join(".");
+}
+function decryptGatewayCredentials(value) {
+  if (!value) return null;
+  const [ivText, tagText, dataText] = value.split(".");
+  const decipher = crypto.createDecipheriv("aes-256-gcm", getGatewayEncryptionKey(), Buffer.from(ivText, "base64"));
+  decipher.setAuthTag(Buffer.from(tagText, "base64"));
+  return JSON.parse(Buffer.concat([decipher.update(Buffer.from(dataText, "base64")), decipher.final()]).toString("utf8"));
+}
+
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 5,
@@ -225,6 +247,37 @@ router.post("/login", loginLimiter, csrfSynchronisedProtection, async (req, res,
         });
       });
     });
+  } catch (error) { next(error); }
+});
+
+
+router.get("/sms-gateway", requireAuth, async (req, res, next) => {
+  try {
+    const user = await User.findById(req.user._id).select("+smsGatewayEncrypted");
+    let credentials = null;
+    if (user?.smsGatewayEncrypted) credentials = decryptGatewayCredentials(user.smsGatewayEncrypted);
+    return res.json({ success: true, configured: Boolean(user?.smsGatewayConfigured), provider: "Airtel IQ", credentials: credentials ? { apiKey: "••••••••", apiSecret: credentials.apiSecret ? "••••••••" : "", senderId: credentials.senderId || "", endpoint: credentials.endpoint || "" } : null });
+  } catch (error) { next(error); }
+});
+router.put("/sms-gateway", requireAuth, csrfSynchronisedProtection, async (req, res, next) => {
+  try {
+    const schema = z.object({
+      apiKey: z.string().trim().min(8).max(512),
+      apiSecret: z.string().trim().max(512).optional().default(""),
+      senderId: z.string().trim().max(40).optional().default(""),
+      endpoint: z.string().trim().url().max(500).optional().default(""),
+    });
+    const validation = schema.safeParse(req.body);
+    if (!validation.success) return res.status(400).json({ success: false, message: "Enter a valid API key and valid optional gateway details." });
+    const encrypted = encryptGatewayCredentials(validation.data);
+    await User.updateOne({ _id: req.user._id }, { $set: { smsGatewayEncrypted: encrypted, smsGatewayConfigured: true } });
+    return res.json({ success: true, configured: true, message: "Airtel IQ credentials encrypted and saved for this organisation." });
+  } catch (error) { next(error); }
+});
+router.delete("/sms-gateway", requireAuth, csrfSynchronisedProtection, async (req, res, next) => {
+  try {
+    await User.updateOne({ _id: req.user._id }, { $set: { smsGatewayEncrypted: "", smsGatewayConfigured: false } });
+    return res.json({ success: true, configured: false, message: "Airtel IQ credentials removed." });
   } catch (error) { next(error); }
 });
 
