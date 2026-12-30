@@ -52,7 +52,8 @@ const getIndiaDateKey = () => {
 // GET /api/devices
 router.get("/", async (req, res, next) => {
   try {
-    const devices = await Device.find({ userId: req.user._id })
+    if (!req.user.organisationId) return res.status(403).json({ success: false, code: "ORGANISATION_SETUP_REQUIRED", message: "Configure your Airtel IQ API key first." });
+    const devices = await Device.find({ organisationId: req.user.organisationId })
       .sort({ createdAt: -1 })
       .lean();
     return res.json({ success: true, devices });
@@ -64,6 +65,7 @@ router.get("/", async (req, res, next) => {
 // POST /api/devices
 router.post("/", requireAdminAccess, csrfSynchronisedProtection, async (req, res, next) => {
   try {
+    if (!req.user.organisationId) return res.status(403).json({ success: false, code: "ORGANISATION_SETUP_REQUIRED", message: "Configure your Airtel IQ API key first." });
     const validation = createDeviceSchema.safeParse(req.body);
     if (!validation.success) {
       return res.status(400).json({
@@ -78,7 +80,7 @@ router.post("/", requireAdminAccess, csrfSynchronisedProtection, async (req, res
 
     const device = await Device.create({
       ...validation.data,
-      userId: req.user._id,
+      organisationId: req.user.organisationId,
     });
     return res.status(201).json({
       success: true,
@@ -109,7 +111,7 @@ router.patch("/:id", requireAdminAccess, csrfSynchronisedProtection, async (req,
     }
 
     const device = await Device.findOneAndUpdate(
-      { _id: req.params.id, userId: req.user._id },
+      { _id: req.params.id, organisationId: req.user.organisationId },
       { $set: validation.data },
       { new: true, runValidators: true }
     );
@@ -137,7 +139,7 @@ router.patch("/:id/night-mode", requireAdminAccess, csrfSynchronisedProtection, 
     const validation = z.object({ enabled: z.boolean() }).safeParse(req.body);
     if (!validation.success) return res.status(400).json({ success: false, message: "Night Mode must be enabled or disabled." });
     const device = await Device.findOneAndUpdate(
-      { _id: req.params.id, userId: req.user._id },
+      { _id: req.params.id, organisationId: req.user.organisationId },
       { $set: { nightModeEnabled: validation.data.enabled } },
       { returnDocument: "after", runValidators: true }
     );
@@ -154,7 +156,7 @@ router.patch("/:id/valve-limits", requireAdminAccess, csrfSynchronisedProtection
     if (!validation.success) return res.status(400).json({ success: false, message: "Valve limits must be whole numbers between 0 and 1000." });
     const today = getIndiaDateKey();
     const current = await Device.findOne(
-      { _id: req.params.id, userId: req.user._id },
+      { _id: req.params.id, organisationId: req.user.organisationId },
       { valveUsage: 1 }
     ).lean();
     if (!current) return res.status(404).json({ success: false, message: "Device not found." });
@@ -171,7 +173,7 @@ router.patch("/:id/valve-limits", requireAdminAccess, csrfSynchronisedProtection
       : { date: today, openCount: 0, closeCount: 0 };
 
     const device = await Device.findOneAndUpdate(
-      { _id: req.params.id, userId: req.user._id },
+      { _id: req.params.id, organisationId: req.user.organisationId },
       { $set: { valveLimits: validation.data, valveUsage } },
       { returnDocument: "after", runValidators: true }
     );
@@ -189,7 +191,7 @@ router.delete("/:id", requireAdminAccess, csrfSynchronisedProtection, async (req
 
     const device = await Device.findOneAndDelete({
       _id: req.params.id,
-      userId: req.user._id,
+      organisationId: req.user.organisationId,
     });
 
     if (!device) {
@@ -216,7 +218,7 @@ router.get("/:id/commands", async (req, res, next) => {
     // is removed from the active inventory. User scoping prevents data leakage.
     const limit = Math.min(Math.max(Number.parseInt(req.query.limit, 10) || 50, 1), 100);
     const commands = await DeviceCommand.find({
-      userId: req.user._id,
+      organisationId: req.user.organisationId,
       deviceId: req.params.id,
     }).sort({ createdAt: -1 }).limit(limit).lean();
 
@@ -243,7 +245,7 @@ router.post("/:id/commands", csrfSynchronisedProtection, async (req, res, next) 
       });
     }
 
-    const device = await Device.findOne({ _id: req.params.id, userId: req.user._id });
+    const device = await Device.findOne({ _id: req.params.id, organisationId: req.user.organisationId });
     if (!device) return res.status(404).json({ success: false, message: "Device not found." });
 
     const { commandType, parameters } = validation.data;
@@ -268,11 +270,12 @@ router.post("/:id/commands", csrfSynchronisedProtection, async (req, res, next) 
     }
 
     const command = await DeviceCommand.create({
-      userId: req.user._id,
+      organisationId: req.user.organisationId,
       deviceId: device._id,
       deviceName: device.name,
       hardwareId: device.hardwareId,
       userName: req.user.name,
+      organisationId: req.user.organisationId,
       commandType,
       commandPayload,
       parameters,
