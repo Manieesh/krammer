@@ -406,15 +406,29 @@ function Controller({ device, label, onExecute, onNightModeToggle, onNotify, nig
                 )}
               </div>
             )}
-            <article className="feature-card feature-card-unavailable" aria-labelledby="alarm-configuration-title">
-              <div className="feature-title">
-                <span>03</span>
-                <h3 id="alarm-configuration-title">Alarm Configuration</h3>
-                <small className="feature-status-badge">Coming Soon · Hardware Integration Pending</small>
-              </div>
-              <p>Alarm configuration will be available after the controller firmware command format is confirmed and hardware integration is completed.</p>
-              <p className="feature-note">This feature is shown for demonstration only. Alarm settings cannot be applied to the physical controller yet. You can still request existing alarm information.</p>
-            </article>
+            {isAdmin ? card(
+              "03",
+              "Alarm Configuration",
+              "The PMV supports 6 independently configurable alarms (Alarm 1 to Alarm 6).",
+              "alarm",
+              <>
+                {sel("Alarm number", "alarm", Array.from({ length: 6 }, (_, i) => [String(i + 1), "Alarm " + (i + 1)]))}
+                {sel("Alarm status", "enabled", [["1", "Enable"], ["0", "Disable"]])}
+                {sel("Valve state", "valve", [["1", "OPEN"], ["0", "CLOSE"]])}
+                {inp("Alarm time", "alarmTime", "time", { required: true })}
+                {sel("Weekday schedule", "weekdayEnabled", [["0", "Disabled"], ["1", "Enabled"]])}
+                {sel("Weekday", "alarmWeekday", dayOpts)}
+                <p className="feature-note">Command format: *SETALARM,1,1,1,HH,MM,0,0,$</p>
+                <p className="feature-note">Example: *SETALARM,1,1,1,06,30,1,1,$</p>
+                <p className="feature-note">Command validation is currently simulation-only; no SMS is sent and no physical controller is changed.</p>
+              </>
+            ) : (
+              <article className="feature-card">
+                <div className="feature-title"><span>03</span><h3>Alarm Configuration</h3></div>
+                <p>The PMV supports 6 independently configurable alarms (Alarm 1 to Alarm 6).</p>
+                <p className="feature-note">Each alarm can be configured with enable/disable, valve state, time and weekday settings. Administrator access is required to configure alarms.</p>
+              </article>
+            )}
             {isAdmin && card(
               "08",
               "Get Alarm Information",
@@ -1143,9 +1157,19 @@ export default function IoTDashboard({ user, onLogout }) {
             const [hour, minute] = values.time.split(":").map(Number);
             return { year, month, day, hour, minute, second: 0, weekday: Number(values.weekday) };
           })()
-        : feature === "shutdown"
-          ? { enabled: values.shutdown === "1" }
-          : feature === "add"
+        : feature === "alarm"
+          ? {
+              alarmNumber: Number(values.alarm),
+              enabled: values.enabled === "1",
+              valveState: values.valve === "1" ? 1 : 0,
+              hour: Number(values.alarmTime.split(":")[0]),
+              minute: Number(values.alarmTime.split(":")[1]),
+              weekdayEnabled: values.weekdayEnabled === "1" ? 1 : 0,
+              weekday: Number(values.alarmWeekday),
+            }
+          : feature === "shutdown"
+            ? { enabled: values.shutdown === "1" }
+            : feature === "add"
             ? { mobileNumber: values.mobile, slot: Number(values.slot) }
             : feature === "delete"
               ? { slot: Number(values.slot) }
