@@ -77,26 +77,6 @@ const credentialsSchema = z.object({
   password: z.string().min(1).max(128),
 });
 
-// CAPTCHA answer is stored only in the server-side session and is single-use.
-router.get("/captcha", (req, res, next) => {
-  try {
-    const a = Math.floor(Math.random() * 8) + 2;
-    const b = Math.floor(Math.random() * 8) + 1;
-    const operation = Math.random() < 0.5 ? "+" : "-";
-    const answer = operation === "+" ? a + b : Math.max(a, b) - Math.min(a, b);
-    const left = operation === "+" ? a : Math.max(a, b);
-    const right = operation === "+" ? b : Math.min(a, b);
-    req.session.loginCaptcha = { answer: String(answer), expiresAt: Date.now() + 5 * 60 * 1000 };
-    req.session.save((error) => {
-      if (error) return next(error);
-      return res.set("Cache-Control", "no-store").json({
-        success: true,
-        challenge: { question: `${left} ${operation} ${right} = ?` },
-      });
-    });
-  } catch (error) { next(error); }
-});
-
 // GET /api/auth/csrf-token
 router.get("/csrf-token", (req, res, next) => {
   try {
@@ -157,43 +137,6 @@ router.post("/register", registerLimiter, csrfSynchronisedProtection, async (req
 // POST /api/auth/login
 router.post("/login", loginLimiter, csrfSynchronisedProtection, async (req, res, next) => {
   try {
-    // Read and consume the CAPTCHA before validating credentials. This prevents
-    // a challenge from being replayed, regardless of which later check fails.
-    const challenge = req.session?.loginCaptcha;
-    delete req.session.loginCaptcha;
-
-    await new Promise((resolve, reject) => {
-      req.session.save((error) => error ? reject(error) : resolve());
-    });
-
-    if (!challenge) {
-      return res.status(400).json({
-        success: false,
-        message: "CAPTCHA session is missing. Refresh the CAPTCHA and try again.",
-        code: "CAPTCHA_MISSING",
-      });
-    }
-
-    if (challenge.expiresAt < Date.now()) {
-      return res.status(400).json({
-        success: false,
-        message: "CAPTCHA has expired. Refresh the CAPTCHA and try again.",
-        code: "CAPTCHA_EXPIRED",
-      });
-    }
-
-    const submittedCaptcha = typeof req.body?.captchaAnswer === "string"
-      ? req.body.captchaAnswer.trim()
-      : "";
-
-    if (!/^\d{1,3}$/.test(submittedCaptcha) || submittedCaptcha !== challenge.answer) {
-      return res.status(400).json({
-        success: false,
-        message: "Incorrect CAPTCHA answer. Please try again.",
-        code: "CAPTCHA_INCORRECT",
-      });
-    }
-
     const validation = credentialsSchema.safeParse({
       email: req.body?.email,
       password: req.body?.password,
