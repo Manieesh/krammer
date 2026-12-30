@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
-import { LoaderCircle, ShieldCheck, RefreshCw } from "lucide-react";
+import { useEffect, useState } from "react";
+import { LoaderCircle, ShieldCheck } from "lucide-react";
 import InputField from "../components/InputField";
 import "../styles/Login.css";
 
@@ -22,28 +22,12 @@ function Login() {
   const [registerMode, setRegisterMode] = useState(false);
   const [confirmPassword, setConfirmPassword] = useState("");
   const [password, setPassword] = useState("");
-  const [captchaAnswer, setCaptchaAnswer] = useState("");
-  const [captcha, setCaptcha] = useState(null);
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [captchaLoading, setCaptchaLoading] = useState(true);
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState("error");
 
-  const loadCaptcha = useCallback(async () => {
-    setCaptchaLoading(true);
-    setCaptchaAnswer("");
-    try {
-      const response = await fetch(`${API_URL}/auth/captcha`, { credentials: "include", cache: "no-store" });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.message || "Unable to load CAPTCHA.");
-      setCaptcha(data.challenge);
-    } catch (error) {
-      setMessage(error.message || "Unable to load CAPTCHA.");
-    } finally {
-      setCaptchaLoading(false);
-    }
-  }, []);
+
 
   useEffect(() => {
     let active = true;
@@ -64,7 +48,6 @@ function Login() {
     };
 
     redirectIfAuthenticated();
-    loadCaptcha();
 
     // Browsers may restore this page from the back-forward cache without
     // remounting React. Re-check the session when that happens.
@@ -75,7 +58,7 @@ function Login() {
       active = false;
       window.removeEventListener("pageshow", handlePageShow);
     };
-  }, [loadCaptcha]);
+  }, []);
 
   const submitForm = async (event) => {
     event.preventDefault();
@@ -91,11 +74,6 @@ function Login() {
       setMessage("Passwords do not match.");
       return;
     }
-    if (!registerMode && !captchaAnswer.trim()) {
-      setMessageType("error");
-      setMessage("Enter the CAPTCHA answer.");
-      return;
-    }
     setLoading(true);
     try {
       const csrfToken = await getCsrfToken();
@@ -105,7 +83,7 @@ function Login() {
         headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken },
         body: JSON.stringify(registerMode
           ? { name: name.trim(), email: email.trim(), password }
-          : { email: email.trim(), password, captchaAnswer: captchaAnswer.trim() }),
+          : { email: email.trim(), password }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || (registerMode ? "Account creation failed." : "Login failed. Please try again."));
@@ -113,7 +91,6 @@ function Login() {
     } catch (error) {
       setMessageType("error");
       setMessage(error.message || "Something went wrong.");
-      if (!registerMode) await loadCaptcha();
     } finally {
       setLoading(false);
     }
@@ -136,12 +113,8 @@ function Login() {
             <InputField label="Password" type="password" placeholder="Enter your password" value={password} onChange={(event) => setPassword(event.target.value)} showPassword={showPassword} onTogglePassword={() => setShowPassword((value) => !value)} autoComplete="current-password" />
             {registerMode ? (
               <InputField label="Confirm Password" type="password" placeholder="Re-enter your password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} autoComplete="new-password" />
-            ) : <div className="captcha-panel">
-              <div className="captcha-heading"><strong>Security Check</strong><button type="button" className="captcha-refresh" onClick={loadCaptcha} disabled={captchaLoading || loading} aria-label="Refresh CAPTCHA"><RefreshCw size={15} /></button></div>
-              <div className="captcha-question" aria-live="polite">{captchaLoading ? "Loading CAPTCHA…" : captcha ? captcha.question : "CAPTCHA unavailable"}</div>
-              <input className="captcha-input" type="text" inputMode="numeric" autoComplete="off" maxLength="3" placeholder="Enter the answer" value={captchaAnswer} onChange={(event) => setCaptchaAnswer(event.target.value.replace(/[^0-9]/g, ""))} aria-label="CAPTCHA answer" />
-            </div>}
-            <button type="submit" className="login-button" disabled={loading || (!registerMode && (captchaLoading || !captcha))}>{loading ? <LoadingContent>{registerMode ? "CREATING ACCOUNT..." : "LOGGING IN..."}</LoadingContent> : registerMode ? "CREATE ACCOUNT" : "LOGIN"}</button>
+            ) : null}
+            <button type="submit" className="login-button" disabled={loading}>{loading ? <LoadingContent>{registerMode ? "CREATING ACCOUNT..." : "LOGGING IN..."}</LoadingContent> : registerMode ? "CREATE ACCOUNT" : "LOGIN"}</button>
             <button type="button" className="text-action" onClick={() => { setRegisterMode((value) => !value); setPassword(""); setConfirmPassword(""); setMessage(""); }}>{registerMode ? "Already have an account? Login" : "Create Account"}</button>
             {message && <p className={`status-message ${messageType}`} role="alert">{message}</p>}
           </form>
