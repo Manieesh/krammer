@@ -4497,3 +4497,32 @@ select,
   .iot-dashboard .krammer-role-navigation button { font-size: 10px; padding: 7px 6px; }
   .iot-dashboard .iot-sidebar-brand span { display: none; }
 }
+
+
+/* Customer-demo status for features awaiting hardware integration. */
+.iot-dashboard .feature-status-badge {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+  margin-left: auto;
+  padding: 6px 9px;
+  border: 1px solid #dedbff;
+  border-radius: 999px;
+  background: #f5f4ff;
+  color: #10069f;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: center;
+}
+
+@media (max-width: 640px) {
+  .iot-dashboard .feature-title {
+    flex-wrap: wrap;
+  }
+
+  .iot-dashboard .feature-status-badge {
+    margin-left: 41px;
+  }
+}

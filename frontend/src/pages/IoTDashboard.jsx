@@ -406,10 +406,14 @@ function Controller({ device, label, onExecute, onNightModeToggle, onNotify, nig
                 )}
               </div>
             )}
-            <article className="feature-card feature-card-unavailable">
-              <div className="feature-title"><span>03</span><h3>Alarm Configuration</h3></div>
-              <p>Unavailable until the controller firmware command format is confirmed and tested.</p>
-              <p className="feature-note">Existing alarm information can still be requested. Configuration commands are not enabled in this version.</p>
+            <article className="feature-card feature-card-unavailable" aria-labelledby="alarm-configuration-title">
+              <div className="feature-title">
+                <span>03</span>
+                <h3 id="alarm-configuration-title">Alarm Configuration</h3>
+                <small className="feature-status-badge">Coming Soon · Hardware Integration Pending</small>
+              </div>
+              <p>Alarm configuration will be available after the controller firmware command format is confirmed and hardware integration is completed.</p>
+              <p className="feature-note">This feature is shown for demonstration only. Alarm settings cannot be applied to the physical controller yet. You can still request existing alarm information.</p>
             </article>
             {isAdmin && card(
               "08",
