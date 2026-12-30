@@ -32,11 +32,32 @@ function decryptGatewayCredentials(value) {
   return JSON.parse(Buffer.concat([decipher.update(Buffer.from(dataText, "base64")), decipher.final()]).toString("utf8"));
 }
 
-const loginLimiter = rateLimit({
+const registerLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 5,
+  limit: 10,
   standardHeaders: "draft-8",
   legacyHeaders: false,
+  skipSuccessfulRequests: true,
+  message: {
+    success: false,
+    code: "REGISTER_RATE_LIMITED",
+    message: "Too many account creation attempts. Please wait a few minutes and try again.",
+  },
+});
+
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 20,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  // Successful logins do not consume the failure budget. This avoids locking
+  // out a customer who enters the correct credentials after earlier mistakes.
+  skipSuccessfulRequests: true,
+  message: {
+    success: false,
+    code: "LOGIN_RATE_LIMITED",
+    message: "Too many unsuccessful login attempts. Please wait 15 minutes before trying again.",
+  },
 });
 
 const adminPinLimiter = rateLimit({
@@ -90,7 +111,7 @@ router.get("/csrf-token", (req, res, next) => {
 
 // POST /api/auth/register
 // A Krammer account is the organisation boundary for devices and gateway settings.
-router.post("/register", loginLimiter, csrfSynchronisedProtection, async (req, res, next) => {
+router.post("/register", registerLimiter, csrfSynchronisedProtection, async (req, res, next) => {
   try {
     const schema = z.object({
       name: z.string().trim().min(2).max(80),
