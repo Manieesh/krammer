@@ -96,7 +96,7 @@ function DeviceForm({ device, onSave, onClose }) {
       .catch((error) => { if (active) onNotify?.(error.message || "Unable to load firmware history.", "error"); })
       .finally(() => { if (active) setDeploymentLoading(false); });
     return () => { active = false; };
-  }, [tab, isAdmin, device.id, onNotify]);
+  }, [tab, isAdmin, device.id]);
   const [v, setV] = useState({
     name: device?.name || "",
     hardwareId: device?.hardwareId || "",
@@ -1230,6 +1230,45 @@ export default function IoTDashboard({ user, onLogout }) {
       setAdminPinError("");
       setAdminPinModalOpen(true);
       return;
+    }
+    if (feature === "fota") {
+      const accepted = await confirmOperation(
+        "Save firmware deployment plan?",
+        "This will save the version, HTTPS URL and checksum for " + label(selected) + ". It will not transfer firmware or update the physical controller."
+      );
+      if (!accepted) return;
+      try {
+        const data = await apiRequest("/devices/" + selected.id + "/firmware-deployments", {
+          method: "POST",
+          body: JSON.stringify({
+            firmwareVersion: values.firmwareVersion,
+            firmwareUrl: values.firmwareUrl,
+            sha256: values.firmwareSha256,
+            notes: values.firmwareNotes,
+          }),
+        });
+        setResult({
+          processing: "Deployment plan saved",
+          outgoingSms: "Not sent · Hardware protocol not configured",
+          incomingSms: data.message,
+          acknowledgement: "Not applicable · No controller contact",
+          command: "No FOTA command generated",
+          timestamp: new Date().toLocaleString(),
+        });
+        notify(data.message || "Firmware deployment plan saved.");
+        return;
+      } catch (error) {
+        notify(error.message || "Unable to save firmware deployment plan.", "error");
+        setResult({
+          processing: "Rejected",
+          outgoingSms: "Not sent",
+          incomingSms: error.message || "Firmware plan could not be saved.",
+          acknowledgement: "Not received",
+          command: "No FOTA command generated",
+          timestamp: new Date().toLocaleString(),
+        });
+        return;
+      }
     }
     const types = {
       serial: "SERIAL_UPDATE",
