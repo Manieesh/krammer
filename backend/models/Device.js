@@ -3,6 +3,8 @@ import mongoose from "mongoose";
 const deviceSchema = new mongoose.Schema(
   {
     organisationId: { type: mongoose.Schema.Types.ObjectId, ref: "Organisation", required: true, index: true },
+    // Retained only to migrate records created before organisation sharing.
+    userId: { type: mongoose.Schema.Types.ObjectId, ref: "User", select: false },
     name: {
       type: String,
       required: true,
