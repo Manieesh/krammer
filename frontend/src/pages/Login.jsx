@@ -18,6 +18,8 @@ function LoadingContent({ children }) {
 
 function Login() {
   const [email, setEmail] = useState("");
+  const [registerMode, setRegisterMode] = useState(false);
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [password, setPassword] = useState("");
   const [captchaAnswer, setCaptchaAnswer] = useState("");
   const [captcha, setCaptcha] = useState(null);
@@ -78,27 +80,39 @@ function Login() {
     event.preventDefault();
     if (loading) return;
     setMessage("");
-    if (!email.trim() || !password || !captchaAnswer.trim()) {
+    if (!email.trim() || !password) {
       setMessageType("error");
-      setMessage("Enter your email, password and CAPTCHA answer.");
+      setMessage("Enter your email and password.");
+      return;
+    }
+    if (registerMode && password !== confirmPassword) {
+      setMessageType("error");
+      setMessage("Passwords do not match.");
+      return;
+    }
+    if (!registerMode && !captchaAnswer.trim()) {
+      setMessageType("error");
+      setMessage("Enter the CAPTCHA answer.");
       return;
     }
     setLoading(true);
     try {
       const csrfToken = await getCsrfToken();
-      const response = await fetch(`${API_URL}/auth/login`, {
+      const response = await fetch(`${API_URL}/auth/${registerMode ? "register" : "login"}`, {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken },
-        body: JSON.stringify({ email: email.trim(), password, captchaAnswer: captchaAnswer.trim() }),
+        body: JSON.stringify(registerMode
+          ? { email: email.trim(), password }
+          : { email: email.trim(), password, captchaAnswer: captchaAnswer.trim() }),
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.message || "Login failed. Please try again.");
+      if (!response.ok) throw new Error(data.message || (registerMode ? "Account creation failed." : "Login failed. Please try again."));
       window.location.assign("/dashboard");
     } catch (error) {
       setMessageType("error");
       setMessage(error.message || "Something went wrong.");
-      await loadCaptcha();
+      if (!registerMode) await loadCaptcha();
     } finally {
       setLoading(false);
     }
@@ -112,18 +126,21 @@ function Login() {
         </aside>
         <div className="login-form-panel">
           <header className="login-header">
-            <h2>Welcome Back!</h2>
-            <p>Sign in to your Krammer account</p>
+            <h2>{registerMode ? "Create Your Account" : "Welcome Back!"}</h2>
+            <p>{registerMode ? "Create an organisation workspace on Krammer" : "Sign in to your Krammer account"}</p>
           </header>
           <form onSubmit={submitForm} noValidate>
             <InputField label="Email Address" type="email" placeholder="Enter your email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="username" />
             <InputField label="Password" type="password" placeholder="Enter your password" value={password} onChange={(event) => setPassword(event.target.value)} showPassword={showPassword} onTogglePassword={() => setShowPassword((value) => !value)} autoComplete="current-password" />
-            <div className="captcha-panel">
+            {registerMode ? (
+              <InputField label="Confirm Password" type="password" placeholder="Re-enter your password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} autoComplete="new-password" />
+            ) : <div className="captcha-panel">
               <div className="captcha-heading"><strong>Security Check</strong><button type="button" className="captcha-refresh" onClick={loadCaptcha} disabled={captchaLoading || loading} aria-label="Refresh CAPTCHA"><RefreshCw size={15} /></button></div>
               <div className="captcha-question" aria-live="polite">{captchaLoading ? "Loading CAPTCHA…" : captcha ? captcha.question : "CAPTCHA unavailable"}</div>
               <input className="captcha-input" type="text" inputMode="numeric" autoComplete="off" maxLength="3" placeholder="Enter the answer" value={captchaAnswer} onChange={(event) => setCaptchaAnswer(event.target.value.replace(/[^0-9]/g, ""))} aria-label="CAPTCHA answer" />
-            </div>
-            <button type="submit" className="login-button" disabled={loading || captchaLoading || !captcha}>{loading ? <LoadingContent>LOGGING IN...</LoadingContent> : "LOGIN"}</button>
+            </div>}
+            <button type="submit" className="login-button" disabled={loading || (!registerMode && (captchaLoading || !captcha))}>{loading ? <LoadingContent>{registerMode ? "CREATING ACCOUNT..." : "LOGGING IN..."}</LoadingContent> : registerMode ? "CREATE ACCOUNT" : "LOGIN"}</button>
+            <button type="button" className="text-action" onClick={() => { setRegisterMode((value) => !value); setPassword(""); setConfirmPassword(""); setMessage(""); }}>{registerMode ? "Already have an account? Login" : "Create Account"}</button>
             {message && <p className={`status-message ${messageType}`} role="alert">{message}</p>}
           </form>
           <div className="security-note"><ShieldCheck size={15} /><span>Secure Authentication</span></div>
