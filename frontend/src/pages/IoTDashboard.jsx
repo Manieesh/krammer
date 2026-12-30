@@ -1114,7 +1114,7 @@ export default function IoTDashboard({ user, onLogout }) {
 
   async function simulateControllerCommand(_previewCommand, feature, values = {}) {
     if (!selected) return;
-    const customerFeatures = new Set(["alarminfo", "shutdown"]);
+    const customerFeatures = new Set(["alarminfo", "shutdown", "alarm"]);
     if (!customerFeatures.has(feature) && adminAccessExpiresAt <= Date.now()) {
       setAdminPin("");
       setCurrentPassword("");
