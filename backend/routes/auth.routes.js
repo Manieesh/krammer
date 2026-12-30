@@ -5,6 +5,8 @@ import rateLimit from "express-rate-limit";
 import { z } from "zod";
 import User from "../models/User.js";
 import Organisation from "../models/Organisation.js";
+import Device from "../models/Device.js";
+import DeviceCommand from "../models/DeviceCommand.js";
 import requireAuth from "../middleware/requireAuth.js";
 import { generateToken, csrfSynchronisedProtection } from "../config/csrf.js";
 
@@ -255,10 +257,9 @@ router.post("/login", loginLimiter, csrfSynchronisedProtection, async (req, res,
 
 router.get("/sms-gateway", requireAuth, async (req, res, next) => {
   try {
-    const user = await User.findById(req.user._id).select("+smsGatewayEncrypted");
-    let credentials = null;
-    if (user?.smsGatewayEncrypted) credentials = decryptGatewayCredentials(user.smsGatewayEncrypted);
-    return res.json({ success: true, configured: Boolean(req.user.organisationId), provider: "Airtel IQ", credentials: credentials ? { apiKey: "••••••••", apiSecret: credentials.apiSecret ? "••••••••" : "", senderId: credentials.senderId || "", endpoint: credentials.endpoint || "" } : null });
+    const organisation = req.user.organisationId ? await Organisation.findById(req.user.organisationId).select("+gatewayEncrypted") : null;
+    const credentials = organisation?.gatewayEncrypted ? decryptGatewayCredentials(organisation.gatewayEncrypted) : null;
+    return res.json({ success: true, configured: Boolean(organisation), provider: "Airtel IQ", credentials: credentials ? { apiKey: "••••••••", apiSecret: credentials.apiSecret ? "••••••••" : "", senderId: credentials.senderId || "", endpoint: credentials.endpoint || "" } : null });
   } catch (error) { next(error); }
 });
 router.put("/sms-gateway", requireAuth, csrfSynchronisedProtection, async (req, res, next) => {
@@ -275,7 +276,11 @@ router.put("/sms-gateway", requireAuth, csrfSynchronisedProtection, async (req, 
       catch (error) { if (error?.code !== 11000) throw error; organisation = await Organisation.findOne({ apiKeyFingerprint: fingerprint }); }
     }
     if (!organisation) return res.status(500).json({ success: false, message: "Unable to assign this API key to an organisation." });
-    await User.updateOne({ _id: req.user._id }, { $set: { organisationId: organisation._id } });
+    await Promise.all([
+      User.updateOne({ _id: req.user._id }, { $set: { organisationId: organisation._id } }),
+      Device.updateMany({ userId: req.user._id, organisationId: { $exists: false } }, { $set: { organisationId: organisation._id } }),
+      DeviceCommand.updateMany({ userId: req.user._id, organisationId: { $exists: false } }, { $set: { organisationId: organisation._id } }),
+    ]);
     req.user.organisationId = organisation._id;
     return res.json({ success: true, configured: true, organisationId: organisation._id, message: "API key matched. This account is linked to the organisation and its shared controllers." });
   } catch (error) { next(error); }
