@@ -12,6 +12,10 @@ import { buildControllerCommand, getSimulationResponse, isCustomerCommandAllowed
 const router = Router();
 
 router.use(requireAuth);
+router.use((req, res, next) => {
+  if (!req.user.organisationId) return res.status(403).json({ success: false, code: "ORGANISATION_SETUP_REQUIRED", message: "Enter your Airtel IQ API key to access your organisation controllers." });
+  next();
+});
 
 const createDeviceSchema = z.object({
   name: z.string().trim().min(1).max(40),
