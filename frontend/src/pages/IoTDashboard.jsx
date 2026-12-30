@@ -734,6 +734,15 @@ export default function IoTDashboard({ user, onLogout }) {
     [nightModeSaving, setNightModeSaving] = useState(false),
     [result, setResult] = useState(null),
     [accountOpen, setAccountOpen] = useState(false),
+    [gatewayOpen, setGatewayOpen] = useState(false),
+    [gatewayLoading, setGatewayLoading] = useState(false),
+    [gatewaySaving, setGatewaySaving] = useState(false),
+    [gatewayConfigured, setGatewayConfigured] = useState(false),
+    [gatewayApiKey, setGatewayApiKey] = useState(""),
+    [gatewayApiSecret, setGatewayApiSecret] = useState(""),
+    [gatewaySenderId, setGatewaySenderId] = useState(""),
+    [gatewayEndpoint, setGatewayEndpoint] = useState(""),
+    [gatewayMessage, setGatewayMessage] = useState(""),
     [adminPinConfigured, setAdminPinConfigured] = useState(Boolean(user?.adminPinConfigured)),
     [adminAccessExpiresAt, setAdminAccessExpiresAt] = useState(0),
     [adminPinModalOpen, setAdminPinModalOpen] = useState(false),
@@ -753,6 +762,51 @@ export default function IoTDashboard({ user, onLogout }) {
     [operationConfirmation, setOperationConfirmation] = useState(null),
     [siteNotification, setSiteNotification] = useState(null);
   const confirmationResolverRef = useRef(null);
+
+  async function openGatewaySettings() {
+    setAccountOpen(false);
+    setGatewayOpen(true);
+    setGatewayLoading(true);
+    setGatewayMessage("");
+    try {
+      const data = await apiRequest("/auth/sms-gateway");
+      setGatewayConfigured(Boolean(data.configured));
+      setGatewayApiKey("");
+      setGatewayApiSecret("");
+      setGatewaySenderId(data.credentials?.senderId || "");
+      setGatewayEndpoint(data.credentials?.endpoint || "");
+    } catch (error) {
+      setGatewayMessage(error.message || "Unable to load SMS gateway settings.");
+    } finally {
+      setGatewayLoading(false);
+    }
+  }
+
+  async function saveGatewaySettings(event) {
+    event.preventDefault();
+    if (gatewaySaving) return;
+    setGatewaySaving(true);
+    setGatewayMessage("");
+    try {
+      await apiRequest("/auth/sms-gateway", {
+        method: "PUT",
+        body: JSON.stringify({
+          apiKey: gatewayApiKey,
+          apiSecret: gatewayApiSecret,
+          senderId: gatewaySenderId,
+          endpoint: gatewayEndpoint,
+        }),
+      });
+      setGatewayConfigured(true);
+      setGatewayApiKey("");
+      setGatewayApiSecret("");
+      setGatewayMessage("Airtel IQ credentials saved securely for this organisation.");
+    } catch (error) {
+      setGatewayMessage(error.message || "Unable to save Airtel IQ credentials.");
+    } finally {
+      setGatewaySaving(false);
+    }
+  }
 
   function notify(message, type = "success") {
     setSiteNotification({ id: Date.now(), message, type });
@@ -1614,6 +1668,7 @@ export default function IoTDashboard({ user, onLogout }) {
                         <small>Signed in to Krammer</small>
                       </div>
                       {hasAdminAccess && <button type="button" role="menuitem" onClick={() => { setAccountOpen(false); setChangePinError(""); setChangePinOpen(true); }}>Change Admin PIN</button>}
+                      <button type="button" role="menuitem" onClick={openGatewaySettings}>SMS Gateway Settings</button>
                       <button type="button" role="menuitem" onClick={async () => {
                         const accepted = await confirmOperation("Sign Out?", "Are you sure you want to sign out of Krammer?");
                         if (accepted) { notify("Signing out of Krammer."); onLogout(); }
@@ -1800,6 +1855,35 @@ export default function IoTDashboard({ user, onLogout }) {
         </div>
       )}
  
+      {gatewayOpen && (
+        <div className="admin-pin-overlay" role="presentation">
+          <section className="admin-pin-dialog gateway-settings-dialog" role="dialog" aria-modal="true" aria-labelledby="gateway-settings-title">
+            <button type="button" className="admin-pin-close" onClick={() => setGatewayOpen(false)} aria-label="Close">×</button>
+            <h2 id="gateway-settings-title">SMS Gateway Settings</h2>
+            <p>Connect this organisation's own Airtel IQ account. Credentials are stored separately for this Krammer account.</p>
+            <div className="gateway-status"><strong>Provider:</strong> Airtel IQ <span>{gatewayConfigured ? "Credentials saved" : "Not configured"}</span></div>
+            {gatewayLoading ? <p>Loading settings…</p> : (
+              <form onSubmit={saveGatewaySettings}>
+                <label className="admin-pin-field">API Key
+                  <input type="password" autoComplete="new-password" value={gatewayApiKey} onChange={(event) => setGatewayApiKey(event.target.value)} placeholder={gatewayConfigured ? "Enter a new key to replace saved key" : "Enter Airtel IQ API key"} required />
+                </label>
+                <label className="admin-pin-field">API Secret (if provided)
+                  <input type="password" autoComplete="new-password" value={gatewayApiSecret} onChange={(event) => setGatewayApiSecret(event.target.value)} />
+                </label>
+                <label className="admin-pin-field">Sender ID (if required)
+                  <input value={gatewaySenderId} onChange={(event) => setGatewaySenderId(event.target.value)} maxLength={40} />
+                </label>
+                <label className="admin-pin-field">API Endpoint (if supplied by Airtel IQ)
+                  <input type="url" value={gatewayEndpoint} onChange={(event) => setGatewayEndpoint(event.target.value)} placeholder="https://…" />
+                </label>
+                {gatewayMessage && <p className="admin-pin-error" role="status">{gatewayMessage}</p>}
+                <button type="submit" className="admin-pin-submit" disabled={gatewaySaving || !gatewayApiKey.trim()}>{gatewaySaving ? "SAVING..." : "SAVE GATEWAY SETTINGS"}</button>
+              </form>
+            )}
+            <small>Saving credentials does not verify the Airtel IQ connection or send SMS. Gateway integration will be enabled after the official API contract is configured.</small>
+          </section>
+        </div>
+      )}
       {changePinOpen && (
         <div className="admin-pin-overlay" role="presentation">
           <section className="admin-pin-dialog" role="dialog" aria-modal="true" aria-labelledby="change-admin-pin-title">
