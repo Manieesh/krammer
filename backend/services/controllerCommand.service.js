@@ -50,7 +50,27 @@ export function buildControllerCommand(commandType, parameters = {}) {
   }
 
   if (commandType === "ALARM_UPDATE") {
-    throw new Error("Alarm configuration format must be confirmed against the controller firmware before enabling this command.");
+    const alarmNumber = Number(parameters.alarmNumber);
+    const enabled = parameters.enabled;
+    const valveState = Number(parameters.valveState);
+    const hour = Number(parameters.hour);
+    const minute = Number(parameters.minute);
+    const weekdayEnabled = Number(parameters.weekdayEnabled);
+    const weekday = Number(parameters.weekday);
+    if (!Number.isInteger(alarmNumber) || alarmNumber < 1 || alarmNumber > 6) {
+      throw new Error("Alarm number must be between 1 and 6.");
+    }
+    if (typeof enabled !== "boolean") {
+      throw new Error("Alarm status must be enabled or disabled.");
+    }
+    if (![0, 1].includes(valveState) || !Number.isInteger(hour) || hour < 0 || hour > 23 ||
+        !Number.isInteger(minute) || minute < 0 || minute > 59 ||
+        ![0, 1].includes(weekdayEnabled) || !Number.isInteger(weekday) || weekday < 0 || weekday > 6) {
+      throw new Error("Alarm time, valve state, or weekday settings are invalid.");
+    }
+    return "*SETALARM," + alarmNumber + "," + (enabled ? 1 : 0) + "," + valveState + "," +
+      String(hour).padStart(2, "0") + "," + String(minute).padStart(2, "0") + "," +
+      weekdayEnabled + "," + weekday + ",$";
   }
 
   if (commandType === "ADD_AUTHORIZED_NUMBER") {
