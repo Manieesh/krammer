@@ -25,6 +25,9 @@ const userSchema = new mongoose.Schema(
       select: false,
     },
 
+    smsGatewayEncrypted: { type: String, select: false, default: "" },
+    smsGatewayConfigured: { type: Boolean, default: false },
+
     // Per-account administrator PIN. Never return the hash in normal queries.
     adminPinHash: {
       type: String,
