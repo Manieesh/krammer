@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import Device from "../models/Device.js";
 import DeviceCommand from "../models/DeviceCommand.js";
+import FirmwareDeployment from "../models/FirmwareDeployment.js";
 import requireAuth from "../middleware/requireAuth.js";
 import requireAdminAccess from "../middleware/requireAdminAccess.js";
 import { csrfSynchronisedProtection } from "../config/csrf.js";
@@ -299,6 +300,66 @@ router.post("/:id/commands", csrfSynchronisedProtection, async (req, res, next) 
   } catch (error) {
     next(error);
   }
+});
+
+const firmwareDeploymentSchema = z.object({
+  firmwareVersion: z.string().trim().min(1).max(40),
+  firmwareUrl: z.string().trim().url().max(2048),
+  sha256: z.string().trim().regex(/^[a-fA-F0-9]{64}$/, "Enter a valid 64-character SHA-256 checksum."),
+  notes: z.string().trim().max(500).optional().default(""),
+}).superRefine((value, context) => {
+  let parsed;
+  try { parsed = new URL(value.firmwareUrl); } catch { return; }
+  if (parsed.protocol !== "https:" || parsed.username || parsed.password) {
+    context.addIssue({ code: "custom", path: ["firmwareUrl"], message: "Firmware URL must be a public HTTPS URL without embedded credentials." });
+  }
+});
+
+// GET /api/devices/:id/firmware-deployments
+router.get("/:id/firmware-deployments", async (req, res, next) => {
+  try {
+    if (!isObjectId(req.params.id)) return res.status(400).json({ success: false, message: "Invalid device ID." });
+    const device = await Device.findOne({ _id: req.params.id, organisationId: req.user.organisationId }).select("_id");
+    if (!device) return res.status(404).json({ success: false, message: "Device not found." });
+    const deployments = await FirmwareDeployment.find({
+      organisationId: req.user.organisationId,
+      deviceId: device._id,
+    }).sort({ createdAt: -1 }).limit(20).lean();
+    return res.json({ success: true, deployments });
+  } catch (error) { next(error); }
+});
+
+// POST /api/devices/:id/firmware-deployments
+// Records a validated deployment plan. It does not transfer firmware or contact hardware.
+router.post("/:id/firmware-deployments", requireAdminAccess, csrfSynchronisedProtection, async (req, res, next) => {
+  try {
+    if (!isObjectId(req.params.id)) return res.status(400).json({ success: false, message: "Invalid device ID." });
+    const validation = firmwareDeploymentSchema.safeParse(req.body);
+    if (!validation.success) {
+      return res.status(400).json({
+        success: false,
+        message: validation.error.issues[0]?.message || "Invalid firmware deployment details.",
+        errors: validation.error.issues.map(({ path, message }) => ({ field: path.join("."), message })),
+      });
+    }
+    const device = await Device.findOne({ _id: req.params.id, organisationId: req.user.organisationId }).select("_id");
+    if (!device) return res.status(404).json({ success: false, message: "Device not found." });
+    const deployment = await FirmwareDeployment.create({
+      organisationId: req.user.organisationId,
+      deviceId: device._id,
+      firmwareVersion: validation.data.firmwareVersion,
+      firmwareUrl: validation.data.firmwareUrl,
+      sha256: validation.data.sha256.toLowerCase(),
+      notes: validation.data.notes,
+      createdBy: req.user._id,
+      status: "pending_hardware_integration",
+    });
+    return res.status(201).json({
+      success: true,
+      message: "Firmware deployment plan saved. No firmware was uploaded or sent to the controller.",
+      deployment,
+    });
+  } catch (error) { next(error); }
 });
 
 export default router;
