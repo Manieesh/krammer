@@ -17,15 +17,25 @@ const app = express();
 app.disable("x-powered-by");
 app.use(helmet());
 
-const allowedOrigin = process.env.FRONTEND_URL;
-if (!allowedOrigin) {
+// FRONTEND_URL accepts one or more comma-separated frontend origins.
+// Example: http://localhost:5173,https://your-forwarded-5173.devtunnels.ms
+const allowedOrigins = (process.env.FRONTEND_URL || "")
+  .split(",")
+  .map((value) => value.trim().replace(/\/+$/, ""))
+  .filter(Boolean);
+
+if (allowedOrigins.length === 0) {
   throw new Error("FRONTEND_URL is not configured");
 }
 
 app.use(
   cors({
     origin(origin, callback) {
-      if (!origin || origin === allowedOrigin) return callback(null, true);
+      // Requests without an Origin header (for example, local health checks)
+      // are not browser cross-origin requests.
+      if (!origin || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
       return callback(new Error("Origin not allowed by CORS"));
     },
     credentials: true,
