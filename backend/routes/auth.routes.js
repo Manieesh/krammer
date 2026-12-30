@@ -265,10 +265,14 @@ router.put("/sms-gateway", requireAuth, csrfSynchronisedProtection, async (req, 
       apiKey: z.string().trim().min(8).max(512),
       apiSecret: z.string().trim().max(512).optional().default(""),
       senderId: z.string().trim().max(40).optional().default(""),
-      endpoint: z.string().trim().url().max(500).optional().default(""),
+      endpoint: z.string().trim().max(500).optional().default(""),
     });
     const validation = schema.safeParse(req.body);
     if (!validation.success) return res.status(400).json({ success: false, message: "Enter a valid API key and valid optional gateway details." });
+    if (validation.data.endpoint) {
+      try { const parsed = new URL(validation.data.endpoint); if (parsed.protocol !== "https:") throw new Error("https"); }
+      catch { return res.status(400).json({ success: false, message: "API endpoint must be a valid HTTPS URL." }); }
+    }
     const encrypted = encryptGatewayCredentials(validation.data);
     await User.updateOne({ _id: req.user._id }, { $set: { smsGatewayEncrypted: encrypted, smsGatewayConfigured: true } });
     return res.json({ success: true, configured: true, message: "Airtel IQ credentials encrypted and saved for this organisation." });
