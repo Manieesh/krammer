@@ -4,6 +4,7 @@ import crypto from "node:crypto";
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
 import User from "../models/User.js";
+import Organisation from "../models/Organisation.js";
 import requireAuth from "../middleware/requireAuth.js";
 import { generateToken, csrfSynchronisedProtection } from "../config/csrf.js";
 
@@ -90,12 +91,13 @@ router.get("/csrf-token", (req, res, next) => {
 router.post("/register", loginLimiter, csrfSynchronisedProtection, async (req, res, next) => {
   try {
     const schema = z.object({
+      name: z.string().trim().min(2).max(80),
       email: z.string().trim().email().max(254),
       password: z.string().min(8).max(128),
     });
     const validation = schema.safeParse(req.body);
     if (!validation.success) {
-      return res.status(400).json({ success: false, message: "Enter a valid email and a password with at least 8 characters." });
+      return res.status(400).json({ success: false, message: "Enter your name, a valid email and a password with at least 8 characters." });
     }
     const email = validation.data.email.toLowerCase();
     const existing = await User.findOne({ email }).select("_id");
@@ -103,7 +105,7 @@ router.post("/register", loginLimiter, csrfSynchronisedProtection, async (req, r
       return res.status(409).json({ success: false, code: "ACCOUNT_EXISTS", message: "An account with this email already exists. Please sign in." });
     }
     const user = await User.create({
-      name: email.split("@")[0].slice(0, 80) || "Krammer Customer",
+      name: validation.data.name,
       email,
       passwordHash: await bcrypt.hash(validation.data.password, 12),
       accountStatus: "active",
@@ -256,31 +258,31 @@ router.get("/sms-gateway", requireAuth, async (req, res, next) => {
     const user = await User.findById(req.user._id).select("+smsGatewayEncrypted");
     let credentials = null;
     if (user?.smsGatewayEncrypted) credentials = decryptGatewayCredentials(user.smsGatewayEncrypted);
-    return res.json({ success: true, configured: Boolean(user?.smsGatewayConfigured), provider: "Airtel IQ", credentials: credentials ? { apiKey: "••••••••", apiSecret: credentials.apiSecret ? "••••••••" : "", senderId: credentials.senderId || "", endpoint: credentials.endpoint || "" } : null });
+    return res.json({ success: true, configured: Boolean(req.user.organisationId), provider: "Airtel IQ", credentials: credentials ? { apiKey: "••••••••", apiSecret: credentials.apiSecret ? "••••••••" : "", senderId: credentials.senderId || "", endpoint: credentials.endpoint || "" } : null });
   } catch (error) { next(error); }
 });
 router.put("/sms-gateway", requireAuth, csrfSynchronisedProtection, async (req, res, next) => {
   try {
-    const schema = z.object({
-      apiKey: z.string().trim().min(8).max(512),
-      apiSecret: z.string().trim().max(512).optional().default(""),
-      senderId: z.string().trim().max(40).optional().default(""),
-      endpoint: z.string().trim().max(500).optional().default(""),
-    });
+    const schema = z.object({ apiKey: z.string().trim().min(8).max(512), apiSecret: z.string().trim().max(512).optional().default(""), senderId: z.string().trim().max(40).optional().default(""), endpoint: z.string().trim().max(500).optional().default("") });
     const validation = schema.safeParse(req.body);
     if (!validation.success) return res.status(400).json({ success: false, message: "Enter a valid API key and valid optional gateway details." });
-    if (validation.data.endpoint) {
-      try { const parsed = new URL(validation.data.endpoint); if (parsed.protocol !== "https:") throw new Error("https"); }
-      catch { return res.status(400).json({ success: false, message: "API endpoint must be a valid HTTPS URL." }); }
-    }
+    if (validation.data.endpoint) { try { if (new URL(validation.data.endpoint).protocol !== "https:") throw new Error("https"); } catch { return res.status(400).json({ success: false, message: "API endpoint must be a valid HTTPS URL." }); } }
+    const fingerprint = crypto.createHmac("sha256", getGatewayEncryptionKey()).update(validation.data.apiKey).digest("hex");
     const encrypted = encryptGatewayCredentials(validation.data);
-    await User.updateOne({ _id: req.user._id }, { $set: { smsGatewayEncrypted: encrypted, smsGatewayConfigured: true } });
-    return res.json({ success: true, configured: true, message: "Airtel IQ credentials encrypted and saved for this organisation." });
+    let organisation = await Organisation.findOne({ apiKeyFingerprint: fingerprint });
+    if (!organisation) {
+      try { organisation = await Organisation.create({ name: req.user.name, apiKeyFingerprint: fingerprint, gatewayEncrypted: encrypted, gatewayProvider: "Airtel IQ" }); }
+      catch (error) { if (error?.code !== 11000) throw error; organisation = await Organisation.findOne({ apiKeyFingerprint: fingerprint }); }
+    }
+    if (!organisation) return res.status(500).json({ success: false, message: "Unable to assign this API key to an organisation." });
+    await User.updateOne({ _id: req.user._id }, { $set: { organisationId: organisation._id } });
+    req.user.organisationId = organisation._id;
+    return res.json({ success: true, configured: true, organisationId: organisation._id, message: "API key matched. This account is linked to the organisation and its shared controllers." });
   } catch (error) { next(error); }
 });
 router.delete("/sms-gateway", requireAuth, csrfSynchronisedProtection, async (req, res, next) => {
   try {
-    await User.updateOne({ _id: req.user._id }, { $set: { smsGatewayEncrypted: "", smsGatewayConfigured: false } });
+    await User.updateOne({ _id: req.user._id }, { $set: { organisationId: null } });
     return res.json({ success: true, configured: false, message: "Airtel IQ credentials removed." });
   } catch (error) { next(error); }
 });
