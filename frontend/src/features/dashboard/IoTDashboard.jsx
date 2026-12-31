@@ -6,6 +6,7 @@ import DeviceForm from "./components/DeviceForm.jsx";
 import Controller from "./components/Controller.jsx";
 import DeviceDetails from "./components/DeviceDetails.jsx";
 import CommandHistoryPage from "./components/CommandHistoryPage.jsx";
+import ManageDevicesPage from "./components/ManageDevicesPage.jsx";
 import { formatDeviceDate, formatCommandStatus, getCommandStatusClass } from "./utils/commandFormatting.js";
 import { navigate } from "../../navigation.js";
 
@@ -734,136 +735,7 @@ export default function IoTDashboard({ user, onLogout }) {
             </section>
           </div>
         )}
-        {page === "manage" && (
-          <section className="manage-devices-page">
-            <header className="dashboard-header">
-              <div className="dashboard-heading">
-                <h1>Manage Devices</h1>
-                <p>Add, edit, remove and review registered IoT devices.</p>
-              </div>
-              <div className="dashboard-header-actions">
-                {hasOrganisationAdminRole && <button type="button" className="add-device-btn" onClick={(event) => openDeviceForm({}, event)}>
-                  + Add Device
-                </button>}
-              </div>
-            </header>
-            <section className="content dashboard-content">
-              <div className="manage-table-card">
-                <div className="manage-table-heading">
-                  <div>
-                    <h2>Device Inventory</h2>
-                    <p>
-                      {managed.length} of {devices.length} registered devices
-                    </p>
-                  </div>
-                  <input
-                    type="search"
-                    value={manageSearch}
-                    onChange={(e) => setManageSearch(e.target.value)}
-                    placeholder="Search name, serial ID or SIM"
-                  />
-                </div>
-                <div className="mobile-device-list" aria-label="Device inventory cards">
-                  {managed.map((d) => (
-                    <article
-                      className="mobile-device-card"
-                      key={d.id}
-                      role="link"
-                      tabIndex={0}
-                      onClick={() => openDevice(d.id)}
-                      onKeyDown={(event) => {
-                        if (event.key === "Enter" || event.key === " ") {
-                          event.preventDefault();
-                          openDevice(d.id);
-                        }
-                      }}
-                    >
-                      <div className="mobile-device-card-heading">
-                        <strong>{label(d)}</strong>
-                        <span className={"status " + (d.online ? "" : "offline")}>{d.online ? "Simulated online" : "Simulated offline"}</span>
-                      </div>
-                      <dl>
-                        <div><dt>Serial ID</dt><dd>{d.hardwareId}</dd></div>
-                        <div><dt>SIM Number</dt><dd>{d.sim}</dd></div>
-                        <div><dt>Simulated valve</dt><dd className={d.open ? "mobile-valve-open" : "mobile-valve-closed"}>{d.open ? "SIMULATED OPEN" : "SIMULATED CLOSED"}</dd></div>
-                      </dl>
-                      <div className="mobile-device-actions">
-                        {hasOrganisationAdminRole && <button type="button" className="table-action" onClick={(event) => { event.stopPropagation(); openDeviceForm(d, event); }}>Edit</button>}
-                        {hasOrganisationAdminRole && <button type="button" className="table-action danger" onClick={(event) => { event.stopPropagation(); remove(d.id); }}>Delete</button>}
-                        <button type="button" className="table-action" onClick={(event) => { event.stopPropagation(); openDevice(d.id); }}>View</button>
-                      </div>
-                    </article>
-                  ))}
-                  {!managed.length && <p className="mobile-device-empty">No devices match your search.</p>}
-                </div>
-                <div className="table-scroll">
-                  <table className={`manage-table${managed.length ? "" : " is-empty"}`}>
-                    <thead>
-                      <tr>
-                        <th>Device</th>
-                        <th>Serial ID</th>
-                        <th>SIM Number</th>
-                        <th>Configured connection</th>
-                        <th>Simulated valve</th>
-                        <th>Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {managed.map((d) => (
-                        <tr
-                          key={d.id}
-                          tabIndex={0}
-                          className="manage-device-row"
-                          onClick={() => openDevice(d.id)}
-                          onKeyDown={(event) => {
-                            if (event.key === "Enter" || event.key === " ") {
-                              event.preventDefault();
-                              openDevice(d.id);
-                            }
-                          }}
-                        >
-                          <td>
-                            <strong>{label(d)}</strong>
-                          </td>
-                          <td>{d.hardwareId}</td>
-                          <td>{d.sim}</td>
-                          <td>
-                            <span className={"status " + (d.online ? "" : "offline")}>
-                              {d.online ? "Simulated online" : "Simulated offline"}
-                            </span>
-                          </td>
-                          <td>
-                            <span className={"valve-state " + (d.open ? "" : "closed")}>
-                              {d.open ? "SIMULATED OPEN" : "SIMULATED CLOSED"}
-                            </span>
-                          </td>
-                          <td>
-                            {hasOrganisationAdminRole && <button className="table-action" onClick={(event) => { event.stopPropagation(); openDeviceForm(d, event); }}>
-                              Edit
-                            </button>}
-                            {hasOrganisationAdminRole && <button className="table-action danger" onClick={(event) => { event.stopPropagation(); remove(d.id); }}>
-                              Delete
-                            </button>}
-                            <button className="table-action" onClick={() => openDevice(d.id)}>
-                              View
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                      {!managed.length && (
-                        <tr>
-                          <td colSpan="6" className="empty-row">
-                            No devices match your search.
-                          </td>
-                        </tr>
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </section>
-          </section>
-        )}
+        {page === "manage" && <ManageDevicesPage managed={managed} devicesCount={devices.length} manageSearch={manageSearch} onManageSearchChange={setManageSearch} hasAdminAccess={hasOrganisationAdminRole} label={label} onAddDevice={(event) => openDeviceForm({}, event)} onEditDevice={openDeviceForm} onDeleteDevice={remove} onOpenDevice={openDevice} />}
         {page === "history" && <CommandHistoryPage historyRows={historyRows} />}
                 {page === "gateway" && hasOrganisationAdminRole && (
           <section className="manage-devices-page"><header className="dashboard-header"><div className="dashboard-heading"><h1>SMS Gateway</h1><p>Organisation Airtel IQ settings · simulated delivery only.</p></div></header><section className="content dashboard-content"><div className="manage-table-card gateway-admin-panel"><h2>Airtel IQ Setup</h2><p role="status">Setup status: {gateway?.setupStatus || "Loading…"}</p><p className="gateway-simulation-note">SIMULATION ONLY · Saving credentials does not send SMS or connect to Airtel IQ.</p><form onSubmit={saveGateway}><Input label="API key" type="password" value={gatewayForm.apiKey} onChange={(value) => setGatewayForm((old) => ({ ...old, apiKey: value }))} required={!gateway?.configured} minLength="8" placeholder={gateway?.configured ? "Saved securely · leave blank to keep current key" : "Enter API key"} autoComplete="off"/><Input label="API secret (optional)" type="password" value={gatewayForm.apiSecret} onChange={(value) => setGatewayForm((old) => ({ ...old, apiSecret: value }))} autoComplete="off"/><Input label="Sender ID (optional)" value={gatewayForm.senderId} onChange={(value) => setGatewayForm((old) => ({ ...old, senderId: value }))}/><Input label="HTTPS endpoint (optional)" value={gatewayForm.endpoint} onChange={(value) => setGatewayForm((old) => ({ ...old, endpoint: value }))} type="url"/><div className="dialog-actions"><button className="add-device-btn" disabled={gatewayBusy}>{gatewayBusy ? "Saving…" : "Save Settings"}</button></div></form></div></section></section>
