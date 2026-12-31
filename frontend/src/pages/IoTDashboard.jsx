@@ -1379,7 +1379,7 @@ export default function IoTDashboard({ user, onLogout }) {
               ← Back to Admin Dashboard
             </button>
           )}
-          <span className="role-mode-indicator">{hasOrganisationAdminRole ? "Organisation Admin" : "User Account"}</span>
+          <span className="role-mode-indicator">{user?.role === "superadmin" ? "Super Admin" : hasAdminAccess ? "Admin Mode" : "User Mode"}</span>
         </nav>
       </header>
       {operationConfirmation && (
