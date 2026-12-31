@@ -58,7 +58,16 @@ router.post("/organisations", superOnly, csrfSynchronisedProtection, async (req,
     if (!parsed.success) return res.status(400).json({ success: false, message: "Enter valid organisation and Admin details." });
     const email = parsed.data.adminEmail.toLowerCase();
     if (await User.exists({ email })) return res.status(409).json({ success: false, code: "ACCOUNT_EXISTS", message: "An account with this email already exists." });
-    const organisation = await Organisation.create({ name: parsed.data.organisationName });
+    const now = new Date();
+    const organisationInsert = await Organisation.collection.insertOne({
+      name: parsed.data.organisationName,
+      status: "active",
+      userAccountCount: 0,
+      apiKeyFingerprint: crypto.randomUUID(),
+      createdAt: now,
+      updatedAt: now,
+    });
+    const organisation = await Organisation.findById(organisationInsert.insertedId);
     try {
       const admin = await User.create({
         name: parsed.data.adminName, email,
@@ -113,13 +122,17 @@ router.post("/organisations/:id/enter", superOnly, csrfSynchronisedProtection, a
     if (!organisation) return res.status(404).json({ success: false, message: "Organisation not found." });
     if (organisation.status !== "active") return res.status(403).json({ success: false, message: "Activate this organisation before opening its workspace." });
     req.session.activeOrganisationId = String(organisation._id);
+    await new Promise((resolve, reject) => req.session.save((error) => error ? reject(error) : resolve()));
     return res.json({ success: true, organisation: { id: organisation._id, name: organisation.name } });
   } catch (error) { return next(error); }
 });
 
-router.delete("/organisation-context", superOnly, csrfSynchronisedProtection, (req, res) => {
+router.delete("/organisation-context", superOnly, csrfSynchronisedProtection, (req, res, next) => {
   delete req.session.activeOrganisationId;
-  return res.json({ success: true });
+  req.session.save((error) => {
+    if (error) return next(error);
+    return res.json({ success: true });
+  });
 });
 
 router.patch("/organisations/:id/status", superOnly, csrfSynchronisedProtection, async (req, res, next) => {
@@ -200,7 +213,12 @@ router.post("/users", requireActiveAdminWorkspace, csrfSynchronisedProtection, a
       createdByAdminId: req.user._id, accountStatus: "disabled",
     });
     reservedOrganisationId = null;
-    return res.status(201).json({ success: true, message: "User account created and awaits activation.", user: { id: user._id, name: user.name, email: user.email, role: user.role } });
+    return res.status(201).json({
+      success: true,
+      message: "User account created and awaits activation.",
+      user: { id: user._id, name: user.name, email: user.email, role: user.role },
+      temporaryPassword: parsed.data.password,
+    });
   } catch (error) {
     if (reservedOrganisationId) await Organisation.updateOne({ _id: reservedOrganisationId }, { $inc: { userAccountCount: -1 } });
     if (error?.code === 11000) return res.status(409).json({ success: false, code: "ACCOUNT_EXISTS", message: "An account with this email already exists." });

@@ -38,7 +38,15 @@ router.get("/", requireAdminAccess, async (req, res, next) => {
 
 router.put("/", requireAdminAccess, csrfSynchronisedProtection, async (req, res, next) => {
   try {
-    const schema = z.object({ apiKey: z.string().trim().max(512).optional().default(""), apiSecret: z.string().trim().max(512).optional().default(""), senderId: z.string().trim().max(40).optional().default(""), endpoint: z.string().trim().url().max(500).optional().default("") });
+    const schema = z.object({
+      apiKey: z.string().trim().max(512).optional().default(""),
+      apiSecret: z.string().trim().max(512).optional().default(""),
+      senderId: z.string().trim().max(40).optional().default(""),
+      endpoint: z.union([
+        z.literal(""),
+        z.string().trim().url().max(500),
+      ]).optional().default(""),
+    });
     const parsed = schema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ success: false, message: "Enter a valid Airtel IQ API key and optional gateway details." });
     const endpoint = parsed.data.endpoint;

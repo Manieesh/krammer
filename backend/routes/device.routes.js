@@ -269,10 +269,9 @@ router.post("/:id/commands", csrfSynchronisedProtection, async (req, res, next) 
     if (!device) return res.status(404).json({ success: false, message: "Device not found." });
 
     const { commandType, parameters } = validation.data;
-    const pinAdminAccess = Number(req.session?.adminAccessExpiresAt || 0) > Date.now();
     const effectiveRole = req.user.role === "superadmin"
       ? "superadmin"
-      : req.user.role === "admin" || pinAdminAccess
+      : req.user.role === "admin"
         ? "admin"
         : "user";
     const commandPermissions = {
