@@ -91,6 +91,16 @@ router.post("/organisations/:id/admins", superOnly, csrfSynchronisedProtection, 
   }
 });
 
+router.post("/organisations/:id/enter", superOnly, csrfSynchronisedProtection, async (req, res, next) => {
+  try {
+    const organisation = await Organisation.findById(req.params.id).select("_id name status");
+    if (!organisation) return res.status(404).json({ success: false, message: "Organisation not found." });
+    if (organisation.status !== "active") return res.status(403).json({ success: false, message: "Activate this organisation before opening its workspace." });
+    req.session.activeOrganisationId = String(organisation._id);
+    return res.json({ success: true, organisation: { id: organisation._id, name: organisation.name } });
+  } catch (error) { next(error); }
+});
+router.delete("/organisation-context", superOnly, csrfSynchronisedProtection, (req, res) => { delete req.session.activeOrganisationId; res.json({ success: true }); });
 router.patch("/organisations/:id/status", superOnly, csrfSynchronisedProtection, async (req, res, next) => {
   try {
     const status = z.enum(["active", "suspended"]).safeParse(req.body?.status);
@@ -102,9 +112,9 @@ router.patch("/organisations/:id/status", superOnly, csrfSynchronisedProtection,
   } catch (error) { next(error); }
 });
 
-router.get("/users", adminOnly, async (req, res, next) => {
+router.get("/users", (req, res, next) => (req.user.role === "admin" || (req.user.role === "superadmin" && req.user.organisationId)) ? next() : res.status(403).json({ success: false, message: "Select an organisation first." }), async (req, res, next) => {
   try {
-    const users = await User.find({ createdByAdminId: req.user._id, role: "user" }).select("name email accountStatus createdAt").sort({ createdAt: -1 }).lean();
+    const users = await User.find(req.user.role === "superadmin" ? { organisationId: req.user.organisationId, role: "user" } : { createdByAdminId: req.user._id, role: "user" }).select("name email accountStatus createdAt").sort({ createdAt: -1 }).lean();
     res.json({ success: true, users, activeCount: users.filter((user) => user.accountStatus === "active").length, limit: 5 });
   } catch (error) { next(error); }
 });
