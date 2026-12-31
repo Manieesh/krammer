@@ -4,6 +4,7 @@ import "../styles/Login.css";
 import IoTDashboard from "./IoTDashboard";
 import RoleManagement from "./RoleManagement";
 import { apiRequest } from "../api.js";
+import { navigate } from "../navigation.js";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
@@ -21,7 +22,7 @@ function Dashboard({ managementRole = "" }) {
         const response = await fetch(`${API_URL}/auth/me`, { credentials: "include" });
         const data = await response.json();
         if (!response.ok || !data.authenticated) {
-          window.location.replace("/");
+          navigate("/", { replace: true });
           return;
         }
         setUser(data.user);
@@ -71,7 +72,7 @@ function Dashboard({ managementRole = "" }) {
         <section className="login-card auth-secondary-card dashboard-loading-card">
           <div className="auth-brand-logo"><img src="/krammer-logo.png" alt="Krammer" /></div>
           <p className="status-message error" role="alert">{error || "Please sign in again."}</p>
-          <a className="auth-return-link" href="/">Return to Login</a>
+          <button type="button" className="auth-return-link" onClick={() => navigate("/", { replace: true })}>Return to Login</button>
         </section>
       </main>
     );
@@ -82,8 +83,8 @@ function Dashboard({ managementRole = "" }) {
     if (managementRole === "admin" && user.role !== "admin") return <p>Admin access required.</p>;
     return <RoleManagement role={managementRole} user={user} onLogout={handleLogout} />;
   }
-  if (user.role === "superadmin" && !user.activeOrganisationId) { window.location.replace("/superadmin"); return null; }
-  return <>{user.role === "superadmin" && <div style={{position:"sticky",top:0,zIndex:1000,display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,padding:"10px 20px",background:"#10069F",color:"#fff"}}><span>Super Admin workspace · {user.name}</span><button style={{background:"#fff",color:"#10069F",border:0,borderRadius:7,padding:"8px 12px",fontWeight:700,cursor:"pointer"}} onClick={async()=>{try{await apiRequest("/management/organisation-context",{method:"DELETE",body:JSON.stringify({})});window.location.assign("/superadmin");}catch(error){window.alert(error.message);}}}>Back to Platform Control Center</button></div>}<IoTDashboard user={user} onLogout={handleLogout} />{user.role === "admin" && <a className="role-manage-users-link" href="/admin/users">Manage User Accounts</a>}</>;
+  if (user.role === "superadmin" && !user.activeOrganisationId) { navigate("/superadmin", { replace: true }); return null; }
+  return <>{user.role === "superadmin" && <div style={{position:"sticky",top:0,zIndex:1000,display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,padding:"10px 20px",background:"#10069F",color:"#fff"}}><span>Super Admin workspace · {user.name}</span><button style={{background:"#fff",color:"#10069F",border:0,borderRadius:7,padding:"8px 12px",fontWeight:700,cursor:"pointer"}} onClick={async()=>{try{await apiRequest("/management/organisation-context",{method:"DELETE",body:JSON.stringify({})});navigate("/superadmin");}catch(error){window.alert(error.message);}}}>Back to Platform Control Center</button></div>}<IoTDashboard user={user} onLogout={handleLogout} />{user.role === "admin" && <button type="button" className="role-manage-users-link" onClick={() => navigate("/admin/users")}>Manage User Accounts</button>}</>;
 }
 
 export default Dashboard;
