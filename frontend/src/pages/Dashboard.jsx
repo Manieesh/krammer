@@ -20,7 +20,7 @@ function Dashboard({ managementRole = "" }) {
       setError("");
       setUser(null);
       try {
-        const response = await fetch(`${API_URL}/auth/me`, { credentials: "include", cache: "no-store" });
+        const response = await fetch(`${API_URL}/auth/me`, { credentials: "include", cache: "no-store", signal: AbortSignal.timeout(15000) });
         const data = await response.json().catch(() => ({}));
         if (!response.ok || !data.authenticated) {
           if (active) navigate("/", {
