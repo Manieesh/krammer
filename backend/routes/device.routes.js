@@ -455,6 +455,9 @@ const firmwareDeploymentSchema = z.object({
 // GET /api/devices/:id/firmware-deployments
 router.get("/:id/firmware-deployments", async (req, res, next) => {
   try {
+    if (req.user.role !== "superadmin") {
+      return res.status(403).json({ success: false, code: "SUPERADMIN_REQUIRED", message: "Only Super Admin can view FOTA deployment plans." });
+    }
     if (!isObjectId(req.params.id)) return res.status(400).json({ success: false, message: "Invalid device ID." });
     const device = await Device.findOne({ _id: req.params.id, organisationId: req.organisationId }).select("_id name hardwareId");
     if (!device) return res.status(404).json({ success: false, message: "Device not found." });
