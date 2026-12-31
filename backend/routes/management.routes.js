@@ -9,7 +9,7 @@ import { csrfSynchronisedProtection } from "../config/csrf.js";
 const router = Router();
 router.use(requireAuth);
 const superOnly = (req, res, next) => req.user.role === "superadmin" ? next() : res.status(403).json({ success: false, code: "SUPERADMIN_REQUIRED", message: "Super Admin access is required." });
-const adminOnly = (req, res, next) => req.user.role === "admin" ? next() : res.status(403).json({ success: false, code: "ADMIN_REQUIRED", message: "Admin access is required." });
+const adminOnly = (req, res, next) => (req.user.role === "admin" || (req.user.role === "superadmin" && req.session?.activeOrganisationId)) ? next() : res.status(403).json({ success: false, code: "ADMIN_REQUIRED", message: "Select an organisation and use its Admin workspace." });
 
 router.get("/organisations", superOnly, async (_req, res, next) => {
   try {
@@ -114,23 +114,26 @@ router.patch("/organisations/:id/status", superOnly, csrfSynchronisedProtection,
 
 router.get("/users", (req, res, next) => (req.user.role === "admin" || (req.user.role === "superadmin" && req.user.organisationId)) ? next() : res.status(403).json({ success: false, message: "Select an organisation first." }), async (req, res, next) => {
   try {
-    const users = await User.find(req.user.role === "superadmin" ? { organisationId: req.user.organisationId, role: "user" } : { createdByAdminId: req.user._id, role: "user" }).select("name email accountStatus createdAt").sort({ createdAt: -1 }).lean();
+    const organisationId = req.user.role === "superadmin" ? req.session.activeOrganisationId : req.user.organisationId;
+    if (!organisationId) return res.status(409).json({ success: false, code: "ORGANISATION_NOT_SELECTED", message: "Select an organisation first." });
+    const users = await User.find({ organisationId, role: "user" }).select("name email accountStatus createdAt").sort({ createdAt: -1 }).lean();
     res.json({ success: true, users, activeCount: users.filter((user) => user.accountStatus === "active").length, limit: 5 });
   } catch (error) { next(error); }
 });
 
 router.post("/users", adminOnly, csrfSynchronisedProtection, async (req, res, next) => {
   try {
-    if (!req.user.organisationId) return res.status(409).json({ success: false, code: "ORGANISATION_REQUIRED", message: "Your Admin account is not assigned to an organisation." });
+    const organisationId = req.user.role === "superadmin" ? req.session.activeOrganisationId : req.user.organisationId;
+    if (!organisationId) return res.status(409).json({ success: false, code: "ORGANISATION_REQUIRED", message: "Select an organisation first." });
     const schema = z.object({ name: z.string().trim().min(2).max(80), email: z.string().trim().email().max(254), password: z.string().min(8).max(128) });
     const parsed = schema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ success: false, message: "Enter a valid name, email and password of at least 8 characters." });
     const email = parsed.data.email.toLowerCase();
     if (await User.exists({ email })) return res.status(409).json({ success: false, code: "ACCOUNT_EXISTS", message: "An account with this email already exists." });
-    const existingUserCount = await User.countDocuments({ createdByAdminId: req.user._id, role: "user" });
+    const existingUserCount = await User.countDocuments({ organisationId, role: "user" });
     if (existingUserCount >= 5) return res.status(409).json({ success: false, code: "USER_LIMIT_REACHED", message: "This organisation already has its maximum of 5 user accounts." });
     try {
-      const user = await User.create({ name: parsed.data.name, email, passwordHash: await bcrypt.hash(parsed.data.password, 12), role: "user", organisationId: req.user.organisationId, createdByAdminId: req.user._id, accountStatus: "disabled" });
+      const user = await User.create({ name: parsed.data.name, email, passwordHash: await bcrypt.hash(parsed.data.password, 12), role: "user", organisationId, createdByAdminId: req.user._id, accountStatus: "disabled" });
       return res.status(201).json({ success: true, message: "User account created.", user: { id: user._id, name: user.name, email: user.email, role: user.role } });
     } catch (error) {
       if (error?.code === 11000) return res.status(409).json({ success: false, code: "ACCOUNT_EXISTS", message: "An account with this email already exists." });
@@ -143,7 +146,8 @@ router.patch("/users/:id/status", adminOnly, csrfSynchronisedProtection, async (
   try {
     const status = z.enum(["active", "disabled"]).safeParse(req.body?.status);
     if (!status.success) return res.status(400).json({ success: false, message: "Invalid user status." });
-    const user = await User.findOne({ _id: req.params.id, createdByAdminId: req.user._id, role: "user" });
+    const organisationId = req.user.role === "superadmin" ? req.session.activeOrganisationId : req.user.organisationId;
+    const user = await User.findOne({ _id: req.params.id, organisationId, role: "user" });
     if (!user) return res.status(404).json({ success: false, message: "User account not found." });
     if (user.accountStatus !== status.data) {
       user.accountStatus = status.data;
