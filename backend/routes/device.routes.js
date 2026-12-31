@@ -456,7 +456,7 @@ const firmwareDeploymentSchema = z.object({
 router.get("/:id/firmware-deployments", async (req, res, next) => {
   try {
     if (!isObjectId(req.params.id)) return res.status(400).json({ success: false, message: "Invalid device ID." });
-    const device = await Device.findOne({ _id: req.params.id, organisationId: req.organisationId }).select("_id");
+    const device = await Device.findOne({ _id: req.params.id, organisationId: req.organisationId }).select("_id name hardwareId");
     if (!device) return res.status(404).json({ success: false, message: "Device not found." });
     const deployments = await FirmwareDeployment.find({
       organisationId: req.organisationId,
@@ -482,7 +482,7 @@ router.post("/:id/firmware-deployments", requireAdminAccess, csrfSynchronisedPro
         errors: validation.error.issues.map(({ path, message }) => ({ field: path.join("."), message })),
       });
     }
-    const device = await Device.findOne({ _id: req.params.id, organisationId: req.organisationId }).select("_id");
+    const device = await Device.findOne({ _id: req.params.id, organisationId: req.organisationId }).select("_id name hardwareId");
     if (!device) return res.status(404).json({ success: false, message: "Device not found." });
     const deployment = await FirmwareDeployment.create({
       organisationId: req.organisationId,
