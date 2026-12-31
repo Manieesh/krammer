@@ -208,16 +208,6 @@ export default function IoTDashboard({ user, onLogout }) {
     if (item === "gateway") goTo("/dashboard/sms-gateway", "gateway");
     if (item === "users") navigate("/admin/users");
   }
-  function goDeviceSection(section) {
-    const target = selectedId || devices[0]?.id;
-    if (!target) { goTo("/dashboard/manage-devices", "manage"); return; }
-    const returnPath = window.history.state?.krammerReturnPath || (page === "device" ? "/dashboard" : window.location.pathname);
-    navigate(`/dashboard/devices/${encodeURIComponent(target)}/${section}`, { state: { krammerReturnPath: returnPath } });
-    setSelectedId(target);
-    setControllerTab(section);
-    setPage("device");
-  }
-
   useEffect(() => {
     if (!hasOrganisationAdminRole) return;
     apiRequest("/management/users").then(setAccountSummary).catch(() => {});

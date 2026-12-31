@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { apiRequest } from "../../api.js";
 import "./RoleManagement.css";
 import { navigate } from "../../navigation.js";
@@ -22,7 +22,7 @@ export default function RoleManagement({ role, user, onLogout }) {
   const [loading, setLoading] = useState(true);
   const [resetCredential, setResetCredential] = useState(null);
 
-  async function load(signal) {
+  const load = useCallback(async (signal) => {
     if (role === "superadmin") {
       const data = await apiRequest("/management/organisations", { signal });
       setOrganisations(data.organisations || []);
@@ -32,11 +32,9 @@ export default function RoleManagement({ role, user, onLogout }) {
       setOrganisation(data.organisation || null);
       setRemaining(data.remaining ?? Math.max(0, 5 - (data.users || []).length));
     }
-  }
+  }, [load]);
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true);
-    setMessage("");
     load(controller.signal)
       .catch((error) => { if (error.name !== "AbortError") setMessage(error.message || "Unable to load organisation data."); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });

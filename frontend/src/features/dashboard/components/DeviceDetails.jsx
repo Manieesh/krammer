@@ -17,7 +17,7 @@ const getLocalDateKey = () => {
   return values.year + "-" + values.month + "-" + values.day;
 };
 
-export default function DeviceDetails({ device, label, onBack, onCommand, onControllerCommand, onRemoveAlarm, onUpdateLimits, onNightModeToggle, onNotify, nightModeSaving, busy, result, isAdmin, role, controllerTab, onControllerTabChange }) {
+export default function DeviceDetails({ device, label, onCommand, onControllerCommand, onRemoveAlarm, onUpdateLimits, onNightModeToggle, onNotify, nightModeSaving, busy, result, isAdmin, role, controllerTab, onControllerTabChange }) {
   const [showAllActivity, setShowAllActivity] = useState(false);
   const today = getLocalDateKey();
   const usage = device.valveUsage?.date === today ? device.valveUsage : { openCount: 0, closeCount: 0 };

@@ -3,7 +3,6 @@ import { LoaderCircle } from "lucide-react";
 import "../features/authentication/Login.css";
 import IoTDashboard from "../features/dashboard/IoTDashboard.jsx";
 import RoleManagement from "../features/administration/RoleManagement.jsx";
-import { apiRequest } from "../api.js";
 import { navigate } from "../navigation.js";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
