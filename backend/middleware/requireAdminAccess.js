@@ -1,7 +1,13 @@
 function requireAdminAccess(req, res, next) {
   const role = req.user?.role || "admin";
-  if (role !== "admin" && role !== "superadmin") {
-    return res.status(403).json({ success: false, code: "ADMIN_ROLE_REQUIRED", message: "Only an organisation Admin can perform this action." });
+  const hasRoleAccess = role === "admin" || role === "superadmin";
+  const hasVerifiedPinAccess = Number(req.session?.adminAccessExpiresAt || 0) > Date.now();
+  if (!hasRoleAccess && !hasVerifiedPinAccess) {
+    return res.status(403).json({
+      success: false,
+      code: "ADMIN_ROLE_REQUIRED",
+      message: "Administrator access is required. Verify your six-digit Admin PIN and try again.",
+    });
   }
   return next();
 }
