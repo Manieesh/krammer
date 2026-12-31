@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { LoaderCircle } from "lucide-react";
 import "../styles/Login.css";
 import IoTDashboard from "./IoTDashboard";
@@ -9,31 +9,32 @@ import { navigate } from "../navigation.js";
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
 function Dashboard({ managementRole = "" }) {
-  const started = useRef(false);
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (started.current) return;
-    started.current = true;
+    let active = true;
     const loadCurrentUser = async () => {
+      setLoading(true);
+      setError("");
       try {
-        const response = await fetch(`${API_URL}/auth/me`, { credentials: "include" });
-        const data = await response.json();
+        const response = await fetch(`${API_URL}/auth/me`, { credentials: "include", cache: "no-store" });
+        const data = await response.json().catch(() => ({}));
         if (!response.ok || !data.authenticated) {
-          navigate("/", { replace: true });
+          if (active) navigate("/", { replace: true });
           return;
         }
-        setUser(data.user);
+        if (active) setUser(data.user);
       } catch (loadError) {
-        setError(loadError.message || "We couldn't verify your session. Please sign in again.");
+        if (active) setError(loadError.message || "We couldn't verify your session. Please sign in again.");
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
     loadCurrentUser();
-  }, []);
+    return () => { active = false; };
+  }, [managementRole]);
 
   const handleLogout = async () => {
     try {
