@@ -6,11 +6,31 @@ import { navigate } from "../navigation.js";
 
 const formatDeviceDate = (value) => value ? new Date(value).toLocaleString() : "Not yet communicated";
 const formatCommandStatus = (entry) => {
-  const status = entry?.status || "";
-  if (status === "simulated_success") return "Simulated · No reply";
-  if (status === "simulated_failure") return "Simulated · Failed";
-  if (entry?.simulated) return "Simulated · " + status;
-  return status;
+  const status = String(entry?.status || "Unknown");
+  const labels = {
+    Pending: "Pending",
+    Sent: "Sent",
+    Delivered: "Delivered",
+    Replied: "Replied",
+    Failed: "Failed",
+    "Timed out": "Timed out",
+    simulated_success: "Simulated · No reply",
+    simulated_failure: "Simulated · Failed",
+  };
+  const label = labels[status] || status.replaceAll("_", " ");
+  return entry?.simulated && ["Pending", "Sent", "Delivered", "Replied"].includes(status)
+    ? label + " · Simulated"
+    : label;
+};
+const getCommandStatusClass = (entry) => {
+  const status = String(entry?.status || "").toLowerCase().replace(/[^a-z]+/g, "-");
+  if (status.includes("fail")) return "failed";
+  if (status.includes("timeout") || status.includes("timed-out")) return "timed-out";
+  if (status.includes("reply") || status.includes("deliver")) return "success";
+  if (status.includes("sent")) return "sent";
+  if (status.includes("pending")) return "pending";
+  if (status.includes("simulated-success")) return "simulated";
+  return "unknown";
 };
 const getLocalDateKey = () => {
   const parts = new Intl.DateTimeFormat("en-CA", {
@@ -708,7 +728,7 @@ function Details({ device, label, onBack, onCommand, onControllerCommand, onRemo
               {(showAllActivity ? device.activity : device.activity.slice(0, 3)).map((entry) => (
                 <div className="iot-message-row" key={entry.id}>
                   <span className={entry.direction === "INCOMING" ? "incoming" : "outgoing"}>{entry.direction}</span>
-                  <code>{entry.command}</code><small>{entry.time}</small><b>{entry.status}</b><small>{entry.reply || "No reply yet."}</small>
+                  <code>{entry.command}</code><small>{entry.time}</small><span className={"command-status-badge " + getCommandStatusClass({ status: entry.status })}>{entry.status}</span><small>{entry.reply || "No reply yet."}</small>
                 </div>
               ))}
               {device.activity.length > 3 && (
@@ -1327,7 +1347,7 @@ export default function IoTDashboard({ user, onLogout }) {
                   </article>
                 ))}
               </div>
-              <section className="dashboard-recent-activity"><h2>Recent Activity <span>SIMULATION ONLY</span></h2>{historyRows.slice(0, 5).length ? historyRows.slice(0, 5).map((entry) => <div className="dashboard-activity-row" key={entry._id}><strong>{entry.commandType}</strong><span>{entry.userName} · {entry.deviceName}</span><time>{formatDeviceDate(entry.createdAt)}</time><small>{formatCommandStatus(entry)}</small></div>) : <p>No recent controller activity.</p>}</section>
+              <section className="dashboard-recent-activity"><h2>Recent Activity <span>SIMULATION ONLY</span></h2>{historyRows.slice(0, 5).length ? historyRows.slice(0, 5).map((entry) => <div className="dashboard-activity-row" key={entry._id}><strong>{entry.commandType}</strong><span>{entry.userName} · {entry.deviceName}</span><time>{formatDeviceDate(entry.createdAt)}</time><span className={"command-status-badge " + getCommandStatusClass(entry)}>{formatCommandStatus(entry)}</span></div>) : <p>No recent controller activity.</p>}</section>
             </section>
           </div>
         )}
@@ -1559,7 +1579,7 @@ export default function IoTDashboard({ user, onLogout }) {
           </section>
         )}
         {page === "history" && (
-          <section className="manage-devices-page"><header className="dashboard-header"><div className="dashboard-heading"><h1>Command History</h1><p>Organisation command audit · simulated operations only.</p></div></header><section className="content dashboard-content"><div className="manage-table-card"><div className="table-scroll"><table className="manage-table"><thead><tr><th>When</th><th>Who</th><th>Device</th><th>Action</th><th>Status</th><th>Reply</th></tr></thead><tbody>{historyRows.map((item) => <tr key={item._id}><td>{formatDeviceDate(item.createdAt)}</td><td>{item.userName || "Unknown"}</td><td>{item.deviceName} · {item.hardwareId}</td><td>{item.commandType}</td><td>{formatCommandStatus(item)}</td><td>{item.response || item.rawControllerResponse || "—"}</td></tr>)}{!historyRows.length && <tr><td colSpan="6">No command history yet.</td></tr>}</tbody></table></div></div></section></section>
+          <section className="manage-devices-page"><header className="dashboard-header"><div className="dashboard-heading"><h1>Command History</h1><p>Organisation command audit · simulated operations only.</p></div></header><section className="content dashboard-content"><div className="manage-table-card"><div className="table-scroll"><table className="manage-table"><thead><tr><th>When</th><th>Who</th><th>Device</th><th>Action</th><th>Status</th><th>Reply</th></tr></thead><tbody>{historyRows.map((item) => <tr key={item._id}><td>{formatDeviceDate(item.createdAt)}</td><td>{item.userName || "Unknown"}</td><td>{item.deviceName} · {item.hardwareId}</td><td>{item.commandType}</td><td><span className={"command-status-badge " + getCommandStatusClass(item)}>{formatCommandStatus(item)}</span></td><td>{item.response || item.rawControllerResponse || "—"}</td></tr>)}{!historyRows.length && <tr><td colSpan="6">No command history yet.</td></tr>}</tbody></table></div></div></section></section>
         )}
         {page === "gateway" && hasOrganisationAdminRole && (
           <section className="manage-devices-page"><header className="dashboard-header"><div className="dashboard-heading"><h1>SMS Gateway</h1><p>Organisation Airtel IQ settings · simulated delivery only.</p></div></header><section className="content dashboard-content"><div className="manage-table-card gateway-admin-panel"><h2>Airtel IQ Setup</h2><p role="status">Setup status: {gateway?.setupStatus || "Loading…"}</p><p className="gateway-simulation-note">SIMULATION ONLY · Saving credentials does not send SMS or connect to Airtel IQ.</p><form onSubmit={saveGateway}><Input label="API key" type="password" value={gatewayForm.apiKey} onChange={(value) => setGatewayForm((old) => ({ ...old, apiKey: value }))} required={!gateway?.configured} minLength="8" placeholder={gateway?.configured ? "Saved securely · leave blank to keep current key" : "Enter API key"} autoComplete="off"/><Input label="API secret (optional)" type="password" value={gatewayForm.apiSecret} onChange={(value) => setGatewayForm((old) => ({ ...old, apiSecret: value }))} autoComplete="off"/><Input label="Sender ID (optional)" value={gatewayForm.senderId} onChange={(value) => setGatewayForm((old) => ({ ...old, senderId: value }))}/><Input label="HTTPS endpoint (optional)" value={gatewayForm.endpoint} onChange={(value) => setGatewayForm((old) => ({ ...old, endpoint: value }))} type="url"/><div className="dialog-actions"><button className="add-device-btn" disabled={gatewayBusy}>{gatewayBusy ? "Saving…" : "Save Settings"}</button></div></form></div></section></section>
