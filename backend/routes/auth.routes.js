@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
 import User from "../models/User.js";
+import Organisation from "../models/Organisation.js";
 import Device from "../models/Device.js";
 import DeviceCommand from "../models/DeviceCommand.js";
 import { generateToken, csrfSynchronisedProtection } from "../config/csrf.js";
@@ -121,13 +122,23 @@ router.post("/login", loginLimiter, csrfSynchronisedProtection, async (req, res,
     }
 
     const passwordMatches = await bcrypt.compare(validation.data.password, user.passwordHash);
-
-    if (!passwordMatches || user.accountStatus !== "active") {
+    if (!passwordMatches) {
       const message = process.env.NODE_ENV === "production"
         ? "Invalid email or password."
-        : !passwordMatches
-          ? "The password you entered is incorrect."
-          : "This account is currently disabled.";
+        : "The password you entered is incorrect.";
+      return res.status(401).json({
+        success: false,
+        message,
+        code: "INVALID_CREDENTIALS",
+      });
+    }
+
+    if (user.accountStatus !== "active") {
+      let message = "This account is disabled.";
+      if (user.organisationId) {
+        const organisation = await Organisation.findById(user.organisationId).select("status").lean();
+        if (organisation?.status === "suspended") message = "This organisation is suspended.";
+      }
       return res.status(401).json({
         success: false,
         message,

@@ -20,6 +20,8 @@ function Login() {
 
   useEffect(() => {
     let active = true;
+    const authMessage = window.history.state?.authMessage;
+    if (authMessage) setMessage(authMessage);
     const check = async () => {
       try {
         const response = await fetch(`${API_URL}/auth/me`, { credentials: "include", cache: "no-store" });

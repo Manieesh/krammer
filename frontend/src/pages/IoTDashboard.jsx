@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import "../styles/IoTDashboard.css";
 import { apiRequest } from "../api.js";
+import SharedLayout from "../components/SharedLayout.jsx";
 import { navigate } from "../navigation.js";
 
 const formatDeviceDate = (value) => value ? new Date(value).toLocaleString() : "Not yet communicated";
@@ -161,6 +162,7 @@ function DeviceForm({ device, onSave, onClose }) {
 
 function Controller({ device, label, onExecute, onRemoveAlarm, onNightModeToggle, onNotify, nightModeSaving, isAdmin, role, activeTab, onTabChange }) {
   const isSuperAdmin = role === "superadmin";
+  const isOrganisationAdmin = role === "admin" || role === "superadmin";
   const tab = isAdmin ? (activeTab === "firmware" && !isSuperAdmin ? "controller" : activeTab) : "operations";
   const setTab = (id) => onTabChange?.(id);
   const [preview, setPreview] = useState(""),
@@ -366,7 +368,7 @@ function Controller({ device, label, onExecute, onRemoveAlarm, onNightModeToggle
             <p>Set the controller identity and internal clock.</p>
           </div>
           <div className="feature-grid">
-            {card(
+            {isOrganisationAdmin && card(
               "01",
               "Set Serial Number",
               "Assign the controller serial number.",
@@ -495,7 +497,7 @@ function Controller({ device, label, onExecute, onRemoveAlarm, onNightModeToggle
                 <input type="checkbox" required /> I confirm clearing stored messages.
               </label>
             )}
-            {!isSuperAdmin && card(
+            {isOrganisationAdmin && !isSuperAdmin && card(
               "12",
               "Flash Erase",
               "Erase old data stored in the controller flash memory. Admin access only.",
@@ -615,7 +617,6 @@ function Details({ device, label, onBack, onCommand, onControllerCommand, onRemo
           <div className="scada-card-heading">
             <div>
               <h2>Industrial Valve Control</h2>
-              <p>Valve V{String(device.id).padStart(2, "0")}</p>
             </div>
             <span className={"scada-state " + (device.open ? "open" : "closed")}>
               {device.open ? "SIMULATED OPEN" : "SIMULATED CLOSED"}
@@ -641,7 +642,7 @@ function Details({ device, label, onBack, onCommand, onControllerCommand, onRemo
             <div className="pipeline-label pipeline-out">OUTLET</div>
           </div>
           <div className="valve-daily-usage">
-            <div><strong>Configured daily command limits · Simulation only</strong><span>These are configured limits, not verified physical valve usage.</span><span>Live hardware usage tracking is not connected.</span><span>Opening allowance: {Math.max(0, openLimit - (usage.openCount || 0))} / {openLimit}</span><span>Closing allowance: {Math.max(0, closeLimit - (usage.closeCount || 0))} / {closeLimit}</span></div>
+            <div><span>Opens left: {Math.max(0, openLimit - (usage.openCount || 0))}/{openLimit}, Closes left: {Math.max(0, closeLimit - (usage.closeCount || 0))}/{closeLimit} (simulated)</span></div>
             {isAdmin && <form className="valve-limit-editor" onSubmit={(event) => { event.preventDefault(); onUpdateLimits({ open: Number(limitOpen), close: Number(limitClose) }); }}>
               <label>Daily open limit<input type="number" min="0" max="1000" step="1" value={limitOpen} onChange={(event) => setLimitOpen(event.target.value)} required /></label>
               <label>Daily close limit<input type="number" min="0" max="1000" step="1" value={limitClose} onChange={(event) => setLimitClose(event.target.value)} required /></label>
@@ -655,7 +656,7 @@ function Details({ device, label, onBack, onCommand, onControllerCommand, onRemo
               disabled={!device.online || busy || device.open || (usage.openCount || 0) >= openLimit}
               onClick={() => onCommand("open")}
             >
-              ï¼‹ <span>OPEN VALVE</span>
+              + <span>OPEN VALVE</span>
             </button>
             <button
               className="command-btn close-command"
@@ -742,23 +743,6 @@ export default function IoTDashboard({ user, onLogout }) {
     [busy, setBusy] = useState(false),
     [nightModeSaving, setNightModeSaving] = useState(false),
     [result, setResult] = useState(null),
-    [accountOpen, setAccountOpen] = useState(false),
-    [adminPinConfigured, setAdminPinConfigured] = useState(Boolean(user?.adminPinConfigured)),
-    [adminAccessExpiresAt, setAdminAccessExpiresAt] = useState(0),
-    [adminPinModalOpen, setAdminPinModalOpen] = useState(false),
-    [adminPin, setAdminPin] = useState(""),
-    [currentPassword, setCurrentPassword] = useState(""),
-    [adminPinError, setAdminPinError] = useState(""),
-    [adminPinBusy, setAdminPinBusy] = useState(false),
-    [userSwitchConfirmOpen, setUserSwitchConfirmOpen] = useState(false),
-    [userSwitchBusy, setUserSwitchBusy] = useState(false),
-    [userSwitchError, setUserSwitchError] = useState(""),
-    [changePinOpen, setChangePinOpen] = useState(false),
-    [changePinCurrent, setChangePinCurrent] = useState(""),
-    [changePinNew, setChangePinNew] = useState(""),
-    [changePinConfirm, setChangePinConfirm] = useState(""),
-    [changePinError, setChangePinError] = useState(""),
-    [changePinBusy, setChangePinBusy] = useState(false),
     [operationConfirmation, setOperationConfirmation] = useState(null),
     [siteNotification, setSiteNotification] = useState(null);
   const [gateway, setGateway] = useState(null), [gatewayForm, setGatewayForm] = useState({ apiKey: "", apiSecret: "", senderId: "", endpoint: "" }), [gatewayBusy, setGatewayBusy] = useState(false), [historyRows, setHistoryRows] = useState([]), [accountSummary, setAccountSummary] = useState(null);
@@ -773,6 +757,11 @@ export default function IoTDashboard({ user, onLogout }) {
     const timer = window.setTimeout(() => setSiteNotification(null), 3000);
     return () => window.clearTimeout(timer);
   }, [siteNotification]);
+
+  useEffect(() => {
+    const routeMessage = window.history.state?.routeMessage;
+    if (routeMessage) setSiteNotification({ id: Date.now(), message: routeMessage, type: "error" });
+  }, []);
 
 
   function confirmOperation(title, message, confirmLabel = "OK") {
@@ -789,155 +778,8 @@ export default function IoTDashboard({ user, onLogout }) {
     resolve?.(accepted);
   }
 
-  // Always start in User mode after a page reload and revoke any
-  // administrator unlock that was stored in the server-side session.
-  useEffect(() => {
-    let active = true;
-    if (hasOrganisationAdminRole) return undefined;
-    apiRequest("/auth/admin-pin/lock", { method: "POST" })
-      .catch(() => {
-        // Local state remains locked if the server request fails.
-      })
-      .finally(() => {
-        if (active) setAdminAccessExpiresAt(0);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  // Keep the visible mode synchronized with the server-side 10-minute PIN window.
-  useEffect(() => {
-    if (!adminAccessExpiresAt) return undefined;
-    const remaining = adminAccessExpiresAt - Date.now();
-    if (remaining <= 0) {
-      setAdminAccessExpiresAt(0);
-      setPage("dashboard");
-      setSelectedId(null);
-      setAdminPinModalOpen(false);
-      setChangePinOpen(false);
-      apiRequest("/auth/admin-pin/lock", { method: "POST" }).catch(() => {});
-      notify("Administrator access expired. Switched to User mode.");
-      return undefined;
-    }
-    const timer = window.setTimeout(() => {
-      setAdminAccessExpiresAt(0);
-      setPage("dashboard");
-      setSelectedId(null);
-      setAdminPinModalOpen(false);
-      setChangePinOpen(false);
-      apiRequest("/auth/admin-pin/lock", { method: "POST" }).catch(() => {});
-      notify("Administrator access expired. Switched to User mode.");
-    }, remaining);
-    return () => window.clearTimeout(timer);
-  }, [adminAccessExpiresAt]);
-
   const hasOrganisationAdminRole = user?.role === "admin" || user?.role === "superadmin";
-  const hasAdminAccess = hasOrganisationAdminRole || adminAccessExpiresAt > Date.now();
 
-  function requestAdminAccess() {
-    if (hasOrganisationAdminRole) { setPage("admin"); setSelectedId(null); return; }
-    if (hasAdminAccess) {
-      setPage("admin");
-      setSelectedId(null);
-      notify("Switched to Admin mode.");
-      return;
-    }
-    setAdminPin("");
-    setCurrentPassword("");
-    setAdminPinError("");
-    setAdminPinModalOpen(true);
-  }
-
-  async function submitAdminPin(event) {
-    event.preventDefault();
-    if (adminPinBusy) return;
-    setAdminPinBusy(true);
-    setAdminPinError("");
-    try {
-      const endpoint = adminPinConfigured ? "/auth/admin-pin/verify" : "/auth/admin-pin/setup";
-      const body = adminPinConfigured ? { pin: adminPin } : { pin: adminPin, currentPassword };
-      await apiRequest(endpoint, { method: "POST", body: JSON.stringify(body) });
-      if (!adminPinConfigured) setAdminPinConfigured(true);
-      setAdminAccessExpiresAt(Date.now() + 10 * 60 * 1000);
-      setAdminPinModalOpen(false);
-      setPage("admin");
-      setSelectedId(null);
-      setAccountOpen(false);
-      notify("Switched to Admin mode successfully.");
-    } catch (error) {
-      const message = error.message || "Unable to verify administrator PIN.";
-      setAdminPinError(message);
-      notify(message, "error");
-    } finally {
-      setAdminPinBusy(false);
-    }
-  }
-
-
-  async function submitChangeAdminPin(event) {
-    event.preventDefault();
-    if (changePinBusy) return;
-    setChangePinError("");
-    if (changePinNew !== changePinConfirm) {
-      const message = "The new PIN and confirmation do not match.";
-      setChangePinError(message);
-      notify(message, "error");
-      return;
-    }
-    if (changePinNew === changePinCurrent) {
-      const message = "Your new PIN must be different from your current PIN.";
-      setChangePinError(message);
-      notify(message, "error");
-      return;
-    }
-    const accepted = await confirmOperation("Change Administrator PIN?", "Your current Admin PIN will be replaced with the new PIN. Continue?");
-    if (!accepted) return;
-    setChangePinBusy(true);
-    try {
-      await apiRequest("/auth/admin-pin/change", {
-        method: "POST",
-        body: JSON.stringify({ currentPin: changePinCurrent, newPin: changePinNew }),
-      });
-      setChangePinOpen(false);
-      setChangePinCurrent("");
-      setChangePinNew("");
-      setChangePinConfirm("");
-      setAdminAccessExpiresAt(0);
-      setPage("dashboard");
-      setSelectedId(null);
-      notify("Admin PIN changed successfully. Please select Admin and verify your new PIN.");
-    } catch (error) {
-      const message = error.message || "Unable to change Admin PIN.";
-      setChangePinError(message);
-      notify(message, "error");
-    } finally {
-      setChangePinBusy(false);
-    }
-  }
-
-  useEffect(() => {
-    if (!accountOpen) return undefined;
-    const closeAccountMenu = (event) => {
-      if (event.type === "keydown" && event.key === "Escape") {
-        setAccountOpen(false);
-        return;
-      }
-      if (event.type === "pointerdown" && !event.target.closest(".iot-account-wrap")) {
-        setAccountOpen(false);
-      }
-    };
-    document.addEventListener("pointerdown", closeAccountMenu);
-    document.addEventListener("keydown", closeAccountMenu);
-    return () => {
-      document.removeEventListener("pointerdown", closeAccountMenu);
-      document.removeEventListener("keydown", closeAccountMenu);
-    };
-  }, [accountOpen]);
-
-  useEffect(() => {
-    setAccountOpen(false);
-  }, [page]);
 
   const editingTriggerRef = useRef(null);
   const openDeviceForm = (device, event) => {
@@ -1034,20 +876,27 @@ export default function IoTDashboard({ user, onLogout }) {
         setPage("device");
       } else if (window.location.pathname === "/dashboard") {
         setSelectedId(null);
-        setPage(hasAdminAccess ? "admin" : "dashboard");
+        setPage(hasOrganisationAdminRole ? "admin" : "dashboard");
       } else {
-        const pages = { "/dashboard/manage-devices": hasAdminAccess ? "manage" : "dashboard", "/dashboard/commands": hasAdminAccess ? "history" : "dashboard", "/dashboard/sms-gateway": hasAdminAccess ? "gateway" : "dashboard" };
+        const pages = { "/dashboard/manage-devices": hasOrganisationAdminRole ? "manage" : "dashboard", "/dashboard/commands": hasOrganisationAdminRole ? "history" : "dashboard", "/dashboard/sms-gateway": hasOrganisationAdminRole ? "gateway" : "dashboard" };
         if (pages[window.location.pathname]) { setSelectedId(null); setPage(pages[window.location.pathname]); }
       }
     };
     window.addEventListener("popstate", syncDeviceRoute);
     return () => window.removeEventListener("popstate", syncDeviceRoute);
-  }, [user?.role, hasOrganisationAdminRole, hasAdminAccess]);
+  }, [user?.role, hasOrganisationAdminRole]);
 
   function goTo(path, nextPage) {
     navigate(path);
     setSelectedId(null);
     setPage(nextPage);
+  }
+  function handleLayoutNavigate(item) {
+    if (item === "dashboard") goTo("/dashboard", hasOrganisationAdminRole ? "admin" : "dashboard");
+    if (item === "manage") goTo("/dashboard/manage-devices", "manage");
+    if (item === "history") goTo("/dashboard/commands", "history");
+    if (item === "gateway") goTo("/dashboard/sms-gateway", "gateway");
+    if (item === "users") navigate("/admin/users");
   }
   function goDeviceSection(section) {
     const target = selectedId || devices[0]?.id;
@@ -1064,9 +913,9 @@ export default function IoTDashboard({ user, onLogout }) {
     apiRequest("/management/users").then(setAccountSummary).catch(() => {});
   }, [hasOrganisationAdminRole]);
   useEffect(() => {
-    if (hasAdminAccess && ["history", "admin", "dashboard"].includes(page)) apiRequest("/devices/commands").then((data) => setHistoryRows(data.commands || [])).catch((error) => notify(error.message, "error"));
+    if (hasOrganisationAdminRole && ["history", "admin", "dashboard"].includes(page)) apiRequest("/devices/commands").then((data) => setHistoryRows(data.commands || [])).catch((error) => notify(error.message, "error"));
     if (page === "gateway" && hasOrganisationAdminRole) apiRequest("/gateway").then((data) => { setGateway(data); setGatewayForm({ apiKey: "", apiSecret: "", senderId: data.credentials?.senderId || "", endpoint: data.credentials?.endpoint || "" }); }).catch((error) => notify(error.message, "error"));
-  }, [page, hasOrganisationAdminRole, hasAdminAccess]);
+  }, [page, hasOrganisationAdminRole]);
 
   async function saveGateway(event) {
     event.preventDefault();
@@ -1188,11 +1037,8 @@ export default function IoTDashboard({ user, onLogout }) {
   async function simulateControllerCommand(_previewCommand, feature, values = {}) {
     if (!selected) return;
     const customerFeatures = new Set(["alarminfo", "alarm", "time", "shutdown", "info"]);
-    if (!customerFeatures.has(feature) && !hasAdminAccess) {
-      setAdminPin("");
-      setCurrentPassword("");
-      setAdminPinError("");
-      setAdminPinModalOpen(true);
+    if (!customerFeatures.has(feature) && !hasOrganisationAdminRole) {
+      notify("Admin role is required for this controller function.", "error");
       return;
     }
     if (feature === "fota") {
@@ -1338,6 +1184,13 @@ export default function IoTDashboard({ user, onLogout }) {
   }
 
   return (
+    <SharedLayout
+      user={user}
+      onLogout={onLogout}
+      currentPage={page === "device" || page === "admin" || page === "dashboard" ? "dashboard" : page}
+      onNavigate={handleLayoutNavigate}
+      workspaceName={accountSummary?.organisation?.name}
+    >
     <div className="iot-dashboard">
       {siteNotification && (
         <div className={`site-notification site-notification-${siteNotification.type}`} role="status" aria-live="polite">
@@ -1345,46 +1198,8 @@ export default function IoTDashboard({ user, onLogout }) {
           <span className="site-notification-message">{siteNotification.message}</span>
         </div>
       )}
-      <header className="krammer-role-header">
-        <div className="iot-sidebar-brand">
-          <img src="/krammer-k-logo.webp" alt="Krammer" />
-          <div><strong>KRAMMER</strong><span>DEVICE MANAGEMENT</span></div>
-        </div>
-        <nav className="krammer-role-navigation" aria-label="Account mode">
-          <div className="org-admin-nav" aria-label="Organisation pages">
-            <button type="button" className={page === "dashboard" || page === "admin" ? "active" : ""} onClick={() => goTo("/dashboard", hasOrganisationAdminRole ? "admin" : "dashboard")}>Dashboard</button>
-            {hasOrganisationAdminRole && <button type="button" className={page === "manage" ? "active" : ""} onClick={() => goTo("/dashboard/manage-devices", "manage")}>Manage Devices</button>}
-            {hasOrganisationAdminRole && <>
-              <button type="button" className={page === "gateway" ? "active" : ""} onClick={() => goTo("/dashboard/sms-gateway", "gateway")}>SMS Gateway</button>
-              <button type="button" className={window.location.pathname === "/admin/users" ? "active" : ""} onClick={() => navigate("/admin/users")}>User Accounts</button>
-            </>}
-          </div>
-          {page === "device" && (
-            <button
-              type="button"
-              className="back-dashboard-nav"
-              onClick={() => navigate(deviceReturnPage, { replace: true })}
-            >
-              ← Back to Dashboard
-            </button>
-          )}
-          {page === "manage" && (
-            <button
-              type="button"
-              className="back-dashboard-nav"
-              onClick={() => {
-                setPage("admin");
-                setAccountOpen(false);
-              }}
-            >
-              ← Back to Admin Dashboard
-            </button>
-          )}
-          <span className="role-mode-indicator">{user?.role === "superadmin" ? "Super Admin" : hasAdminAccess ? "Admin Mode" : "User Mode"}</span>
-        </nav>
-      </header>
       {operationConfirmation && (
-        <div className="dialog-backdrop" onMouseDown={(event) => {
+        <div className="dialog-backdrop operation-confirm-backdrop" onMouseDown={(event) => {
           if (event.target === event.currentTarget) finishOperationConfirmation(false);
         }}>
           <dialog open aria-modal="true" aria-labelledby="operation-confirm-title" className="device-dialog react-dialog operation-confirm-dialog">
@@ -1397,43 +1212,6 @@ export default function IoTDashboard({ user, onLogout }) {
             <div className="dialog-actions operation-confirm-actions">
               <button type="button" className="dialog-cancel" onClick={() => finishOperationConfirmation(false)}>Cancel</button>
               <button type="button" className="add-device-btn" onClick={() => finishOperationConfirmation(true)}>{operationConfirmation.confirmLabel}</button>
-            </div>
-          </dialog>
-        </div>
-      )}
-      {userSwitchConfirmOpen && (
-        <div className="dialog-backdrop" onMouseDown={(event) => {
-          if (event.target === event.currentTarget && !userSwitchBusy) setUserSwitchConfirmOpen(false);
-        }}>
-          <dialog open aria-modal="true" aria-labelledby="user-switch-title" className="device-dialog react-dialog">
-            <div className="dialog-heading">
-              <div>
-                <h2 id="user-switch-title">Switch to User Mode?</h2>
-                <p>Are you sure you want to leave Admin mode? Your administrator access will be locked, and you will need to enter your Admin PIN again to access it.</p>
-              </div>
-            </div>
-            {userSwitchError && <p className="form-error" role="alert">{userSwitchError}</p>}
-            <div className="dialog-actions">
-              <button type="button" className="dialog-cancel" disabled={userSwitchBusy} onClick={() => setUserSwitchConfirmOpen(false)}>Cancel</button>
-              <button type="button" className="add-device-btn" disabled={userSwitchBusy} onClick={async () => {
-                if (userSwitchBusy) return;
-                setUserSwitchBusy(true);
-                setUserSwitchError("");
-                try {
-                  await apiRequest("/auth/admin-pin/lock", { method: "POST" });
-                  setAdminAccessExpiresAt(0);
-                  setPage("dashboard");
-                  setSelectedId(null);
-                  setUserSwitchConfirmOpen(false);
-                  notify("Switched to User mode successfully.");
-                } catch (error) {
-                  const message = error.message || "Unable to lock Admin access. Please try again.";
-                  setUserSwitchError(message);
-                  notify(message, "error");
-                } finally {
-                  setUserSwitchBusy(false);
-                }
-              }}>{userSwitchBusy ? "Locking..." : "Yes, Switch to User"}</button>
             </div>
           </dialog>
         </div>
@@ -1455,31 +1233,6 @@ export default function IoTDashboard({ user, onLogout }) {
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder="Search device or SIM"
                   />
-                </div>
-                <div className="iot-account-wrap">
-                  <button
-                    type="button"
-                    className="iot-account-trigger"
-                    aria-expanded={accountOpen}
-                    onClick={() => setAccountOpen((open) => !open)}
-                  >
-                    <span className="iot-account-avatar">{(user?.name || "U").trim().charAt(0).toUpperCase()}</span>
-                    <span className="iot-account-trigger-text"><strong>{user?.name || "Account"}</strong><small>Account</small></span>
-                    <span className="iot-account-chevron">⌄</span>
-                  </button>
-                  {accountOpen && (
-                    <div className="iot-account-menu">
-                      <div className="iot-account-details">
-                        <strong>{user?.name || "Krammer user"}</strong>
-                        <span>{user?.email || ""}</span>
-                        <small>Signed in to Krammer</small>
-                      </div>
-                      <button type="button" onClick={async () => {
-                        const accepted = await confirmOperation("Sign Out?", "Are you sure you want to sign out of Krammer?");
-                        if (accepted) { notify("Signing out of Krammer."); onLogout(); }
-                      }}>Sign out</button>
-                    </div>
-                  )}
                 </div>
               </div>
             </header>
@@ -1573,7 +1326,7 @@ export default function IoTDashboard({ user, onLogout }) {
                 <h1>Device Overview</h1>
                 <p>Monitor simulated devices, telemetry and valve status across the fleet.</p>
               </div>
-              <div className="dashboard-header-actions">                <button type="button" className="admin-manage-devices-btn" onClick={() => { goTo("/dashboard/manage-devices", "manage"); setAccountOpen(false); }}>Manage Devices</button>
+              <div className="dashboard-header-actions">{hasOrganisationAdminRole && <button type="button" className="admin-manage-devices-btn" onClick={() => goTo("/dashboard/manage-devices", "manage")}>Manage Devices</button>}
                 <div className="dashboard-search">
                   <input
                     type="search"
@@ -1581,32 +1334,6 @@ export default function IoTDashboard({ user, onLogout }) {
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder="Search device or SIM"
                   />
-                </div>
-                <div className="iot-account-wrap">
-                  <button
-                    type="button"
-                    className="iot-account-trigger"
-                    aria-expanded={accountOpen}
-                    onClick={() => setAccountOpen((open) => !open)}
-                  >
-                    <span className="iot-account-avatar">{(user?.name || "U").trim().charAt(0).toUpperCase()}</span>
-                    <span className="iot-account-trigger-text"><strong>{user?.name || "Account"}</strong><small>Administrator</small></span>
-                    <span className="iot-account-chevron">⌄</span>
-                  </button>
-                  {accountOpen && (
-                    <div className="iot-account-menu">
-                      <div className="iot-account-details">
-                        <strong>{user?.name || "Krammer user"}</strong>
-                        <span>{user?.email || ""}</span>
-                        <small>Administrator access active</small>
-                      </div>
-                      <button type="button" onClick={() => { setAccountOpen(false); setChangePinError(""); setChangePinOpen(true); }}>Change Admin PIN</button>
-                      <button type="button" onClick={async () => {
-                        const accepted = await confirmOperation("Sign Out?", "Are you sure you want to sign out of Krammer?");
-                        if (accepted) { notify("Signing out of Krammer."); onLogout(); }
-                      }}>Sign out</button>
-                    </div>
-                  )}
                 </div>
               </div>
             </header>
@@ -1697,36 +1424,9 @@ export default function IoTDashboard({ user, onLogout }) {
                 <p>Add, edit, remove and review registered IoT devices.</p>
               </div>
               <div className="dashboard-header-actions">
-                <button type="button" className="add-device-btn" onClick={(event) => openDeviceForm({}, event)}>
-                  ï¼‹ Add Device
-                </button>
-                <div className="iot-account-wrap">
-                  <button
-                    type="button"
-                    className="iot-account-trigger"
-                    aria-expanded={accountOpen}
-                    aria-haspopup="true"
-                    onClick={() => setAccountOpen((open) => !open)}
-                  >
-                    <span className="iot-account-avatar">{(user?.name || "U").trim().charAt(0).toUpperCase()}</span>
-                    <span className="iot-account-trigger-text"><strong>{user?.name || "Account"}</strong><small>Account</small></span>
-                    <span className="iot-account-chevron">⌄</span>
-                  </button>
-                  {accountOpen && (
-                    <div className="iot-account-menu" role="menu">
-                      <div className="iot-account-details">
-                        <strong>{user?.name || "Krammer user"}</strong>
-                        <span>{user?.email || ""}</span>
-                        <small>Signed in to Krammer</small>
-                      </div>
-                      {hasAdminAccess && <button type="button" role="menuitem" onClick={() => { setAccountOpen(false); setChangePinError(""); setChangePinOpen(true); }}>Change Admin PIN</button>}
-                      <button type="button" role="menuitem" onClick={async () => {
-                        const accepted = await confirmOperation("Sign Out?", "Are you sure you want to sign out of Krammer?");
-                        if (accepted) { notify("Signing out of Krammer."); onLogout(); }
-                      }}>Sign out</button>
-                    </div>
-                  )}
-                </div>
+                {hasOrganisationAdminRole && <button type="button" className="add-device-btn" onClick={(event) => openDeviceForm({}, event)}>
+                  + Add Device
+                </button>}
               </div>
             </header>
             <section className="content dashboard-content">
@@ -1770,8 +1470,8 @@ export default function IoTDashboard({ user, onLogout }) {
                         <div><dt>Simulated valve</dt><dd className={d.open ? "mobile-valve-open" : "mobile-valve-closed"}>{d.open ? "SIMULATED OPEN" : "SIMULATED CLOSED"}</dd></div>
                       </dl>
                       <div className="mobile-device-actions">
-                        <button type="button" className="table-action" onClick={(event) => { event.stopPropagation(); openDeviceForm(d, event); }}>Edit</button>
-                        <button type="button" className="table-action danger" onClick={(event) => { event.stopPropagation(); remove(d.id); }}>Delete</button>
+                        {hasOrganisationAdminRole && <button type="button" className="table-action" onClick={(event) => { event.stopPropagation(); openDeviceForm(d, event); }}>Edit</button>}
+                        {hasOrganisationAdminRole && <button type="button" className="table-action danger" onClick={(event) => { event.stopPropagation(); remove(d.id); }}>Delete</button>}
                         <button type="button" className="table-action" onClick={(event) => { event.stopPropagation(); openDevice(d.id); }}>View</button>
                       </div>
                     </article>
@@ -1820,12 +1520,12 @@ export default function IoTDashboard({ user, onLogout }) {
                             </span>
                           </td>
                           <td>
-                            <button className="table-action" onClick={(event) => { event.stopPropagation(); openDeviceForm(d, event); }}>
+                            {hasOrganisationAdminRole && <button className="table-action" onClick={(event) => { event.stopPropagation(); openDeviceForm(d, event); }}>
                               Edit
-                            </button>
-                            <button className="table-action danger" onClick={(event) => { event.stopPropagation(); remove(d.id); }}>
+                            </button>}
+                            {hasOrganisationAdminRole && <button className="table-action danger" onClick={(event) => { event.stopPropagation(); remove(d.id); }}>
                               Delete
-                            </button>
+                            </button>}
                             <button className="table-action" onClick={() => openDevice(d.id)}>
                               View
                             </button>
@@ -1865,7 +1565,7 @@ export default function IoTDashboard({ user, onLogout }) {
             nightModeSaving={nightModeSaving}
             busy={busy}
             result={result}
-            isAdmin={hasAdminAccess}
+            isAdmin={hasOrganisationAdminRole}
             role={user?.role}
             controllerTab={controllerTab}
             onControllerTabChange={openControllerTab}
@@ -1893,60 +1593,7 @@ export default function IoTDashboard({ user, onLogout }) {
           onClose={() => setEditing(null)}
         />
       )}
-      {adminPinModalOpen && !hasOrganisationAdminRole && (
-        <div className="admin-pin-overlay" role="presentation">
-          <section className="admin-pin-dialog" role="dialog" aria-modal="true" aria-labelledby="admin-pin-title">
-            <button type="button" className="admin-pin-close" onClick={() => setAdminPinModalOpen(false)} aria-label="Close">×</button>
-            <div className="admin-pin-mark"><img src="/krammer-symbol.svg" alt="Krammer logo" /></div>
-            <h2 id="admin-pin-title">{adminPinConfigured ? "Administrator Verification" : "Set Administrator PIN"}</h2>
-            <p>{adminPinConfigured ? "Enter your six-digit PIN to unlock administrator features for 10 minutes." : "Confirm your account password and create a six-digit PIN for administrator access."}</p>
-            {!adminPinConfigured && (
-              <label className="admin-pin-field">
-                Account password
-                <input type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} required />
-              </label>
-            )}
-            <form onSubmit={submitAdminPin}>
-              <label className="admin-pin-field">
-                Six-digit PIN
-                <input type="password" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={adminPin} onChange={(event) => setAdminPin(event.target.value.replace(/[^0-9]/g, ""))} required />
-              </label>
-              {adminPinError && <p className="admin-pin-error" role="alert">{adminPinError}</p>}
-              <button type="submit" className="admin-pin-submit" disabled={adminPinBusy || adminPin.length !== 6 || (!adminPinConfigured && !currentPassword)}>
-                {adminPinBusy ? "PLEASE WAIT..." : adminPinConfigured ? "VERIFY PIN" : "SAVE PIN & CONTINUE"}
-              </button>
-            </form>
-            <small>Administrator access expires automatically after 10 minutes.</small>
-          </section>
-        </div>
-      )}
- 
-      {changePinOpen && (
-        <div className="admin-pin-overlay" role="presentation">
-          <section className="admin-pin-dialog" role="dialog" aria-modal="true" aria-labelledby="change-admin-pin-title">
-            <button type="button" className="admin-pin-close" onClick={() => { setChangePinOpen(false); setChangePinError(""); }} aria-label="Close">×</button>
-            <div className="admin-pin-mark">K</div>
-            <h2 id="change-admin-pin-title">Change Admin PIN</h2>
-            <p>Enter your current six-digit PIN, then choose a new PIN.</p>
-            <form onSubmit={submitChangeAdminPin}>
-              <label className="admin-pin-field">Current Admin PIN
-                <input type="password" inputMode="numeric" autoComplete="current-password" pattern="[0-9]{6}" maxLength={6} value={changePinCurrent} onChange={(event) => setChangePinCurrent(event.target.value.replace(/[^0-9]/g, ""))} required />
-              </label>
-              <label className="admin-pin-field">New Admin PIN
-                <input type="password" inputMode="numeric" autoComplete="new-password" pattern="[0-9]{6}" maxLength={6} value={changePinNew} onChange={(event) => setChangePinNew(event.target.value.replace(/[^0-9]/g, ""))} required />
-              </label>
-              <label className="admin-pin-field">Confirm New Admin PIN
-                <input type="password" inputMode="numeric" autoComplete="new-password" pattern="[0-9]{6}" maxLength={6} value={changePinConfirm} onChange={(event) => setChangePinConfirm(event.target.value.replace(/[^0-9]/g, ""))} required />
-              </label>
-              {changePinError && <p className="admin-pin-error" role="alert">{changePinError}</p>}
-              <button type="submit" className="admin-pin-submit" disabled={changePinBusy || changePinCurrent.length !== 6 || changePinNew.length !== 6 || changePinConfirm.length !== 6}>
-                {changePinBusy ? "UPDATING..." : "CHANGE ADMIN PIN"}
-              </button>
-            </form>
-            <small>For security, you will need to verify the new PIN again after changing it.</small>
-          </section>
-        </div>
-      )}
     </div>
+    </SharedLayout>
   );
 }

@@ -18,11 +18,15 @@ function Dashboard({ managementRole = "" }) {
     const loadCurrentUser = async () => {
       setLoading(true);
       setError("");
+      setUser(null);
       try {
         const response = await fetch(`${API_URL}/auth/me`, { credentials: "include", cache: "no-store" });
         const data = await response.json().catch(() => ({}));
         if (!response.ok || !data.authenticated) {
-          if (active) navigate("/", { replace: true });
+          if (active) navigate("/", {
+            replace: true,
+            state: { authMessage: "Your session expired. Please sign in again." },
+          });
           return;
         }
         if (active) setUser(data.user);
@@ -35,6 +39,38 @@ function Dashboard({ managementRole = "" }) {
     loadCurrentUser();
     return () => { active = false; };
   }, [managementRole]);
+
+  useEffect(() => {
+    if (user?.role === "superadmin" && !user.activeOrganisationId && window.location.pathname !== "/superadmin") {
+      navigate("/superadmin", { replace: true });
+    }
+  }, [user]);
+
+  const wrongRoleRedirectTarget = managementRole === "superadmin" && user?.role !== "superadmin"
+    ? "/dashboard"
+    : managementRole === "admin" && user?.role !== "admin" && !(user?.role === "superadmin" && user?.activeOrganisationId)
+      ? (user?.role === "superadmin" ? "/superadmin" : "/dashboard")
+      : null;
+  const wrongRoleRedirectMessage = managementRole === "superadmin" && user?.role !== "superadmin"
+    ? "Super Admin access is required for that page."
+    : managementRole === "admin" && user?.role !== "admin" && !(user?.role === "superadmin" && user?.activeOrganisationId)
+      ? (user?.role === "superadmin"
+          ? "Select an organisation workspace before opening Organisation Admin."
+          : "Organisation Admin access is required for that page.")
+      : "";
+  const adminOnlyPath = ["/dashboard/manage-devices", "/dashboard/commands", "/dashboard/sms-gateway"].includes(window.location.pathname);
+  const directAdminRouteRedirect = user?.role === "user" && adminOnlyPath;
+
+  useEffect(() => {
+    const target = wrongRoleRedirectTarget || (directAdminRouteRedirect ? "/dashboard" : null);
+    if (!target) return;
+    navigate(target, {
+      replace: true,
+      state: {
+        routeMessage: wrongRoleRedirectMessage || "Organisation Admin access is required for that page.",
+      },
+    });
+  }, [wrongRoleRedirectTarget, wrongRoleRedirectMessage, directAdminRouteRedirect]);
 
   const handleLogout = async () => {
     try {
@@ -80,12 +116,12 @@ function Dashboard({ managementRole = "" }) {
   }
 
   if (managementRole) {
-    if (managementRole === "superadmin" && user.role !== "superadmin") return <p>Super Admin access required.</p>;
-    if (managementRole === "admin" && user.role !== "admin" && !(user.role === "superadmin" && user.activeOrganisationId)) return <p>Admin access required.</p>;
+    if (wrongRoleRedirectTarget) return null;
     return <RoleManagement role={managementRole} user={user} onLogout={handleLogout} />;
   }
-  if (user.role === "superadmin" && !user.activeOrganisationId) { navigate("/superadmin", { replace: true }); return null; }
-  return <>{user.role === "superadmin" && <div style={{position:"sticky",top:0,zIndex:1000,display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,padding:"10px 20px",background:"#10069F",color:"#fff"}}><span>Super Admin workspace · {user.name}</span><button style={{background:"#fff",color:"#10069F",border:0,borderRadius:7,padding:"8px 12px",fontWeight:700,cursor:"pointer"}} onClick={async()=>{try{await apiRequest("/management/organisation-context",{method:"DELETE",body:JSON.stringify({})});navigate("/superadmin");}catch(error){window.alert(error.message);}}}>Back to Platform Control Center</button></div>}<IoTDashboard user={user} onLogout={handleLogout} /></>;
+  if (directAdminRouteRedirect) return null;
+  if (user.role === "superadmin" && !user.activeOrganisationId) return null;
+  return <IoTDashboard user={user} onLogout={handleLogout} />;
 }
 
 export default Dashboard;
