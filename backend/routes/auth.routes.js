@@ -5,7 +5,6 @@ import { z } from "zod";
 import User from "../models/User.js";
 import Device from "../models/Device.js";
 import DeviceCommand from "../models/DeviceCommand.js";
-import requireAuth from "../middleware/requireAuth.js";
 import { generateToken, csrfSynchronisedProtection } from "../config/csrf.js";
 
 const router = Router();
@@ -24,8 +23,8 @@ const registerLimiter = rateLimit({
 });
 
 const loginLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 20,
+  windowMs: parsePositiveInteger(process.env.LOGIN_RATE_LIMIT_WINDOW_MS, 15 * 60 * 1000),
+  limit: parsePositiveInteger(process.env.LOGIN_RATE_LIMIT_MAX, 20),
   standardHeaders: "draft-8",
   legacyHeaders: false,
   // Successful logins do not consume the failure budget. This avoids locking
@@ -38,17 +37,10 @@ const loginLimiter = rateLimit({
   },
 });
 
-const adminPinLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 5,
-  standardHeaders: "draft-8",
-  legacyHeaders: false,
-  message: {
-    success: false,
-    code: "ADMIN_PIN_RATE_LIMITED",
-    message: "Too many administrator PIN attempts. Please try again later.",
-  },
-});
+function parsePositiveInteger(value, fallback) {
+  const parsed = Number.parseInt(value || "", 10);
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
+}
 
 const credentialsSchema = z.object({
   email: z.string().trim().email().max(254),
@@ -167,135 +159,6 @@ router.post("/login", loginLimiter, csrfSynchronisedProtection, async (req, res,
 });
 
 
-// POST /api/auth/admin-pin/setup
-// The account password must be confirmed before the first PIN is created.
-router.post("/admin-pin/setup", requireAuth, adminPinLimiter, csrfSynchronisedProtection, async (req, res, next) => {
-  try {
-    const schema = z.object({
-      currentPassword: z.string().min(1).max(128),
-      pin: z.string().regex(/^\d{6}$/, "PIN must contain exactly six digits"),
-    });
-    const validation = schema.safeParse(req.body);
-    if (!validation.success) {
-      return res.status(400).json({ success: false, message: "Enter your current password and a six-digit PIN." });
-    }
-
-    const user = await User.findById(req.session?.userId).select("+passwordHash +adminPinHash");
-    if (!user || !user.passwordHash) {
-      return res.status(401).json({ success: false, message: "Authentication required." });
-    }
-    if (user.adminPinHash) {
-      return res.status(409).json({ success: false, code: "ADMIN_PIN_ALREADY_SET", message: "An administrator PIN is already configured for this account." });
-    }
-    const passwordMatches = await bcrypt.compare(validation.data.currentPassword, user.passwordHash);
-    if (!passwordMatches) {
-      return res.status(401).json({ success: false, message: "Your account password is incorrect." });
-    }
-
-    user.adminPinHash = await bcrypt.hash(validation.data.pin, 12);
-    await user.save();
-    adminPinLimiter.resetKey(req.ip);
-    req.session.adminAccessExpiresAt = Date.now() + 10 * 60 * 1000;
-    await new Promise((resolve, reject) => {
-      req.session.save((error) => error ? reject(error) : resolve());
-    });
-    return res.status(201).json({
-      success: true,
-      message: "Administrator PIN configured successfully.",
-      adminAccessExpiresAt: req.session.adminAccessExpiresAt,
-    });
-  } catch (error) { next(error); }
-});
-
-// POST /api/auth/admin-pin/verify
-router.post("/admin-pin/verify", requireAuth, adminPinLimiter, csrfSynchronisedProtection, async (req, res, next) => {
-  try {
-    const schema = z.object({ pin: z.string().regex(/^\d{6}$/) });
-    const validation = schema.safeParse(req.body);
-    if (!validation.success) {
-      return res.status(400).json({ success: false, message: "Enter a valid six-digit administrator PIN." });
-    }
-
-    const user = await User.findById(req.session?.userId).select("+adminPinHash");
-    if (!user?.adminPinHash) {
-      return res.status(409).json({ success: false, code: "ADMIN_PIN_NOT_CONFIGURED", message: "Set up your administrator PIN before continuing." });
-    }
-    const matches = await bcrypt.compare(validation.data.pin, user.adminPinHash);
-    if (!matches) {
-      return res.status(401).json({ success: false, code: "ADMIN_PIN_INCORRECT", message: "Incorrect administrator PIN." });
-    }
-
-    // A successful PIN verification clears failed attempts for this IP.
-    adminPinLimiter.resetKey(req.ip);
-    req.session.adminAccessExpiresAt = Date.now() + 10 * 60 * 1000;
-    await new Promise((resolve, reject) => req.session.save((error) => error ? reject(error) : resolve()));
-    return res.status(200).json({
-      success: true,
-      message: "Administrator access granted for 10 minutes.",
-      adminAccessExpiresAt: req.session.adminAccessExpiresAt,
-    });
-  } catch (error) { next(error); }
-});
-
-
-// POST /api/auth/admin-pin/change
-// Requires the current administrator PIN before replacing it.
-router.post("/admin-pin/change", requireAuth, adminPinLimiter, csrfSynchronisedProtection, async (req, res, next) => {
-  try {
-    if (!req.session?.userId) {
-      return res.status(401).json({ success: false, message: "Please sign in again." });
-    }
-    const schema = z.object({
-      currentPin: z.string().regex(/^\d{6}$/, "Enter your current six-digit PIN."),
-      newPin: z.string().regex(/^\d{6}$/, "New PIN must contain exactly six digits."),
-    }).refine((value) => value.currentPin !== value.newPin, {
-      message: "Your new PIN must be different from your current PIN.",
-      path: ["newPin"],
-    });
-    const validation = schema.safeParse(req.body);
-    if (!validation.success) {
-      return res.status(400).json({
-        success: false,
-        message: validation.error.issues[0]?.message || "Enter valid PIN details.",
-      });
-    }
-    const user = await User.findById(req.session.userId).select("+adminPinHash");
-    if (!user?.adminPinHash) {
-      return res.status(409).json({
-        success: false,
-        code: "ADMIN_PIN_NOT_CONFIGURED",
-        message: "No administrator PIN is configured for this account.",
-      });
-    }
-    const matches = await bcrypt.compare(validation.data.currentPin, user.adminPinHash);
-    if (!matches) {
-      return res.status(401).json({
-        success: false,
-        code: "ADMIN_PIN_INCORRECT",
-        message: "Current administrator PIN is incorrect.",
-      });
-    }
-    user.adminPinHash = await bcrypt.hash(validation.data.newPin, 12);
-    await user.save();
-    adminPinLimiter.resetKey(req.ip);
-    delete req.session.adminAccessExpiresAt;
-    await new Promise((resolve, reject) => req.session.save((error) => error ? reject(error) : resolve()));
-    return res.status(200).json({
-      success: true,
-      message: "Administrator PIN changed successfully. Please verify your new PIN to continue.",
-    });
-  } catch (error) { next(error); }
-});
-
-// POST /api/auth/admin-pin/lock
-router.post("/admin-pin/lock", requireAuth, csrfSynchronisedProtection, (req, res, next) => {
-  delete req.session.adminAccessExpiresAt;
-  req.session.save((error) => {
-    if (error) return next(error);
-    return res.status(200).json({ success: true, message: "Administrator access locked." });
-  });
-});
-
 // GET /api/auth/me
 router.get("/me", async (req, res, next) => {
   try {
@@ -319,8 +182,6 @@ router.get("/me", async (req, res, next) => {
         role: user.role || "admin",
         organisationId: user.organisationId || null,
         activeOrganisationId: req.session.activeOrganisationId || null,
-        adminPinConfigured: Boolean(await User.exists({ _id: user._id, adminPinHash: { $exists: true, $ne: null } })),
-        adminAccessExpiresAt: req.session.adminAccessExpiresAt || null,
       },
     });
   } catch (error) { next(error); }
