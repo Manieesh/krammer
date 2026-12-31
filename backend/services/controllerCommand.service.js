@@ -13,7 +13,6 @@ const customerAllowedCommands = new Set([
   "VALVE_STATUS",
   "ALARM_INFO",
   "ALARM_UPDATE",
-  "SHUTDOWN_UPDATE",
 ]);
 
 export function buildControllerCommand(commandType, parameters = {}) {
