@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import Login from "./pages/Login";
+import Login from "./features/authentication/Login.jsx";
 import Dashboard from "./pages/Dashboard";
 import { navigate } from "./navigation.js";
 
