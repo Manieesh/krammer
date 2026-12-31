@@ -384,3 +384,44 @@ Status: Code complete. Browser verification pending because the existing localho
 - Frontend production build: passed.
 - Browser layout checks pending.
 
+## Step 8 - Final testing and release check
+
+Status: Code/testing partial. Browser login/session checks remain pending.
+
+| Item | Status | Notes |
+|---|---|---|
+| Backend tests | Pass | 9/9 passed on retry |
+| Production frontend build | Pass | Vite build passed |
+| Organisation isolation | Pass automated | Cross-organisation device/user alarm tests |
+| User permissions | Pass automated | User restricted APIs 403 |
+| Admin permissions | Pass automated | Admin restricted APIs succeed |
+| 5-user limit | Pass automated | Sixth request 409; simultaneous requests one 201/one 409 |
+| 28 simulated devices | Not tested | No automated 28-device test |
+| Valve limits across Indian date change | Not tested | Existing code uses Asia/Kolkata date key |
+| PIN expiry | Not applicable | Admin PIN removed |
+| Suspension | Not tested browser | Code account disabled/suspended message |
+| Cookies | Code checked | HttpOnly, sameSite lax, secure in production |
+| CORS | Code checked | Exact FRONTEND_URL origins |
+| Environment variables | Code checked | `.env` ignored; `.env.example` has rate limit variables |
+| Browser 360 px | Not tested full | Earlier shared-layout checks |
+| Browser 768 px | Not tested full | Earlier shared-layout checks |
+| Browser 1440 px | Not tested full | Earlier shared-layout checks |
+| Keyboard/contrast | Not tested | |
+| Real SMS | Not tested | Pending provider details |
+| Real hardware | Not tested | Pending controller protocol |
+
+### Final release blockers
+
+1. Browser login/session checks cannot complete because existing localhost:5173 page is at Login and current User login did not persist on that page.
+2. 28-device test not added.
+3. Valve limits across Indian date change test not added.
+4. Full 360/768/1440 role click-through not completed.
+5. Real SMS provider details not provided.
+6. Controller protocol details not provided.
+
+## Step 8 test/build
+
+- Backend tests: 9/9 passed on retry.
+- Frontend production build: passed.
+- Browser login/session and full responsive matrix pending.
+
