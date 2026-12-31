@@ -725,8 +725,7 @@ export default function IoTDashboard({ user, onLogout }) {
     const match = window.location.pathname.match(/^\/dashboard\/devices\/([^/]+)(?:\/(configuration|alarm|controller|firmware))?$/);
     if (match) return { page: "device", deviceId: decodeURIComponent(match[1]), section: match[2] || "configuration" };
     const isAdminRole = user?.role === "admin" || user?.role === "superadmin";
-    const hasSessionAdminAccess = Number(user?.adminAccessExpiresAt || 0) > Date.now();
-    const canOpenAdminPages = isAdminRole || hasSessionAdminAccess;
+    const canOpenAdminPages = isAdminRole;
     const pageByPath = { "/dashboard": canOpenAdminPages ? "admin" : "dashboard", "/dashboard/manage-devices": canOpenAdminPages ? "manage" : "dashboard", "/dashboard/commands": canOpenAdminPages ? "history" : "dashboard", "/dashboard/sms-gateway": canOpenAdminPages ? "gateway" : "dashboard" };
     return { page: pageByPath[window.location.pathname] || (user?.role === "admin" || user?.role === "superadmin" ? "admin" : "dashboard"), deviceId: null };
   })();
@@ -745,7 +744,7 @@ export default function IoTDashboard({ user, onLogout }) {
     [result, setResult] = useState(null),
     [accountOpen, setAccountOpen] = useState(false),
     [adminPinConfigured, setAdminPinConfigured] = useState(Boolean(user?.adminPinConfigured)),
-    [adminAccessExpiresAt, setAdminAccessExpiresAt] = useState(Number(user?.adminAccessExpiresAt || 0)),
+    [adminAccessExpiresAt, setAdminAccessExpiresAt] = useState(0),
     [adminPinModalOpen, setAdminPinModalOpen] = useState(false),
     [adminPin, setAdminPin] = useState(""),
     [currentPassword, setCurrentPassword] = useState(""),
