@@ -5014,3 +5014,25 @@ select,
 .iot-dashboard .dashboard-activity-row .command-status-badge {
   justify-self: start;
 }
+
+
+/* Controller feature implementation status */
+.feature-status-panel{display:grid;gap:18px;margin-top:18px}
+.feature-status-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.feature-status-heading h3{margin:0 0 6px;color:var(--text-primary,#172033)}
+.feature-status-heading p{margin:0;color:var(--text-secondary,#687386);font-size:13px}
+.feature-status-note{font-size:11px;font-weight:700;color:#596579;background:#eef1f6;border-radius:999px;padding:7px 10px}
+.feature-status-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.feature-status-summary>div{display:grid;gap:4px;padding:16px;border:1px solid var(--border-color,#e2e7ef);border-radius:12px;background:var(--card-bg,#fff)}
+.feature-status-summary strong{font-size:25px;color:#10069F}
+.feature-status-summary span{font-size:12px;color:var(--text-secondary,#687386)}
+.feature-status-table-wrap{overflow-x:auto;border:1px solid var(--border-color,#e2e7ef);border-radius:12px}
+.feature-status-table{width:100%;border-collapse:collapse;min-width:850px;font-size:12px}
+.feature-status-table th,.feature-status-table td{padding:12px 13px;text-align:left;vertical-align:top;border-bottom:1px solid var(--border-color,#e2e7ef)}
+.feature-status-table th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--text-secondary,#687386);background:var(--surface-muted,#f7f8fb)}
+.feature-status-table td{color:var(--text-primary,#273247);line-height:1.5}
+.feature-status-pill{display:inline-flex;white-space:nowrap;border-radius:999px;padding:5px 8px;font-size:10px;font-weight:800;letter-spacing:.02em}
+.feature-status-pill.partial{background:#fff2d8;color:#875400}
+.feature-status-pill.simulation{background:#e9edff;color:#10069F}
+.feature-status-blocker{padding:14px 16px;border:1px solid #f0d7a6;border-radius:12px;background:#fff9ed;color:#634b20;font-size:12px;line-height:1.6}
+@media(max-width:640px){.feature-status-summary{grid-template-columns:1fr}.feature-status-heading{display:grid}}
