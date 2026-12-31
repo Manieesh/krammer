@@ -2,12 +2,9 @@ import mongoose from "mongoose";
 
 const deviceSchema = new mongoose.Schema(
   {
-    userId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "User",
-      required: true,
-      index: true,
-    },
+    organisationId: { type: mongoose.Schema.Types.ObjectId, ref: "Organisation", required: true, index: true },
+    // Retained only to migrate records created before organisation sharing.
+    userId: { type: mongoose.Schema.Types.ObjectId, ref: "User", select: false },
     name: {
       type: String,
       required: true,
@@ -57,11 +54,20 @@ const deviceSchema = new mongoose.Schema(
       openCount: { type: Number, default: 0, min: 0 },
       closeCount: { type: Number, default: 0, min: 0 },
     },
+    alarms: [{
+      alarmNumber: { type: Number, min: 1, max: 4, required: true },
+      enabled: { type: Boolean, default: false },
+      valveState: { type: Number, enum: [0, 1], default: 1 },
+      hour: { type: Number, min: 0, max: 23, required: true },
+      minute: { type: Number, min: 0, max: 59, required: true },
+      weekdayEnabled: { type: Number, enum: [0, 1], default: 0 },
+      weekday: { type: Number, min: 0, max: 6, default: 0 },
+    }],
   },
   { timestamps: true }
 );
 
-deviceSchema.index({ userId: 1, hardwareId: 1 }, { unique: true });
-deviceSchema.index({ userId: 1, sim: 1 }, { unique: true });
+deviceSchema.index({ organisationId: 1, hardwareId: 1 }, { unique: true });
+deviceSchema.index({ organisationId: 1, sim: 1 }, { unique: true });
 
 export default mongoose.model("Device", deviceSchema);

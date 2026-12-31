@@ -40,6 +40,7 @@ async function requireAuth(req, res, next) {
       });
     }
 
+    if (!user.role) user.role = "admin"; // Legacy accounts created before role-based access are Admins.
     req.user = user;
     return next();
   } catch (error) {

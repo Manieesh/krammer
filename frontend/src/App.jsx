@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import Login from "./pages/Login";
+import Login from "./features/authentication/Login.jsx";
 import Dashboard from "./pages/Dashboard";
+import { navigate } from "./navigation.js";
 
 function App() {
   const [pathname, setPathname] = useState(window.location.pathname);
@@ -11,7 +12,9 @@ function App() {
     return () => window.removeEventListener("popstate", updatePath);
   }, []);
 
-  if (pathname === "/dashboard" || /^\/dashboard\/devices\/[^/]+$/.test(pathname)) return <Dashboard />;
+  if (pathname === "/superadmin") return <Dashboard managementRole="superadmin" />;
+  if (pathname === "/admin/users") return <Dashboard managementRole="admin" />;
+  if (["/dashboard", "/dashboard/manage-devices", "/dashboard/commands", "/dashboard/sms-gateway"].includes(pathname) || /^\/dashboard\/devices\/[^/]+(?:\/(?:configuration|alarm|controller|firmware))?$/.test(pathname)) return <Dashboard />;
   if (pathname === "/" || pathname === "/login") return <Login />;
 
   return (
@@ -31,8 +34,9 @@ function App() {
       <h1 style={{ fontSize: "clamp(48px, 10vw, 80px)", lineHeight: 1 }}>404</h1>
       <h2>Page not found</h2>
       <p>The page you are looking for doesn't exist or may have moved.</p>
-      <a
-        href="/"
+      <button
+        type="button"
+        onClick={() => navigate("/", { replace: true })}
         style={{
           marginTop: "8px",
           padding: "12px 20px",
@@ -43,7 +47,7 @@ function App() {
         }}
       >
         Back to login
-      </a>
+      </button>
     </main>
   );
 }

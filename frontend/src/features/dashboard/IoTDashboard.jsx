@@ -1,0 +1,545 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import "./IoTDashboard.css";
+import { apiRequest } from "../../api.js";
+import SharedLayout from "../../layouts/SharedLayout.jsx";
+import DeviceForm from "./components/DeviceForm.jsx";
+import DeviceDetails from "./components/DeviceDetails.jsx";
+import CommandHistoryPage from "./components/CommandHistoryPage.jsx";
+import ManageDevicesPage from "./components/ManageDevicesPage.jsx";
+import SmsGatewayPage from "./components/SmsGatewayPage.jsx";
+import DashboardOverviewPage from "./components/DashboardOverviewPage.jsx";
+import DashboardOverlays from "./components/DashboardOverlays.jsx";
+import DeviceNotFound from "./components/DeviceNotFound.jsx";
+import { formatDeviceDate, formatCommandStatus } from "./utils/commandFormatting.js";
+import { navigate } from "../../navigation.js";
+
+const mapApiDevice = (device) => ({
+  ...device,
+  id: device._id || device.id,
+  lastCommunication: formatDeviceDate(device.lastCommunication),
+  activity: device.activity || [],
+});
+
+
+
+
+
+export default function IoTDashboard({ user, onLogout }) {
+  const route = (() => {
+    const match = window.location.pathname.match(/^\/dashboard\/devices\/([^/]+)(?:\/(configuration|alarm|controller|firmware))?$/);
+    if (match) return { page: "device", deviceId: decodeURIComponent(match[1]), section: match[2] || "configuration" };
+    const isAdminRole = user?.role === "admin" || user?.role === "superadmin";
+    const canOpenAdminPages = isAdminRole;
+    const pageByPath = { "/dashboard": canOpenAdminPages ? "admin" : "dashboard", "/dashboard/manage-devices": canOpenAdminPages ? "manage" : "dashboard", "/dashboard/commands": canOpenAdminPages ? "history" : "dashboard", "/dashboard/sms-gateway": canOpenAdminPages ? "gateway" : "dashboard" };
+    return { page: pageByPath[window.location.pathname] || (user?.role === "admin" || user?.role === "superadmin" ? "admin" : "dashboard"), deviceId: null };
+  })();
+  const [devices, setDevices] = useState([]),
+    [page, setPage] = useState(route.page),
+    [devicesLoaded, setDevicesLoaded] = useState(false),
+    [deviceReturnPage, setDeviceReturnPage] = useState("/dashboard"),
+    [selectedId, setSelectedId] = useState(route.deviceId),
+    [controllerTab, setControllerTab] = useState(route.section || "configuration"),
+    [filter, setFilter] = useState("all"),
+    [search, setSearch] = useState(""),
+    [manageSearch, setManageSearch] = useState(""),
+    [editing, setEditing] = useState(null),
+    [busy, setBusy] = useState(false),
+    [nightModeSaving, setNightModeSaving] = useState(false),
+    [result, setResult] = useState(null),
+    [operationConfirmation, setOperationConfirmation] = useState(null),
+    [siteNotification, setSiteNotification] = useState(null);
+  const [gateway, setGateway] = useState(null), [gatewayForm, setGatewayForm] = useState({ apiKey: "", apiSecret: "", senderId: "", endpoint: "" }), [gatewayBusy, setGatewayBusy] = useState(false), [historyRows, setHistoryRows] = useState([]), [accountSummary, setAccountSummary] = useState(null);
+  const confirmationResolverRef = useRef(null);
+
+  function notify(message, type = "success") {
+    setSiteNotification({ id: Date.now(), message, type });
+  }
+
+  useEffect(() => {
+    if (!siteNotification) return undefined;
+    const timer = window.setTimeout(() => setSiteNotification(null), 3000);
+    return () => window.clearTimeout(timer);
+  }, [siteNotification]);
+
+  useEffect(() => {
+    const routeMessage = window.history.state?.routeMessage;
+    if (routeMessage) setSiteNotification({ id: Date.now(), message: routeMessage, type: "error" });
+  }, []);
+
+
+  function confirmOperation(title, message, confirmLabel = "OK") {
+    return new Promise((resolve) => {
+      confirmationResolverRef.current = resolve;
+      setOperationConfirmation({ title, message, confirmLabel });
+    });
+  }
+
+  function finishOperationConfirmation(accepted) {
+    const resolve = confirmationResolverRef.current;
+    confirmationResolverRef.current = null;
+    setOperationConfirmation(null);
+    resolve?.(accepted);
+  }
+
+  const hasOrganisationAdminRole = user?.role === "admin" || user?.role === "superadmin";
+
+
+  const editingTriggerRef = useRef(null);
+  const openDeviceForm = (device, event) => {
+    editingTriggerRef.current = event.currentTarget;
+    setEditing(device);
+  };
+  useEffect(() => {
+    if (editing === null && editingTriggerRef.current?.isConnected) {
+      editingTriggerRef.current.focus();
+      editingTriggerRef.current = null;
+    }
+  }, [editing]);
+
+
+  const selected = devices.find((d) => d.id === selectedId),
+    label = (d) => d.name || "Device " + String(d.id).slice(-6);
+  useEffect(() => {
+    let active = true;
+    apiRequest("/devices")
+      .then((data) => {
+        if (!active) return;
+        setDevices((data.devices || []).map(mapApiDevice));
+      })
+      .catch((error) => {
+        if (active) notify(error.message || "Unable to load devices from MongoDB.", "error");
+      })
+      .finally(() => { if (active) setDevicesLoaded(true); });
+    return () => { active = false; };
+  }, []);
+  useEffect(() => {
+    if (!selectedId) return;
+    let active = true;
+    apiRequest("/devices/" + selectedId + "/commands?limit=50").then((data) => {
+      if (!active) return;
+      const activity = (data.commands || []).flatMap((entry) => {
+        const time = formatDeviceDate(entry.createdAt);
+        const rows = [{
+          id: entry._id + "-out",
+          time,
+          direction: entry.simulated ? "SIMULATED" : "OUTGOING",
+          command: entry.commandPayload,
+          status: formatCommandStatus(entry),
+          reply: entry.response || entry.rawControllerResponse || "",
+        }];
+        
+        return rows;
+      });
+      setDevices((current) => current.map((device) => device.id === selectedId ? { ...device, activity } : device));
+    }).catch((error) => { if (active) notify(error.message || "Unable to load command history.", "error"); });
+    return () => { active = false; };
+  }, [selectedId]);
+  const visible = useMemo(
+    () =>
+      devices.filter((d) => {
+        const q = search.toLowerCase(),
+          ok =
+            filter === "online"
+              ? d.online
+              : filter === "offline"
+                ? !d.online
+                : filter === "open"
+                  ? d.open
+                  : filter === "closed"
+                    ? !d.open
+                    : true;
+        return ok && (label(d) + " " + d.hardwareId + " " + d.sim).toLowerCase().includes(q);
+      }),
+    [devices, filter, search]
+  );
+  const managed = useMemo(
+    () =>
+      devices.filter((d) =>
+        (label(d) + " " + d.hardwareId + " " + d.sim)
+          .toLowerCase()
+          .includes(manageSearch.toLowerCase())
+      ),
+    [devices, manageSearch]
+  );
+  async function saveDevice(v) {
+    if (!v.name.trim() || !v.hardwareId.trim() || !v.sim.trim()) { notify("Please complete all device fields.", "error"); return; }
+    const existing = Boolean(editing?._id || editing?.id);
+    const accepted = await confirmOperation(existing ? "Save Device Changes?" : "Add New Device?", existing ? "Save the updated device details?" : "Add this device to your Krammer device inventory?");
+    if (!accepted) return;
+    try {
+      const data = await apiRequest(existing ? "/devices/" + (editing._id || editing.id) : "/devices", {
+        method: existing ? "PATCH" : "POST", body: JSON.stringify(v),
+      });
+      const saved = mapApiDevice(data.device);
+      setDevices((current) => existing ? current.map((d) => d.id === saved.id ? saved : d) : [saved, ...current]);
+      setEditing(null);
+      notify(existing ? "Device details updated successfully." : "Device added successfully.");
+    } catch (error) { notify(error.message || "Unable to save device.", "error"); }
+  }
+  useEffect(() => {
+    const syncDeviceRoute = (event) => {
+      const match = window.location.pathname.match(/^\/dashboard\/devices\/([^/]+)(?:\/(configuration|alarm|controller|firmware))?$/);
+      if (match) {
+        setSelectedId(decodeURIComponent(match[1]));
+        setDeviceReturnPage(event.state?.krammerReturnPath || "/dashboard");
+        setControllerTab(match[2] || "configuration");
+        setPage("device");
+      } else if (window.location.pathname === "/dashboard") {
+        setSelectedId(null);
+        setPage(hasOrganisationAdminRole ? "admin" : "dashboard");
+      } else {
+        const pages = { "/dashboard/manage-devices": hasOrganisationAdminRole ? "manage" : "dashboard", "/dashboard/commands": hasOrganisationAdminRole ? "history" : "dashboard", "/dashboard/sms-gateway": hasOrganisationAdminRole ? "gateway" : "dashboard" };
+        if (pages[window.location.pathname]) { setSelectedId(null); setPage(pages[window.location.pathname]); }
+      }
+    };
+    window.addEventListener("popstate", syncDeviceRoute);
+    return () => window.removeEventListener("popstate", syncDeviceRoute);
+  }, [user?.role, hasOrganisationAdminRole]);
+
+  function goTo(path, nextPage) {
+    navigate(path);
+    setSelectedId(null);
+    setPage(nextPage);
+  }
+  function handleLayoutNavigate(item) {
+    if (item === "dashboard") goTo("/dashboard", hasOrganisationAdminRole ? "admin" : "dashboard");
+    if (item === "manage") goTo("/dashboard/manage-devices", "manage");
+    if (item === "history") goTo("/dashboard/commands", "history");
+    if (item === "gateway") goTo("/dashboard/sms-gateway", "gateway");
+    if (item === "users") navigate("/admin/users");
+  }
+  function goDeviceSection(section) {
+    const target = selectedId || devices[0]?.id;
+    if (!target) { goTo("/dashboard/manage-devices", "manage"); return; }
+    const returnPath = window.history.state?.krammerReturnPath || (page === "device" ? "/dashboard" : window.location.pathname);
+    navigate(`/dashboard/devices/${encodeURIComponent(target)}/${section}`, { state: { krammerReturnPath: returnPath } });
+    setSelectedId(target);
+    setControllerTab(section);
+    setPage("device");
+  }
+
+  useEffect(() => {
+    if (!hasOrganisationAdminRole) return;
+    apiRequest("/management/users").then(setAccountSummary).catch(() => {});
+  }, [hasOrganisationAdminRole]);
+  useEffect(() => {
+    if (hasOrganisationAdminRole && ["history", "admin", "dashboard"].includes(page)) apiRequest("/devices/commands").then((data) => setHistoryRows(data.commands || [])).catch((error) => notify(error.message, "error"));
+    if (page === "gateway" && hasOrganisationAdminRole) apiRequest("/gateway").then((data) => { setGateway(data); setGatewayForm({ apiKey: "", apiSecret: "", senderId: data.credentials?.senderId || "", endpoint: data.credentials?.endpoint || "" }); }).catch((error) => notify(error.message, "error"));
+  }, [page, hasOrganisationAdminRole]);
+
+  async function saveGateway(event) {
+    event.preventDefault();
+    const accepted = await confirmOperation("Save Airtel IQ settings?", "These settings will be encrypted for this organisation. Gateway delivery remains simulated.");
+    if (!accepted) return;
+    setGatewayBusy(true);
+    try { const data = await apiRequest("/gateway", { method: "PUT", body: JSON.stringify(gatewayForm) }); setGateway({ ...gateway, configured: true, setupStatus: "Credentials saved · simulation only" }); notify(data.message); }
+    catch (error) { notify(error.message, "error"); }
+    finally { setGatewayBusy(false); }
+  }
+
+  function openDevice(id) {
+    const returnPath = window.location.pathname;
+    setDeviceReturnPage(returnPath);
+    window.history.pushState({ ...(window.history.state || {}), krammerRoute: true, krammerReturnPath: returnPath }, "", "/dashboard/devices/" + encodeURIComponent(id));
+    setSelectedId(id);
+    setControllerTab("configuration");
+    setResult(null);
+    setBusy(false);
+    setPage("device");
+    scrollTo(0, 0);
+  }
+  function openControllerTab(tab) {
+    setControllerTab(tab);
+    if (selectedId) navigate(`/dashboard/devices/${encodeURIComponent(selectedId)}/${tab}`);
+  }
+  async function updateValveLimits(limits) {
+    if (!selected) return;
+    const accepted = await confirmOperation("Update Valve Limits?", "Apply the new daily valve opening and closing limits for " + label(selected) + "?");
+    if (!accepted) return;
+    try {
+      const data = await apiRequest("/devices/" + selected.id + "/valve-limits", {
+        method: "PATCH",
+        body: JSON.stringify(limits),
+      });
+      const saved = mapApiDevice(data.device);
+      setDevices((current) => current.map((d) => d.id === saved.id ? saved : d));
+      notify("Daily valve limits updated.");
+    } catch (error) { notify(error.message || "Unable to update valve limits.", "error"); }
+  }
+  async function removeAlarm(alarm) {
+    if (!selected) return;
+    const accepted = await confirmOperation("Remove Alarm?", `Remove Alarm ${alarm.alarmNumber} from ${label(selected)}? This only updates saved simulation settings.`);
+    if (!accepted) return;
+    try {
+      const data = await apiRequest(`/devices/${selected.id}/alarms/${alarm.alarmNumber}`, { method: "DELETE" });
+      setDevices((current) => current.map((device) => device.id === selected.id ? { ...device, alarms: data.alarms } : device));
+      notify(data.message || "Alarm removed.");
+    } catch (error) { notify(error.message || "Unable to remove alarm.", "error"); }
+  }
+  async function updateNightMode(enabled) {
+    if (!selected) return;
+    const message = enabled
+      ? "Enable Night Mode for " + label(selected) + "?"
+      : "Disable Night Mode for " + label(selected) + "? This may increase overnight battery consumption and reduce battery life.";
+    const accepted = await confirmOperation(enabled ? "Enable Night Mode?" : "Disable Night Mode?", message);
+    if (!accepted) return;
+    setNightModeSaving(true);
+    try {
+      const data = await apiRequest("/devices/" + selected.id + "/night-mode", {
+        method: "PATCH",
+        body: JSON.stringify({ enabled }),
+      });
+      const saved = mapApiDevice(data.device);
+      setDevices((current) => current.map((d) => d.id === saved.id ? saved : d));
+      notify("Night Mode " + (enabled ? "enabled" : "disabled") + " successfully.");
+    } catch (error) {
+      notify(error.message || "Unable to update Night Mode.", "error");
+    } finally {
+      setNightModeSaving(false);
+    }
+  }
+
+  async function sendCommand(action) {
+    if (!selected || busy) return;
+    const accepted = await confirmOperation(action === "open" ? "Open Valve?" : "Close Valve?", "Confirm " + (action === "open" ? "opening" : "closing") + " the valve on " + label(selected) + "?");
+    if (!accepted) return;
+    setBusy(true);
+    try {
+      const data = await apiRequest("/devices/" + selected.id + "/commands", {
+        method: "POST",
+        body: JSON.stringify({ commandType: action === "open" ? "VALVE_OPEN" : "VALVE_CLOSE", parameters: {} }),
+      });
+      if (data.device) {
+        const updatedDevice = mapApiDevice(data.device);
+        setDevices((current) => current.map((device) => device.id === updatedDevice.id ? updatedDevice : device));
+      }
+      const command = data.command.commandPayload;
+      if (data.device) {
+        const updatedDevice = mapApiDevice(data.device);
+        setDevices((current) => current.map((device) => device.id === updatedDevice.id ? updatedDevice : device));
+      }
+      setResult({
+        processing: "Validated · Simulation only",
+        outgoingSms: "Not transmitted · simulation only",
+        incomingSms: data.command.response,
+        acknowledgement: "Not received · Hardware not contacted",
+        command,
+        timestamp: formatDeviceDate(data.command.createdAt),
+      });
+      const history = await apiRequest("/devices/" + selected.id + "/commands?limit=50");
+      const activity = (history.commands || []).map((entry) => ({
+        id: entry._id,
+        time: formatDeviceDate(entry.createdAt),
+        direction: "SIMULATION",
+        command: entry.commandPayload,
+        status: formatCommandStatus(entry),
+        reply: entry.response || entry.rawControllerResponse || "",
+      }));
+      setDevices((current) => current.map((d) => d.id === selected.id ? { ...d, activity } : d));
+      notify(action === "open" ? "Valve OPEN command validated (simulation only)." : "Valve CLOSE command validated (simulation only).");
+    } catch (error) {
+      setResult({ processing: "Rejected", outgoingSms: "Not sent", incomingSms: error.message || "Command request failed.", acknowledgement: "Not received", command: "Not generated", timestamp: new Date().toLocaleString() });
+      notify(error.message || "Valve command could not be processed.", "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function simulateControllerCommand(_previewCommand, feature, values = {}) {
+    if (!selected) return;
+    const customerFeatures = new Set(["alarminfo", "alarm", "time", "shutdown", "info"]);
+    if (!customerFeatures.has(feature) && !hasOrganisationAdminRole) {
+      notify("Admin role is required for this controller function.", "error");
+      return;
+    }
+    if (feature === "fota") {
+      const accepted = await confirmOperation(
+        "Save firmware deployment plan?",
+        "This will save the version, HTTPS URL and checksum for " + label(selected) + ". It will not transfer firmware or update the physical controller."
+      );
+      if (!accepted) return;
+      try {
+        const data = await apiRequest("/devices/" + selected.id + "/firmware-deployments", {
+          method: "POST",
+          body: JSON.stringify({
+            firmwareVersion: values.firmwareVersion,
+            firmwareUrl: values.firmwareUrl,
+            sha256: values.firmwareSha256,
+            notes: values.firmwareNotes,
+          }),
+        });
+        setResult({
+          processing: "Deployment plan saved",
+          outgoingSms: "Not sent · Hardware protocol not configured",
+          incomingSms: data.message,
+          acknowledgement: "Not applicable · No controller contact",
+          command: data.command?.commandPayload || "*FOTA_START,$",
+          timestamp: new Date().toLocaleString(),
+        });
+        notify(data.message || "Firmware deployment plan saved.");
+        return;
+      } catch (error) {
+        notify(error.message || "Unable to save firmware deployment plan.", "error");
+        setResult({
+          processing: "Rejected",
+          outgoingSms: "Not sent",
+          incomingSms: error.message || "Firmware plan could not be saved.",
+          acknowledgement: "Not received",
+          command: "No FOTA command generated",
+          timestamp: new Date().toLocaleString(),
+        });
+        return;
+      }
+    }
+    const types = {
+      serial: "SERIAL_UPDATE",
+      time: "CLOCK_UPDATE",
+      alarm: "ALARM_UPDATE",
+      shutdown: "SHUTDOWN_UPDATE",
+      clear: "CLEAR_MESSAGES",
+      alarminfo: "ALARM_INFO",
+      info: "VALVE_STATUS",
+      clientkey: "CLIENT_KEY_UPDATE",
+      flasherase: "FLASH_ERASE",
+      externalflasherase: "EXTERNAL_FLASH_ERASE",
+    };
+    const commandType = types[feature];
+    if (!commandType) {
+      const message = "This controller function is unavailable until its protocol is verified.";
+      setResult({ processing: "Unavailable", outgoingSms: "Not sent", incomingSms: message, acknowledgement: "Not received", command: "Not generated", timestamp: new Date().toLocaleString() });
+      notify(message, "error");
+      return;
+    }
+    const parameters = feature === "serial"
+      ? { serialNumber: values.serial }
+      : feature === "time"
+        ? (() => {
+            const [year, month, day] = values.date.split("-").map(Number);
+            const [hour, minute] = values.time.split(":").map(Number);
+            return { year, month, day, hour, minute, second: 0, weekday: Number(values.weekday) };
+          })()
+        : feature === "alarm"
+          ? {
+              alarmNumber: Number(values.alarm),
+              enabled: values.enabled === "1",
+              valveState: values.valve === "1" ? 1 : 0,
+              hour: Number(values.alarmTime.split(":")[0]),
+              minute: Number(values.alarmTime.split(":")[1]),
+              weekdayEnabled: values.weekdayEnabled === "1" ? 1 : 0,
+              weekday: Number(values.alarmWeekday),
+            }
+          : feature === "clientkey"
+          ? { clientKey: values.clientKey }
+          : {};
+    const featureLabels = {
+      serial: "Update Serial Number", time: "Update Controller Clock", alarm: "Save Alarm Settings",
+      clear: "Clear Controller Messages",
+      alarminfo: "Request Alarm Information", info: "Request Controller Status",
+      shutdown: "Shutdown Controller", clientkey: "Set Client Key",
+      flasherase: "Erase Controller Flash", externalflasherase: "Erase External Flash",
+    };
+    const accepted = await confirmOperation(featureLabels[feature] || "Confirm Controller Operation?", "Proceed with " + (featureLabels[feature] || "this controller operation").toLowerCase() + " for " + label(selected) + "?");
+    if (!accepted) return;
+    try {
+      const data = await apiRequest("/devices/" + selected.id + "/commands", {
+        method: "POST",
+        body: JSON.stringify({ commandType, parameters }),
+      });
+      if (data.device) {
+        const updatedDevice = mapApiDevice(data.device);
+        setDevices((current) => current.map((device) => device.id === updatedDevice.id ? updatedDevice : device));
+      }
+      const command = data.command.commandPayload;
+      setResult({
+        processing: "Validated · Simulation only",
+        outgoingSms: "Not transmitted · simulation only",
+        incomingSms: data.command.response,
+        acknowledgement: "Not received · Hardware not contacted",
+        command,
+        timestamp: formatDeviceDate(data.command.createdAt),
+      });
+      const history = await apiRequest("/devices/" + selected.id + "/commands?limit=50");
+      const activity = (history.commands || []).map((entry) => ({
+        id: entry._id,
+        time: formatDeviceDate(entry.createdAt),
+        direction: "OUTGOING",
+        command: entry.commandPayload,
+        status: formatCommandStatus(entry),
+        reply: entry.response || entry.rawControllerResponse || "",
+      }));
+      setDevices((current) => current.map((d) => d.id === selected.id ? { ...d, activity } : d));
+      notify((featureLabels[feature] || "Controller operation") + " validated (simulation only).");
+    } catch (error) {
+      notify(error.message || "Controller operation could not be processed.", "error");
+      setResult({
+        processing: "Rejected",
+        outgoingSms: "Not sent",
+        incomingSms: error.message || "Command request failed.",
+        acknowledgement: "Not received",
+        command: "Not generated",
+        timestamp: new Date().toLocaleString(),
+      });
+    }
+  }
+
+  async function remove(id) {
+    const device = devices.find((item) => item.id === id);
+    if (!device) return;
+    const accepted = await confirmOperation("Delete Device?", "Delete " + label(device) + " from Krammer? Its command history will be retained.");
+    if (!accepted) return;
+    try {
+      await apiRequest("/devices/" + id, { method: "DELETE" });
+      setDevices((current) => current.filter((item) => item.id !== id));
+      if (selectedId === id) { setSelectedId(null); setPage("dashboard"); }
+      notify("Device deleted successfully.");
+    } catch (error) { notify(error.message || "Unable to delete device.", "error"); }
+  }
+
+  return (
+    <SharedLayout
+      user={user}
+      onLogout={onLogout}
+      currentPage={page === "device" || page === "admin" || page === "dashboard" ? "dashboard" : page}
+      onNavigate={handleLayoutNavigate}
+      workspaceName={accountSummary?.organisation?.name}
+    >
+    <div className="iot-dashboard">
+      <DashboardOverlays siteNotification={siteNotification} operationConfirmation={operationConfirmation} onFinishConfirmation={finishOperationConfirmation} />
+      <main>
+        {(page === "dashboard" || page === "admin") && <DashboardOverviewPage adminMode={page === "admin"} devices={devices} accountSummary={accountSummary} hasAdminAccess={hasOrganisationAdminRole} search={search} onSearchChange={setSearch} filter={filter} onFilterChange={setFilter} visibleDevices={visible} label={label} onOpenDevice={openDevice} onManageDevices={() => goTo("/dashboard/manage-devices", "manage")} historyRows={historyRows} />}
+        {page === "manage" && <ManageDevicesPage managed={managed} devicesCount={devices.length} manageSearch={manageSearch} onManageSearchChange={setManageSearch} hasAdminAccess={hasOrganisationAdminRole} label={label} onAddDevice={(event) => openDeviceForm({}, event)} onEditDevice={openDeviceForm} onDeleteDevice={remove} onOpenDevice={openDevice} />}
+        {page === "history" && <CommandHistoryPage historyRows={historyRows} />}
+                {page === "gateway" && hasOrganisationAdminRole && <SmsGatewayPage gateway={gateway} gatewayForm={gatewayForm} onGatewayFormChange={setGatewayForm} gatewayBusy={gatewayBusy} onSaveGateway={saveGateway} />}
+        {page === "device" && selected && (
+          <DeviceDetails
+            device={selected}
+            label={label(selected)}
+            onBack={() => navigate(deviceReturnPage, { replace: true })}
+            onCommand={sendCommand}
+            onControllerCommand={simulateControllerCommand}
+            onRemoveAlarm={removeAlarm}
+            onUpdateLimits={updateValveLimits}
+            onNightModeToggle={updateNightMode}
+            nightModeSaving={nightModeSaving}
+            busy={busy}
+            result={result}
+            isAdmin={hasOrganisationAdminRole}
+            role={user?.role}
+            controllerTab={controllerTab}
+            onControllerTabChange={openControllerTab}
+            onNotify={notify}
+          />
+        )}
+        {page === "device" && !selected && devicesLoaded && <DeviceNotFound onBack={() => goTo("/dashboard", hasOrganisationAdminRole ? "admin" : "dashboard")} />}
+      </main>
+      {editing !== null && (
+        <DeviceForm
+          device={editing.id ? editing : null}
+          onSave={saveDevice}
+          onClose={() => setEditing(null)}
+        />
+      )}
+    </div>
+    </SharedLayout>
+  );
+}

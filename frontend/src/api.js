@@ -15,6 +15,7 @@ export async function apiRequest(path, options = {}) {
   if (method !== "GET" && method !== "HEAD") {
     const tokenResponse = await fetch(`${API_URL}/auth/csrf-token`, {
       credentials: "include",
+      signal: AbortSignal.timeout(12000),
     });
     const tokenData = await readJson(tokenResponse);
     if (!tokenData.csrfToken) throw new Error("Unable to obtain a security token.");
@@ -25,12 +26,22 @@ export async function apiRequest(path, options = {}) {
     headers["Content-Type"] = "application/json";
   }
 
-  const response = await fetch(`${API_URL}${path}`, {
+  let response;
+  try {
+    response = await fetch(`${API_URL}${path}`, {
     ...options,
     method,
     headers,
     credentials: "include",
-  });
+    signal: options.signal || AbortSignal.timeout(12000),
+    });
+  } catch (error) {
+    if (options.signal?.aborted) throw error;
+    if (error.name === "TimeoutError" || error.name === "AbortError") {
+      throw new Error(`The Krammer server did not respond to ${path} within 12 seconds. Check the backend terminal and MongoDB connection, then retry.`);
+    }
+    throw error;
+  }
 
   return readJson(response);
 }

@@ -1,36 +1,83 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { LoaderCircle } from "lucide-react";
-import "../styles/Login.css";
-import IoTDashboard from "./IoTDashboard";
+import "../features/authentication/Login.css";
+import IoTDashboard from "../features/dashboard/IoTDashboard.jsx";
+import RoleManagement from "../features/administration/RoleManagement.jsx";
+import { apiRequest } from "../api.js";
+import { navigate } from "../navigation.js";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
-function Dashboard() {
-  const started = useRef(false);
+function Dashboard({ managementRole = "" }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (started.current) return;
-    started.current = true;
+    let active = true;
     const loadCurrentUser = async () => {
+      setLoading(true);
+      setError("");
+      setUser(null);
       try {
-        const response = await fetch(`${API_URL}/auth/me`, { credentials: "include" });
-        const data = await response.json();
+        const response = await fetch(`${API_URL}/auth/me`, { credentials: "include", cache: "no-store", signal: AbortSignal.timeout(15000) });
+        const data = await response.json().catch(() => ({}));
         if (!response.ok || !data.authenticated) {
-          window.location.replace("/");
+          if (active) navigate("/", {
+            replace: true,
+            state: { authMessage: "Your session expired. Please sign in again." },
+          });
           return;
         }
-        setUser(data.user);
+        if (active) setUser(data.user);
       } catch (loadError) {
-        setError(loadError.message || "We couldn't verify your session. Please sign in again.");
+        if (active) setError(loadError.message || "We couldn't verify your session. Please sign in again.");
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
     loadCurrentUser();
-  }, []);
+    return () => { active = false; };
+  }, [managementRole]);
+
+  useEffect(() => {
+    if (user?.role === "superadmin" && !user.activeOrganisationId && window.location.pathname !== "/superadmin") {
+      navigate("/superadmin", { replace: true });
+    }
+  }, [user]);
+
+  // Do not redirect until /auth/me has completed. While user is null, the
+  // previous role check treated an unknown role as unauthorized and bounced
+  // Super Admin between /superadmin and /dashboard, aborting organisation loads.
+  const wrongRoleRedirectTarget = !user
+    ? null
+    : managementRole === "superadmin" && user.role !== "superadmin"
+      ? "/dashboard"
+      : managementRole === "admin" && user.role !== "admin" && !(user.role === "superadmin" && user.activeOrganisationId)
+        ? (user.role === "superadmin" ? "/superadmin" : "/dashboard")
+        : null;
+  const wrongRoleRedirectMessage = !user
+    ? ""
+    : managementRole === "superadmin" && user.role !== "superadmin"
+      ? "Super Admin access is required for that page."
+      : managementRole === "admin" && user.role !== "admin" && !(user.role === "superadmin" && user.activeOrganisationId)
+        ? (user.role === "superadmin"
+            ? "Select an organisation workspace before opening Organisation Admin."
+            : "Organisation Admin access is required for that page.")
+        : "";
+  const adminOnlyPath = ["/dashboard/manage-devices", "/dashboard/commands", "/dashboard/sms-gateway"].includes(window.location.pathname);
+  const directAdminRouteRedirect = user?.role === "user" && adminOnlyPath;
+
+  useEffect(() => {
+    const target = wrongRoleRedirectTarget || (directAdminRouteRedirect ? "/dashboard" : null);
+    if (!target) return;
+    navigate(target, {
+      replace: true,
+      state: {
+        routeMessage: wrongRoleRedirectMessage || "Organisation Admin access is required for that page.",
+      },
+    });
+  }, [wrongRoleRedirectTarget, wrongRoleRedirectMessage, directAdminRouteRedirect]);
 
   const handleLogout = async () => {
     try {
@@ -69,12 +116,18 @@ function Dashboard() {
         <section className="login-card auth-secondary-card dashboard-loading-card">
           <div className="auth-brand-logo"><img src="/krammer-logo.png" alt="Krammer" /></div>
           <p className="status-message error" role="alert">{error || "Please sign in again."}</p>
-          <a className="auth-return-link" href="/">Return to Login</a>
+          <button type="button" className="auth-return-link" onClick={() => navigate("/", { replace: true })}>Return to Login</button>
         </section>
       </main>
     );
   }
 
+  if (managementRole) {
+    if (wrongRoleRedirectTarget) return null;
+    return <RoleManagement role={managementRole} user={user} onLogout={handleLogout} />;
+  }
+  if (directAdminRouteRedirect) return null;
+  if (user.role === "superadmin" && !user.activeOrganisationId) return null;
   return <IoTDashboard user={user} onLogout={handleLogout} />;
 }
 
