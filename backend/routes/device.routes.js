@@ -255,10 +255,9 @@ router.post("/:id/commands", csrfSynchronisedProtection, async (req, res, next) 
 
     const { commandType, parameters } = validation.data;
     const adminAccessExpiresAt = req.session?.adminAccessExpiresAt;
-    const hasValidAdminAccess =
-      typeof adminAccessExpiresAt === "number" &&
-      Number.isFinite(adminAccessExpiresAt) &&
-      adminAccessExpiresAt > Date.now();
+    const hasValidAdminAccess = req.user.role === "superadmin" || (
+      typeof adminAccessExpiresAt === "number" && Number.isFinite(adminAccessExpiresAt) && adminAccessExpiresAt > Date.now()
+    );
     if (!isCustomerCommandAllowed(commandType) && !hasValidAdminAccess) {
       return res.status(403).json({
         success: false,
