@@ -50,7 +50,7 @@ const getIndiaDateKey = () => {
 
 
 // GET /api/devices
-router.get("/commands", async (req, res, next) => {
+router.get("/commands", requireAdminAccess, async (req, res, next) => {
   try {
     const commands = await DeviceCommand.find({ organisationId: req.organisationId }).sort({ createdAt: -1 }).limit(100).lean();
     return res.json({ success: true, commands });
