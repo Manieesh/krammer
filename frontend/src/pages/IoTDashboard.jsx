@@ -374,7 +374,7 @@ function Controller({ device, label, onExecute, onRemoveAlarm, onNightModeToggle
               inp("Serial number", "serial", "text", {
                 required: true,
                 maxLength: 10,
-                placeholder: "e.g. PMV00004",
+                placeholder: "e.g. PMV0000004",
               })
             )}
             {card(
@@ -471,7 +471,7 @@ function Controller({ device, label, onExecute, onRemoveAlarm, onNightModeToggle
                   <p>Scheduled window: 11:00 PM – 4:00 AM (IST).</p>
                 </div>
               </div>
-              <p className="night-mode-description">Night Mode is enabled by default for every new device. Admins can override this setting per device.</p>
+              <p className="night-mode-description">Night Mode is enabled by default. The controller is scheduled to remain OFF from 11:00 PM to 4:00 AM IST, and valve operations are blocked during this window.</p>
               <small>Controller message reception is not connected in this software version.</small>
             </div>
             <div className="night-mode-control">
@@ -498,7 +498,7 @@ function Controller({ device, label, onExecute, onRemoveAlarm, onNightModeToggle
             {!isSuperAdmin && card(
               "12",
               "Flash Erase",
-              "Erase the old date stored in the controller. Admin access only.",
+              "Erase old data stored in the controller flash memory. Admin access only.",
               "flasherase",
               <label className="confirm-line"><input type="checkbox" required /> I understand this is a destructive controller operation.</label>
             )}
