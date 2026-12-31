@@ -36,6 +36,7 @@ export async function apiRequest(path, options = {}) {
     signal: options.signal || AbortSignal.timeout(12000),
     });
   } catch (error) {
+    if (options.signal?.aborted) throw error;
     if (error.name === "TimeoutError" || error.name === "AbortError") {
       throw new Error(`The Krammer server did not respond to ${path} within 12 seconds. Check the backend terminal and MongoDB connection, then retry.`);
     }
