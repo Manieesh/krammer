@@ -1241,7 +1241,6 @@ export default function IoTDashboard({ user, onLogout }) {
       clear: "CLEAR_MESSAGES",
       alarminfo: "ALARM_INFO",
       info: "VALVE_STATUS",
-      shutdown: "SHUTDOWN_UPDATE",
       clientkey: "CLIENT_KEY_UPDATE",
       flasherase: "FLASH_ERASE",
       externalflasherase: "EXTERNAL_FLASH_ERASE",
