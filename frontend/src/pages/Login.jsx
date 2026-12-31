@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { LoaderCircle, ShieldCheck } from "lucide-react";
 import InputField from "../components/InputField";
+import { navigate } from "../navigation.js";
 import "../styles/Login.css";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
@@ -23,7 +24,7 @@ function Login() {
       try {
         const response = await fetch(`${API_URL}/auth/me`, { credentials: "include", cache: "no-store" });
         const data = await response.json().catch(() => ({}));
-        if (active && response.ok && data.authenticated) window.location.replace(data.user?.role === "superadmin" ? "/superadmin" : "/dashboard");
+        if (active && response.ok && data.authenticated) navigate(data.user?.role === "superadmin" ? "/superadmin" : "/dashboard", { replace: true });
       } catch { /* Keep login available if API is offline. */ }
     };
     check();
@@ -46,7 +47,7 @@ function Login() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Login failed. Please try again.");
-      window.location.assign(data.user?.role === "superadmin" ? "/superadmin" : "/dashboard");
+      navigate(data.user?.role === "superadmin" ? "/superadmin" : "/dashboard", { replace: true });
     } catch (error) { setMessage(error.message || "Something went wrong."); }
     finally { setLoading(false); }
   };
