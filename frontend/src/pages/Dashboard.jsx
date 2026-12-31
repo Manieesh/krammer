@@ -46,18 +46,25 @@ function Dashboard({ managementRole = "" }) {
     }
   }, [user]);
 
-  const wrongRoleRedirectTarget = managementRole === "superadmin" && user?.role !== "superadmin"
-    ? "/dashboard"
-    : managementRole === "admin" && user?.role !== "admin" && !(user?.role === "superadmin" && user?.activeOrganisationId)
-      ? (user?.role === "superadmin" ? "/superadmin" : "/dashboard")
-      : null;
-  const wrongRoleRedirectMessage = managementRole === "superadmin" && user?.role !== "superadmin"
-    ? "Super Admin access is required for that page."
-    : managementRole === "admin" && user?.role !== "admin" && !(user?.role === "superadmin" && user?.activeOrganisationId)
-      ? (user?.role === "superadmin"
-          ? "Select an organisation workspace before opening Organisation Admin."
-          : "Organisation Admin access is required for that page.")
-      : "";
+  // Do not redirect until /auth/me has completed. While user is null, the
+  // previous role check treated an unknown role as unauthorized and bounced
+  // Super Admin between /superadmin and /dashboard, aborting organisation loads.
+  const wrongRoleRedirectTarget = !user
+    ? null
+    : managementRole === "superadmin" && user.role !== "superadmin"
+      ? "/dashboard"
+      : managementRole === "admin" && user.role !== "admin" && !(user.role === "superadmin" && user.activeOrganisationId)
+        ? (user.role === "superadmin" ? "/superadmin" : "/dashboard")
+        : null;
+  const wrongRoleRedirectMessage = !user
+    ? ""
+    : managementRole === "superadmin" && user.role !== "superadmin"
+      ? "Super Admin access is required for that page."
+      : managementRole === "admin" && user.role !== "admin" && !(user.role === "superadmin" && user.activeOrganisationId)
+        ? (user.role === "superadmin"
+            ? "Select an organisation workspace before opening Organisation Admin."
+            : "Organisation Admin access is required for that page.")
+        : "";
   const adminOnlyPath = ["/dashboard/manage-devices", "/dashboard/commands", "/dashboard/sms-gateway"].includes(window.location.pathname);
   const directAdminRouteRedirect = user?.role === "user" && adminOnlyPath;
 
