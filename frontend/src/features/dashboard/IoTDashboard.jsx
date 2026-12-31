@@ -11,19 +11,9 @@ import SmsGatewayPage from "./components/SmsGatewayPage.jsx";
 import DashboardOverviewPage from "./components/DashboardOverviewPage.jsx";
 import DashboardOverlays from "./components/DashboardOverlays.jsx";
 import DeviceNotFound from "./components/DeviceNotFound.jsx";
-import { formatDeviceDate, formatCommandStatus, getCommandStatusClass } from "./utils/commandFormatting.js";
+import { formatDeviceDate, formatCommandStatus } from "./utils/commandFormatting.js";
 import { navigate } from "../../navigation.js";
 
-const getLocalDateKey = () => {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Kolkata",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(new Date());
-  const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
-  return values.year + "-" + values.month + "-" + values.day;
-};
 const mapApiDevice = (device) => ({
   ...device,
   id: device._id || device.id,
@@ -541,7 +531,7 @@ export default function IoTDashboard({ user, onLogout }) {
             onNotify={notify}
           />
         )}
-        {page === "device" && !selected && devicesLoaded && <DeviceNotFound onBack={() => goTo("/dashboard", hasOrganisationAdminRole ? "admin" : "dashboard")} />}}
+        {page === "device" && !selected && devicesLoaded && <DeviceNotFound onBack={() => goTo("/dashboard", hasOrganisationAdminRole ? "admin" : "dashboard")} />}
       </main>
       {editing !== null && (
         <DeviceForm
