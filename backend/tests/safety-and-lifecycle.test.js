@@ -163,7 +163,7 @@ test("Night Mode is on by default and blocks 11 PM to 4 AM IST including alarms"
   assert.equal(shouldBlockAlarmUpdate({ nightModeEnabled: false }, { enabled: true, hour: 1, minute: 0 }), false);
 });
 
-test("unanswered command times out, releases quota, and late success re-counts quota", async () => {
+test("unanswered command times out, keeps quota, and late success does not double-count", async () => {
   const { expireTimedOutCommands } = await import("../services/commandLifecycle.service.js");
   const { getIndiaDateKey } = await import("../services/nightMode.service.js");
   const today = getIndiaDateKey();
@@ -195,10 +195,10 @@ test("unanswered command times out, releases quota, and late success re-counts q
 
   const afterTimeout = await DeviceCommand.findById(cmd._id).lean();
   assert.equal(afterTimeout.status, "Timed out");
-  assert.equal(afterTimeout.valveQuotaReserved, false);
+  assert.equal(afterTimeout.valveQuotaReserved, true);
 
   const deviceAfterTimeout = await Device.findById(device._id).lean();
-  assert.equal(deviceAfterTimeout.valveUsage.openCount, 0);
+  assert.equal(deviceAfterTimeout.valveUsage.openCount, 1);
 
   // Late successful reply arrives after timeout
   const replyRes = await sendWebhook({

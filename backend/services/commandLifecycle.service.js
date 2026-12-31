@@ -41,52 +41,6 @@ export async function releaseValveQuotaIfReserved(command) {
   return true;
 }
 
-export async function reclaimValveQuotaOnLateSuccess(command) {
-  if (!command || (command.commandType !== "VALVE_OPEN" && command.commandType !== "VALVE_CLOSE")) {
-    return false;
-  }
-  const reclaimed = await DeviceCommand.findOneAndUpdate(
-    { _id: command._id, valveQuotaReserved: false },
-    { $set: { valveQuotaReserved: true } },
-    { returnDocument: "before" }
-  ).lean();
-  if (!reclaimed) return false;
-
-  const commandDate = getIndiaDateKey(command.createdAt ? new Date(command.createdAt) : new Date());
-  const today = getIndiaDateKey();
-  if (commandDate !== today) {
-    return true;
-  }
-
-  const counter = command.commandType === "VALVE_OPEN" ? "openCount" : "closeCount";
-  await Device.updateOne(
-    { _id: command.deviceId, organisationId: command.organisationId },
-    [{
-      $set: {
-        valveUsage: {
-          date: today,
-          openCount: {
-            $cond: [
-              { $eq: ["$valveUsage.date", today] },
-              { $add: [{ $ifNull: ["$valveUsage.openCount", 0] }, counter === "openCount" ? 1 : 0] },
-              counter === "openCount" ? 1 : 0,
-            ],
-          },
-          closeCount: {
-            $cond: [
-              { $eq: ["$valveUsage.date", today] },
-              { $add: [{ $ifNull: ["$valveUsage.closeCount", 0] }, counter === "closeCount" ? 1 : 0] },
-              counter === "closeCount" ? 1 : 0,
-            ],
-          },
-        },
-      },
-    }],
-    { updatePipeline: true }
-  );
-  return true;
-}
-
 export async function expireTimedOutCommands(filter = {}, now = new Date()) {
   const timeoutMs = getCommandTimeoutMs();
   const cutoff = new Date(now.getTime() - timeoutMs);
@@ -99,26 +53,14 @@ export async function expireTimedOutCommands(filter = {}, now = new Date()) {
     ],
   };
 
-  const expired = await DeviceCommand.find(query)
-    .select("_id organisationId deviceId commandType createdAt valveQuotaReserved")
-    .lean();
-
-  let count = 0;
-  for (const command of expired) {
-    const updated = await DeviceCommand.findOneAndUpdate(
-      { _id: command._id, status: { $in: PENDING_COMMAND_STATUSES } },
-      {
-        $set: {
-          status: "Timed out",
-          response: "No reply received before the timeout period expired.",
-          processedAt: now,
-        },
-      },
-      { returnDocument: "after" }
-    ).lean();
-    if (!updated) continue;
-    count += 1;
-    await releaseValveQuotaIfReserved(updated);
-  }
-  return count;
+  // Timed-out valve commands intentionally KEEP their reserved daily slot.
+  // The slot is only released on a send failure or an explicit failed reply.
+  const result = await DeviceCommand.updateMany(query, {
+    $set: {
+      status: "Timed out",
+      response: "No reply received before the timeout period expired.",
+      processedAt: now,
+    },
+  });
+  return result.modifiedCount || 0;
 }

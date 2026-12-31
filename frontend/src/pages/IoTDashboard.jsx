@@ -305,8 +305,6 @@ function Controller({ device, label, onExecute, onRemoveAlarm, onNightModeToggle
     }
     if (feature === "shutdown") c = "*SHUTDOWN,$";
     if (feature === "clear") c = "*CLEARMSG,$";
-    if (feature === "add") c = "*ADDCTRL," + v.slot + "," + v.mobile + ",$";
-    if (feature === "delete") c = "*DELCTRL," + v.slot + ",$";
     if (feature === "alarminfo") c = "*ALARMINFO$";
     if (feature === "info") c = "*GET_STATUS,$";
     if (feature === "fota") c = "*FOTA_START,$";
@@ -324,8 +322,6 @@ function Controller({ device, label, onExecute, onRemoveAlarm, onNightModeToggle
       alarm: "Save Alarm",
       shutdown: "Shutdown Controller",
       clear: "Clear Messages",
-      add: "Add Number",
-      delete: "Remove Number",
       alarminfo: "Request Alarm Details",
       info: "Request Controller Status",
       fota: "Prepare Firmware Update",

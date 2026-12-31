@@ -7,7 +7,6 @@ import { getSmsProvider, normalizeSim } from "../services/smsProvider.adapter.js
 import {
   PENDING_COMMAND_STATUSES,
   expireTimedOutCommands,
-  reclaimValveQuotaOnLateSuccess,
   releaseValveQuotaIfReserved,
 } from "../services/commandLifecycle.service.js";
 
@@ -126,9 +125,6 @@ router.post("/incoming-sms", async (req, res, next) => {
           { _id: command.deviceId, organisationId: command.organisationId },
           { $set: { open: command.commandType === "VALVE_OPEN" } }
         );
-        if (wasTimedOut) {
-          await reclaimValveQuotaOnLateSuccess(command);
-        }
       } else {
         await releaseValveQuotaIfReserved(command);
       }
