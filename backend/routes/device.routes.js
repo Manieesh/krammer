@@ -7,16 +7,13 @@ import DeviceCommand from "../models/DeviceCommand.js";
 import FirmwareDeployment from "../models/FirmwareDeployment.js";
 import requireAuth from "../middleware/requireAuth.js";
 import requireAdminAccess from "../middleware/requireAdminAccess.js";
+import requireOrganisationContext from "../middleware/requireOrganisationContext.js";
 import { csrfSynchronisedProtection } from "../config/csrf.js";
 import { buildControllerCommand, getSimulationResponse, isCustomerCommandAllowed } from "../services/controllerCommand.service.js";
 
 const router = Router();
 
-router.use(requireAuth);
-router.use((req, res, next) => {
-  if (!req.user.organisationId) return res.status(403).json({ success: false, code: "ORGANISATION_SETUP_REQUIRED", message: "Enter your Airtel IQ API key to access your organisation controllers." });
-  next();
-});
+router.use(requireAuth, requireOrganisationContext);
 
 const createDeviceSchema = z.object({
   name: z.string().trim().min(1).max(40),
@@ -57,8 +54,8 @@ const getIndiaDateKey = () => {
 // GET /api/devices
 router.get("/", async (req, res, next) => {
   try {
-    if (!req.user.organisationId) return res.status(403).json({ success: false, code: "ORGANISATION_SETUP_REQUIRED", message: "Configure your Airtel IQ API key first." });
-    const devices = await Device.find({ organisationId: req.user.organisationId })
+    if (!req.organisationId) return res.status(403).json({ success: false, code: "ORGANISATION_SETUP_REQUIRED", message: "Your account must belong to an active organisation." });
+    const devices = await Device.find({ organisationId: req.organisationId })
       .sort({ createdAt: -1 })
       .lean();
     return res.json({ success: true, devices });
@@ -70,7 +67,7 @@ router.get("/", async (req, res, next) => {
 // POST /api/devices
 router.post("/", requireAdminAccess, csrfSynchronisedProtection, async (req, res, next) => {
   try {
-    if (!req.user.organisationId) return res.status(403).json({ success: false, code: "ORGANISATION_SETUP_REQUIRED", message: "Configure your Airtel IQ API key first." });
+    if (!req.organisationId) return res.status(403).json({ success: false, code: "ORGANISATION_SETUP_REQUIRED", message: "Configure your Airtel IQ API key first." });
     const validation = createDeviceSchema.safeParse(req.body);
     if (!validation.success) {
       return res.status(400).json({
@@ -85,7 +82,7 @@ router.post("/", requireAdminAccess, csrfSynchronisedProtection, async (req, res
 
     const device = await Device.create({
       ...validation.data,
-      organisationId: req.user.organisationId,
+      organisationId: req.organisationId,
     });
     return res.status(201).json({
       success: true,
@@ -116,7 +113,7 @@ router.patch("/:id", requireAdminAccess, csrfSynchronisedProtection, async (req,
     }
 
     const device = await Device.findOneAndUpdate(
-      { _id: req.params.id, organisationId: req.user.organisationId },
+      { _id: req.params.id, organisationId: req.organisationId },
       { $set: validation.data },
       { new: true, runValidators: true }
     );
@@ -144,7 +141,7 @@ router.patch("/:id/night-mode", requireAdminAccess, csrfSynchronisedProtection, 
     const validation = z.object({ enabled: z.boolean() }).safeParse(req.body);
     if (!validation.success) return res.status(400).json({ success: false, message: "Night Mode must be enabled or disabled." });
     const device = await Device.findOneAndUpdate(
-      { _id: req.params.id, organisationId: req.user.organisationId },
+      { _id: req.params.id, organisationId: req.organisationId },
       { $set: { nightModeEnabled: validation.data.enabled } },
       { returnDocument: "after", runValidators: true }
     );
@@ -161,7 +158,7 @@ router.patch("/:id/valve-limits", requireAdminAccess, csrfSynchronisedProtection
     if (!validation.success) return res.status(400).json({ success: false, message: "Valve limits must be whole numbers between 0 and 1000." });
     const today = getIndiaDateKey();
     const current = await Device.findOne(
-      { _id: req.params.id, organisationId: req.user.organisationId },
+      { _id: req.params.id, organisationId: req.organisationId },
       { valveUsage: 1 }
     ).lean();
     if (!current) return res.status(404).json({ success: false, message: "Device not found." });
@@ -178,7 +175,7 @@ router.patch("/:id/valve-limits", requireAdminAccess, csrfSynchronisedProtection
       : { date: today, openCount: 0, closeCount: 0 };
 
     const device = await Device.findOneAndUpdate(
-      { _id: req.params.id, organisationId: req.user.organisationId },
+      { _id: req.params.id, organisationId: req.organisationId },
       { $set: { valveLimits: validation.data, valveUsage } },
       { returnDocument: "after", runValidators: true }
     );
@@ -196,7 +193,7 @@ router.delete("/:id", requireAdminAccess, csrfSynchronisedProtection, async (req
 
     const device = await Device.findOneAndDelete({
       _id: req.params.id,
-      organisationId: req.user.organisationId,
+      organisationId: req.organisationId,
     });
 
     if (!device) {
@@ -223,7 +220,7 @@ router.get("/:id/commands", async (req, res, next) => {
     // is removed from the active inventory. User scoping prevents data leakage.
     const limit = Math.min(Math.max(Number.parseInt(req.query.limit, 10) || 50, 1), 100);
     const commands = await DeviceCommand.find({
-      organisationId: req.user.organisationId,
+      organisationId: req.organisationId,
       deviceId: req.params.id,
     }).sort({ createdAt: -1 }).limit(limit).lean();
 
@@ -250,14 +247,20 @@ router.post("/:id/commands", csrfSynchronisedProtection, async (req, res, next) 
       });
     }
 
-    const device = await Device.findOne({ _id: req.params.id, organisationId: req.user.organisationId });
+    const device = await Device.findOne({ _id: req.params.id, organisationId: req.organisationId });
     if (!device) return res.status(404).json({ success: false, message: "Device not found." });
 
     const { commandType, parameters } = validation.data;
-    const adminAccessExpiresAt = req.session?.adminAccessExpiresAt;
-    const hasValidAdminAccess = req.user.role === "superadmin" || (
-      typeof adminAccessExpiresAt === "number" && Number.isFinite(adminAccessExpiresAt) && adminAccessExpiresAt > Date.now()
-    );
+    const hasValidAdminAccess = req.user.role === "admin" || req.user.role === "superadmin";
+    if ((commandType === "VALVE_OPEN" || commandType === "VALVE_CLOSE") && device.nightModeEnabled !== false) {
+      const istParts = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date());
+      const ist = Object.fromEntries(istParts.map(({ type, value }) => [type, value]));
+      const minuteOfDay = Number(ist.hour) * 60 + Number(ist.minute);
+      if (minuteOfDay >= 1320 || minuteOfDay < 240) {
+        return res.status(403).json({ success: false, code: "NIGHT_MODE_ACTIVE", message: "Night Mode blocks manual valve operations between 10:00 PM and 4:00 AM IST." });
+      }
+    }
+
     if (!isCustomerCommandAllowed(commandType) && !hasValidAdminAccess) {
       return res.status(403).json({
         success: false,
@@ -267,15 +270,14 @@ router.post("/:id/commands", csrfSynchronisedProtection, async (req, res, next) 
     }
     if (commandType === "ALARM_UPDATE") {
       const alarmNumber = Number(parameters.alarmNumber);
-      const maximumAlarm = hasValidAdminAccess ? 4 : 2;
-      if (!Number.isInteger(alarmNumber) || alarmNumber < 1 || alarmNumber > maximumAlarm) {
-        return res.status(403).json({
-          success: false,
-          code: "ALARM_SLOT_LIMIT",
-          message: hasValidAdminAccess
-            ? "Administrator access can configure Alarm 1 to Alarm 4."
-            : "User access can configure Alarm 1 and Alarm 2 only. Verify the Admin PIN to configure Alarm 3 or Alarm 4.",
-        });
+      if (!Number.isInteger(alarmNumber) || alarmNumber < 1 || alarmNumber > 3) {
+        return res.status(403).json({ success: false, code: "ALARM_SLOT_LIMIT", message: "A maximum of three alarms can be configured per controller." });
+      }
+      if (device.nightModeEnabled !== false) {
+        const alarmHour = Number(parameters.hour);
+        if (Number.isInteger(alarmHour) && (alarmHour >= 22 || alarmHour < 4)) {
+          return res.status(403).json({ success: false, code: "NIGHT_MODE_ACTIVE", message: "Night Mode blocks scheduled valve operations between 10:00 PM and 4:00 AM IST." });
+        }
       }
     }
 
@@ -287,12 +289,12 @@ router.post("/:id/commands", csrfSynchronisedProtection, async (req, res, next) 
     }
 
     const command = await DeviceCommand.create({
-      organisationId: req.user.organisationId,
+      organisationId: req.organisationId,
       deviceId: device._id,
       deviceName: device.name,
       hardwareId: device.hardwareId,
       userName: req.user.name,
-      organisationId: req.user.organisationId,
+      organisationId: req.organisationId,
       commandType,
       commandPayload,
       parameters,
@@ -331,10 +333,10 @@ const firmwareDeploymentSchema = z.object({
 router.get("/:id/firmware-deployments", async (req, res, next) => {
   try {
     if (!isObjectId(req.params.id)) return res.status(400).json({ success: false, message: "Invalid device ID." });
-    const device = await Device.findOne({ _id: req.params.id, organisationId: req.user.organisationId }).select("_id");
+    const device = await Device.findOne({ _id: req.params.id, organisationId: req.organisationId }).select("_id");
     if (!device) return res.status(404).json({ success: false, message: "Device not found." });
     const deployments = await FirmwareDeployment.find({
-      organisationId: req.user.organisationId,
+      organisationId: req.organisationId,
       deviceId: device._id,
     }).sort({ createdAt: -1 }).limit(20).lean();
     return res.json({ success: true, deployments });
@@ -354,10 +356,10 @@ router.post("/:id/firmware-deployments", requireAdminAccess, csrfSynchronisedPro
         errors: validation.error.issues.map(({ path, message }) => ({ field: path.join("."), message })),
       });
     }
-    const device = await Device.findOne({ _id: req.params.id, organisationId: req.user.organisationId }).select("_id");
+    const device = await Device.findOne({ _id: req.params.id, organisationId: req.organisationId }).select("_id");
     if (!device) return res.status(404).json({ success: false, message: "Device not found." });
     const deployment = await FirmwareDeployment.create({
-      organisationId: req.user.organisationId,
+      organisationId: req.organisationId,
       deviceId: device._id,
       firmwareVersion: validation.data.firmwareVersion,
       firmwareUrl: validation.data.firmwareUrl,
