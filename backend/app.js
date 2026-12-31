@@ -60,7 +60,7 @@ app.use(sessionMiddleware);
 const apiLimiter = rateLimit({
   windowMs: parsePositiveInteger(process.env.API_RATE_LIMIT_WINDOW_MS, 15 * 60 * 1000),
   limit: parsePositiveInteger(process.env.API_RATE_LIMIT_MAX, 1000),
-  standardHeaders: "draft-8",
+  // Use the stable standard rate-limit headers. draft-8 computes a hashed\n  // partition key and can throw when a proxied request has no resolved IP.\n  standardHeaders: true,
   legacyHeaders: false,
   skip(req) {
     return ["/health", "/auth/login", "/auth/me", "/auth/csrf-token"].includes(req.path);
