@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { apiRequest } from "../../../api.js";
+import FeatureStatus from "./FeatureStatus.jsx";
 
 const tabs = [
   ["configuration", "⚙", "Configuration"],
   ["alarm", "◷", "Alarm Management"],
   ["controller", "⌘", "Controller Actions"],
   ["firmware", "⇧", "Firmware Update"],
+  ["status", "✓", "Feature Status"],
 ];
 const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 function Input({ label, value, onChange, type = "text", ...props }) {
@@ -380,6 +382,7 @@ export default function Controller({ device, label, onExecute, onRemoveAlarm, on
           </div>
         </section>
       )}
+      {tab === "status" && isAdmin && <FeatureStatus />}
       {tab === "firmware" && isSuperAdmin && (
         <section className="controller-panel">
           <div className="panel-heading">
