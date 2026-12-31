@@ -6,7 +6,7 @@ import "../styles/Login.css";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 async function getCsrfToken() {
-  const response = await fetch(`${API_URL}/auth/csrf-token`, { credentials: "include" });
+  const response = await fetch(`${API_URL}/auth/csrf-token`, { credentials: "include", signal: AbortSignal.timeout(15000) });
   const data = await response.json();
   if (!response.ok || !data.csrfToken) throw new Error(data.message || "Unable to start a secure request.");
   return data.csrfToken;
@@ -24,7 +24,7 @@ function Login() {
     if (authMessage) setMessage(authMessage);
     const check = async () => {
       try {
-        const response = await fetch(`${API_URL}/auth/me`, { credentials: "include", cache: "no-store" });
+        const response = await fetch(`${API_URL}/auth/me`, { credentials: "include", cache: "no-store", signal: AbortSignal.timeout(10000) });
         const data = await response.json().catch(() => ({}));
         if (active && response.ok && data.authenticated) navigate(data.user?.role === "superadmin" ? "/superadmin" : "/dashboard", { replace: true });
       } catch { /* Keep login available if API is offline. */ }
@@ -46,6 +46,7 @@ function Login() {
         method: "POST", credentials: "include",
         headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken },
         body: JSON.stringify({ email: email.trim(), password }),
+        signal: AbortSignal.timeout(15000),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Login failed. Please try again.");
