@@ -4,12 +4,15 @@ import "../styles/RoleManagement.css";
 
 const emptyOrg = { organisationName: "", adminName: "", adminEmail: "", adminPassword: "" };
 const emptyUser = { name: "", email: "", password: "" };
+const emptyAdmin = { adminName: "", adminEmail: "", adminPassword: "" };
 
 export default function RoleManagement({ role, user, onLogout }) {
   const [organisations, setOrganisations] = useState([]);
   const [users, setUsers] = useState([]);
   const [orgForm, setOrgForm] = useState(emptyOrg);
   const [userForm, setUserForm] = useState(emptyUser);
+  const [adminOrg, setAdminOrg] = useState(null);
+  const [adminForm, setAdminForm] = useState(emptyAdmin);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -38,7 +41,15 @@ export default function RoleManagement({ role, user, onLogout }) {
       setUserForm(emptyUser); setMessage("User account created successfully."); await load();
     } catch (error) { setMessage(error.message); } finally { setBusy(false); }
   }
-  async function toggleOrganisation(org) {
+
+  async function createAdmin(event) {
+    event.preventDefault(); setBusy(true); setMessage("");
+    try {
+      await apiRequest(`/management/organisations/${adminOrg._id}/admins`, { method: "POST", body: JSON.stringify(adminForm) });
+      setAdminOrg(null); setAdminForm(emptyAdmin); setMessage("Admin account created and linked successfully."); await load();
+    } catch (error) { setMessage(error.message); } finally { setBusy(false); }
+  }
+\n  async function toggleOrganisation(org) {
     try { await apiRequest(`/management/organisations/${org._id}/status`, { method: "PATCH", body: JSON.stringify({ status: org.status === "active" ? "suspended" : "active" }) }); await load(); }
     catch (error) { setMessage(error.message); }
   }
@@ -65,7 +76,7 @@ export default function RoleManagement({ role, user, onLogout }) {
       </section>
       <section className="role-panel"><h2>Organisations ({organisations.length})</h2>
         <div className="role-table-wrap"><table><thead><tr><th>Organisation</th><th>Admin</th><th>Users</th><th>Status</th><th>Action</th></tr></thead><tbody>
-          {organisations.map(org=><tr key={org._id}><td>{org.name}</td><td>{org.admins?.map(a=>a.name+" ("+a.email+")").join(", ") || "—"}</td><td>{org.userCount}</td><td>{org.status}</td><td><button className="role-secondary-button" onClick={()=>toggleOrganisation(org)}>{org.status==="active"?"Suspend":"Activate"}</button></td></tr>)}
+          {organisations.map(org=><tr key={org._id}><td>{org.name}</td><td>{org.admins?.map(a=>a.name+" ("+a.email+")").join(", ") || "—"}</td><td>{org.userCount}</td><td>{org.status}</td><td className="role-org-actions">{!org.admins?.length && <button className="role-secondary-button" onClick={()=>{setAdminOrg(org);setAdminForm(emptyAdmin);setMessage("");}}>Create Admin</button>}<button className="role-secondary-button" onClick={()=>toggleOrganisation(org)}>{org.status==="active"?"Suspend":"Activate"}</button></td></tr>)}
           {!organisations.length && <tr><td colSpan="5">No organisations created yet.</td></tr>}
         </tbody></table></div>
       </section>
