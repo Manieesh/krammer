@@ -9,8 +9,28 @@ import { csrfSynchronisedProtection } from "../config/csrf.js";
 
 const router = Router();
 router.use(requireAuth);
-const superOnly = (req, res, next) => req.user.role === "superadmin" ? next() : res.status(403).json({ success: false, code: "SUPERADMIN_REQUIRED", message: "Super Admin access is required." });
-const adminOnly = (req, res, next) => (req.user.role === "admin" || (req.user.role === "superadmin" && req.session?.activeOrganisationId)) ? next() : res.status(403).json({ success: false, code: "ADMIN_REQUIRED", message: "Select an organisation and use its Admin workspace." });
+
+const superOnly = (req, res, next) => req.user.role === "superadmin"
+  ? next()
+  : res.status(403).json({ success: false, code: "SUPERADMIN_REQUIRED", message: "Super Admin access is required." });
+
+function getWorkspaceOrganisationId(req) {
+  if (req.user.role === "superadmin") return req.session?.activeOrganisationId || null;
+  if (req.user.role === "admin") return req.user.organisationId || null;
+  return null;
+}
+
+async function requireActiveAdminWorkspace(req, res, next) {
+  try {
+    const organisationId = getWorkspaceOrganisationId(req);
+    if (!organisationId) return res.status(403).json({ success: false, code: "ADMIN_REQUIRED", message: "An organisation Admin workspace is required." });
+    const organisation = await Organisation.findOne({ _id: organisationId, status: "active" }).select("_id name");
+    if (!organisation) return res.status(403).json({ success: false, code: "ORGANISATION_UNAVAILABLE", message: "This organisation is unavailable or suspended." });
+    req.organisation = organisation;
+    req.organisationId = organisation._id;
+    return next();
+  } catch (error) { return next(error); }
+}
 
 router.get("/organisations", superOnly, async (_req, res, next) => {
   try {
@@ -21,8 +41,8 @@ router.get("/organisations", superOnly, async (_req, res, next) => {
       userCount: await User.countDocuments({ organisationId: org._id, role: "user" }),
       deviceCount: await Device.countDocuments({ organisationId: org._id }),
     })));
-    res.json({ success: true, organisations: result });
-  } catch (error) { next(error); }
+    return res.json({ success: true, organisations: result });
+  } catch (error) { return next(error); }
 });
 
 router.post("/organisations", superOnly, csrfSynchronisedProtection, async (req, res, next) => {
@@ -44,15 +64,18 @@ router.post("/organisations", superOnly, csrfSynchronisedProtection, async (req,
         passwordHash: await bcrypt.hash(parsed.data.adminPassword, 12),
         role: "admin", organisationId: organisation._id, accountStatus: "active",
       });
-      return res.status(201).json({ success: true, organisation: { id: organisation._id, name: organisation.name }, admin: { id: admin._id, name: admin.name, email: admin.email, role: admin.role } });
+      return res.status(201).json({
+        success: true,
+        organisation: { id: organisation._id, name: organisation.name },
+        admin: { id: admin._id, name: admin.name, email: admin.email, role: admin.role },
+      });
     } catch (error) {
       await Organisation.deleteOne({ _id: organisation._id });
       if (error?.code === 11000) return res.status(409).json({ success: false, code: "ACCOUNT_EXISTS", message: "An account with this email already exists." });
       throw error;
     }
-  } catch (error) { next(error); }
+  } catch (error) { return next(error); }
 });
-
 
 router.post("/organisations/:id/admins", superOnly, csrfSynchronisedProtection, async (req, res, next) => {
   try {
@@ -63,32 +86,23 @@ router.post("/organisations/:id/admins", superOnly, csrfSynchronisedProtection, 
     });
     const parsed = schema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ success: false, message: "Enter valid Admin details. Password must contain at least 8 characters." });
-
     const organisation = await Organisation.findById(req.params.id);
     if (!organisation) return res.status(404).json({ success: false, message: "Organisation not found." });
-
-    const existingAdmin = await User.exists({ organisationId: organisation._id, role: "admin" });
-    if (existingAdmin) return res.status(409).json({ success: false, code: "ADMIN_ALREADY_EXISTS", message: "This organisation already has an Admin account." });
-
+    if (await User.exists({ organisationId: organisation._id, role: "admin" })) {
+      return res.status(409).json({ success: false, code: "ADMIN_ALREADY_EXISTS", message: "This organisation already has an Admin account." });
+    }
     const email = parsed.data.adminEmail.toLowerCase();
     if (await User.exists({ email })) return res.status(409).json({ success: false, code: "ACCOUNT_EXISTS", message: "An account with this email already exists." });
-
     const admin = await User.create({
-      name: parsed.data.adminName,
-      email,
+      name: parsed.data.adminName, email,
       passwordHash: await bcrypt.hash(parsed.data.adminPassword, 12),
-      role: "admin",
-      organisationId: organisation._id,
+      role: "admin", organisationId: organisation._id,
       accountStatus: organisation.status === "suspended" ? "disabled" : "active",
     });
-    return res.status(201).json({
-      success: true,
-      message: "Admin account created and linked to the organisation.",
-      admin: { id: admin._id, name: admin.name, email: admin.email, role: admin.role },
-    });
+    return res.status(201).json({ success: true, message: "Admin account created and linked to the organisation.", admin: { id: admin._id, name: admin.name, email: admin.email, role: admin.role } });
   } catch (error) {
     if (error?.code === 11000) return res.status(409).json({ success: false, code: "ACCOUNT_EXISTS", message: "An account with this email already exists." });
-    next(error);
+    return next(error);
   }
 });
 
@@ -99,65 +113,113 @@ router.post("/organisations/:id/enter", superOnly, csrfSynchronisedProtection, a
     if (organisation.status !== "active") return res.status(403).json({ success: false, message: "Activate this organisation before opening its workspace." });
     req.session.activeOrganisationId = String(organisation._id);
     return res.json({ success: true, organisation: { id: organisation._id, name: organisation.name } });
-  } catch (error) { next(error); }
+  } catch (error) { return next(error); }
 });
-router.delete("/organisation-context", superOnly, csrfSynchronisedProtection, (req, res) => { delete req.session.activeOrganisationId; res.json({ success: true }); });
+
+router.delete("/organisation-context", superOnly, csrfSynchronisedProtection, (req, res) => {
+  delete req.session.activeOrganisationId;
+  return res.json({ success: true });
+});
+
 router.patch("/organisations/:id/status", superOnly, csrfSynchronisedProtection, async (req, res, next) => {
   try {
-    const status = z.enum(["active", "suspended"]).safeParse(req.body?.status);
-    if (!status.success) return res.status(400).json({ success: false, message: "Invalid organisation status." });
-    const organisation = await Organisation.findByIdAndUpdate(req.params.id, { status: status.data }, { new: true });
+    const parsed = z.enum(["active", "suspended"]).safeParse(req.body?.status);
+    if (!parsed.success) return res.status(400).json({ success: false, message: "Invalid organisation status." });
+    const organisation = await Organisation.findById(req.params.id);
     if (!organisation) return res.status(404).json({ success: false, message: "Organisation not found." });
-    await User.updateMany({ organisationId: organisation._id, role: { $in: ["admin", "user"] } }, { $set: { accountStatus: status.data === "active" ? "active" : "disabled" }, $inc: { sessionVersion: 1 } });
+
+    if (organisation.status !== parsed.data) {
+      organisation.status = parsed.data;
+      await organisation.save();
+
+      if (parsed.data === "suspended") {
+        // Only active accounts are disabled. Remember this state so reactivation
+        // does not accidentally enable accounts an Admin had already disabled.
+        await User.updateMany(
+          { organisationId: organisation._id, role: { $in: ["admin", "user"] }, accountStatus: "active" },
+          { $set: { accountStatus: "disabled", organisationSuspensionPreviousStatus: "active" }, $inc: { sessionVersion: 1 } }
+        );
+      } else {
+        await User.updateMany(
+          { organisationId: organisation._id, role: { $in: ["admin", "user"] }, organisationSuspensionPreviousStatus: "active" },
+          { $set: { accountStatus: "active", organisationSuspensionPreviousStatus: null }, $inc: { sessionVersion: 1 } }
+        );
+      }
+    }
     return res.json({ success: true, organisation: { id: organisation._id, name: organisation.name, status: organisation.status } });
-  } catch (error) { next(error); }
+  } catch (error) { return next(error); }
 });
 
-router.get("/users", (req, res, next) => (req.user.role === "admin" || (req.user.role === "superadmin" && req.session?.activeOrganisationId)) ? next() : res.status(403).json({ success: false, message: "Select an organisation first." }), async (req, res, next) => {
+router.get("/users", requireActiveAdminWorkspace, async (req, res, next) => {
   try {
-    const organisationId = req.user.role === "superadmin" ? req.session.activeOrganisationId : req.user.organisationId;
-    if (!organisationId) return res.status(409).json({ success: false, code: "ORGANISATION_NOT_SELECTED", message: "Select an organisation first." });
-    const users = await User.find({ organisationId, role: "user" }).select("name email accountStatus createdAt").sort({ createdAt: -1 }).lean();
-    res.json({ success: true, users, activeCount: users.filter((user) => user.accountStatus === "active").length, limit: 5 });
-  } catch (error) { next(error); }
+    const users = await User.find({ organisationId: req.organisationId, role: "user" })
+      .select("name email accountStatus createdAt").sort({ createdAt: -1 }).lean();
+    return res.json({
+      success: true, organisation: { id: req.organisation._id, name: req.organisation.name },
+      users, activeCount: users.filter((user) => user.accountStatus === "active").length,
+      totalCount: users.length, limit: 5, remaining: Math.max(0, 5 - users.length),
+    });
+  } catch (error) { return next(error); }
 });
 
-router.post("/users", adminOnly, csrfSynchronisedProtection, async (req, res, next) => {
+router.post("/users", requireActiveAdminWorkspace, csrfSynchronisedProtection, async (req, res, next) => {
+  let reservedOrganisationId = null;
   try {
-    const organisationId = req.user.role === "superadmin" ? req.session.activeOrganisationId : req.user.organisationId;
-    if (!organisationId) return res.status(409).json({ success: false, code: "ORGANISATION_REQUIRED", message: "Select an organisation first." });
-    const schema = z.object({ name: z.string().trim().min(2).max(80), email: z.string().trim().email().max(254), password: z.string().min(8).max(128) });
+    const schema = z.object({
+      name: z.string().trim().min(2).max(80),
+      email: z.string().trim().email().max(254),
+      password: z.string().min(8).max(128),
+    });
     const parsed = schema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ success: false, message: "Enter a valid name, email and password of at least 8 characters." });
     const email = parsed.data.email.toLowerCase();
     if (await User.exists({ email })) return res.status(409).json({ success: false, code: "ACCOUNT_EXISTS", message: "An account with this email already exists." });
-    const existingUserCount = await User.countDocuments({ organisationId, role: "user" });
-    if (existingUserCount >= 5) return res.status(409).json({ success: false, code: "USER_LIMIT_REACHED", message: "This organisation already has its maximum of 5 user accounts." });
-    try {
-      const user = await User.create({ name: parsed.data.name, email, passwordHash: await bcrypt.hash(parsed.data.password, 12), role: "user", organisationId, createdByAdminId: req.user._id, accountStatus: "disabled" });
-      return res.status(201).json({ success: true, message: "User account created.", user: { id: user._id, name: user.name, email: user.email, role: user.role } });
-    } catch (error) {
-      if (error?.code === 11000) return res.status(409).json({ success: false, code: "ACCOUNT_EXISTS", message: "An account with this email already exists." });
-      throw error;
+
+    // Backfill the counter once for organisations created before this field existed.
+    if (req.organisation.userAccountCount === undefined || req.organisation.userAccountCount === null) {
+      const existingCount = await User.countDocuments({ organisationId: req.organisationId, role: "user" });
+      await Organisation.updateOne(
+        { _id: req.organisationId, userAccountCount: { $exists: false } },
+        { $set: { userAccountCount: existingCount } }
+      );
     }
-  } catch (error) { next(error); }
+    const reservation = await Organisation.updateOne(
+      { _id: req.organisationId, status: "active", userAccountCount: { $lt: 5 } },
+      { $inc: { userAccountCount: 1 } }
+    );
+    if (reservation.modifiedCount !== 1) {
+      return res.status(409).json({ success: false, code: "USER_LIMIT_REACHED", message: "This organisation already has its maximum of 5 user accounts." });
+    }
+    reservedOrganisationId = req.organisationId;
+
+    const user = await User.create({
+      name: parsed.data.name, email,
+      passwordHash: await bcrypt.hash(parsed.data.password, 12),
+      role: "user", organisationId: req.organisationId,
+      createdByAdminId: req.user._id, accountStatus: "disabled",
+    });
+    reservedOrganisationId = null;
+    return res.status(201).json({ success: true, message: "User account created and awaits activation.", user: { id: user._id, name: user.name, email: user.email, role: user.role } });
+  } catch (error) {
+    if (reservedOrganisationId) await Organisation.updateOne({ _id: reservedOrganisationId }, { $inc: { userAccountCount: -1 } });
+    if (error?.code === 11000) return res.status(409).json({ success: false, code: "ACCOUNT_EXISTS", message: "An account with this email already exists." });
+    return next(error);
+  }
 });
 
-router.patch("/users/:id/status", adminOnly, csrfSynchronisedProtection, async (req, res, next) => {
+router.patch("/users/:id/status", requireActiveAdminWorkspace, csrfSynchronisedProtection, async (req, res, next) => {
   try {
-    const status = z.enum(["active", "disabled"]).safeParse(req.body?.status);
-    if (!status.success) return res.status(400).json({ success: false, message: "Invalid user status." });
-    const organisationId = req.user.role === "superadmin" ? req.session.activeOrganisationId : req.user.organisationId;
-    const user = await User.findOne({ _id: req.params.id, organisationId, role: "user" });
-    if (!user) return res.status(404).json({ success: false, message: "User account not found." });
-    if (user.accountStatus !== status.data) {
-      user.accountStatus = status.data;
+    const parsed = z.enum(["active", "disabled"]).safeParse(req.body?.status);
+    if (!parsed.success) return res.status(400).json({ success: false, message: "Invalid user status." });
+    const user = await User.findOne({ _id: req.params.id, organisationId: req.organisationId, role: "user" });
+    if (!user) return res.status(404).json({ success: false, message: "User account not found in your organisation." });
+    if (user.accountStatus !== parsed.data) {
+      user.accountStatus = parsed.data;
       user.sessionVersion = (user.sessionVersion || 0) + 1;
       await user.save();
-
     }
     return res.json({ success: true, message: "User status updated.", user: { id: user._id, accountStatus: user.accountStatus } });
-  } catch (error) { next(error); }
+  } catch (error) { return next(error); }
 });
 
 export default router;
