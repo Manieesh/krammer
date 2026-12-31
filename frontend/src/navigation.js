@@ -1,8 +1,9 @@
-export function navigate(path, { replace = false } = {}) {
+export function navigate(path, { replace = false, state = {} } = {}) {
   if (typeof path !== "string" || !path.startsWith("/") || path.startsWith("//")) {
     throw new Error("Krammer navigation requires an internal path.");
   }
-  if (replace) window.history.replaceState({ ...(window.history.state || {}), krammerRoute: true }, "", path);
-  else window.history.pushState({ ...(window.history.state || {}), krammerRoute: true }, "", path);
-  window.dispatchEvent(new PopStateEvent("popstate", { state: window.history.state }));
+  const nextState = { ...(window.history.state || {}), ...state, krammerRoute: true };
+  if (replace) window.history.replaceState(nextState, "", path);
+  else window.history.pushState(nextState, "", path);
+  window.dispatchEvent(new PopStateEvent("popstate", { state: nextState }));
 }
