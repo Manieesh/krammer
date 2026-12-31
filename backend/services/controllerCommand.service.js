@@ -58,8 +58,8 @@ export function buildControllerCommand(commandType, parameters = {}) {
     const minute = Number(parameters.minute);
     const weekdayEnabled = Number(parameters.weekdayEnabled);
     const weekday = Number(parameters.weekday);
-    if (!Number.isInteger(alarmNumber) || alarmNumber < 1 || alarmNumber > 6) {
-      throw new Error("Alarm number must be between 1 and 6.");
+    if (!Number.isInteger(alarmNumber) || alarmNumber < 1 || alarmNumber > 4) {
+      throw new Error("Alarm number must be between 1 and 4.");
     }
     if (typeof enabled !== "boolean") {
       throw new Error("Alarm status must be enabled or disabled.");
