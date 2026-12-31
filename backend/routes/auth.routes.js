@@ -13,7 +13,7 @@ const router = Router();
 const registerLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 10,
-  standardHeaders: "draft-8",
+  standardHeaders: true,
   legacyHeaders: false,
   skipSuccessfulRequests: true,
   message: {
@@ -26,7 +26,7 @@ const registerLimiter = rateLimit({
 const loginLimiter = rateLimit({
   windowMs: parsePositiveInteger(process.env.LOGIN_RATE_LIMIT_WINDOW_MS, 15 * 60 * 1000),
   limit: parsePositiveInteger(process.env.LOGIN_RATE_LIMIT_MAX, 20),
-  standardHeaders: "draft-8",
+  standardHeaders: true,
   legacyHeaders: false,
   // Successful logins do not consume the failure budget. This avoids locking
   // out a customer who enters the correct credentials after earlier mistakes.
