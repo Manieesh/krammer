@@ -35,6 +35,8 @@ export default function RoleManagement({ role, user, onLogout }) {
   }, [role]);
   useEffect(() => {
     const controller = new AbortController();
+    // The loader performs an asynchronous request and applies its response to component state.
+    // oxlint-disable-next-line react(set-state-in-effect)
     load(controller.signal)
       .catch((error) => { if (error.name !== "AbortError") setMessage(error.message || "Unable to load organisation data."); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });

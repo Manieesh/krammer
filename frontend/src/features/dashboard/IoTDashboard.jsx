@@ -47,7 +47,10 @@ export default function IoTDashboard({ user, onLogout }) {
     [nightModeSaving, setNightModeSaving] = useState(false),
     [result, setResult] = useState(null),
     [operationConfirmation, setOperationConfirmation] = useState(null),
-    [siteNotification, setSiteNotification] = useState(null);
+    [siteNotification, setSiteNotification] = useState(() => {
+      const routeMessage = window.history.state?.routeMessage;
+      return routeMessage ? { id: Date.now(), message: routeMessage, type: "error" } : null;
+    });
   const [gateway, setGateway] = useState(null), [gatewayForm, setGatewayForm] = useState({ apiKey: "", apiSecret: "", senderId: "", endpoint: "" }), [gatewayBusy, setGatewayBusy] = useState(false), [historyRows, setHistoryRows] = useState([]), [accountSummary, setAccountSummary] = useState(null);
   const confirmationResolverRef = useRef(null);
 
@@ -60,11 +63,6 @@ export default function IoTDashboard({ user, onLogout }) {
     const timer = window.setTimeout(() => setSiteNotification(null), 3000);
     return () => window.clearTimeout(timer);
   }, [siteNotification]);
-
-  useEffect(() => {
-    const routeMessage = window.history.state?.routeMessage;
-    if (routeMessage) setSiteNotification({ id: Date.now(), message: routeMessage, type: "error" });
-  }, []);
 
 
   function confirmOperation(title, message, confirmLabel = "OK") {

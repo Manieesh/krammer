@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Controller from "./Controller.jsx";
 
 const getCommandStatusClass = (entry) => {
@@ -23,9 +23,10 @@ export default function DeviceDetails({ device, label, onCommand, onControllerCo
   const usage = device.valveUsage?.date === today ? device.valveUsage : { openCount: 0, closeCount: 0 };
   const openLimit = device.valveLimits?.open ?? 4;
   const closeLimit = device.valveLimits?.close ?? 4;
-  const [limitOpen, setLimitOpen] = useState(String(openLimit));
-  const [limitClose, setLimitClose] = useState(String(closeLimit));
-  useEffect(() => { setLimitOpen(String(openLimit)); setLimitClose(String(closeLimit)); }, [openLimit, closeLimit]);
+  const limitsKey = `${device.id}:${openLimit}:${closeLimit}`;
+  const [limitDraft, setLimitDraft] = useState({ key: limitsKey, open: String(openLimit), close: String(closeLimit) });
+  const limitOpen = limitDraft.key === limitsKey ? limitDraft.open : String(openLimit);
+  const limitClose = limitDraft.key === limitsKey ? limitDraft.close : String(closeLimit);
   return (
     <section className="detail-page">
       <div className="detail-header">
@@ -89,8 +90,8 @@ export default function DeviceDetails({ device, label, onCommand, onControllerCo
           <div className="valve-daily-usage">
             <div><span>Opens left: {Math.max(0, openLimit - (usage.openCount || 0))}/{openLimit}, Closes left: {Math.max(0, closeLimit - (usage.closeCount || 0))}/{closeLimit} (simulated)</span></div>
             {isAdmin && <form className="valve-limit-editor" onSubmit={(event) => { event.preventDefault(); onUpdateLimits({ open: Number(limitOpen), close: Number(limitClose) }); }}>
-              <label>Daily open limit<input type="number" min="0" max="1000" step="1" value={limitOpen} onChange={(event) => setLimitOpen(event.target.value)} required /></label>
-              <label>Daily close limit<input type="number" min="0" max="1000" step="1" value={limitClose} onChange={(event) => setLimitClose(event.target.value)} required /></label>
+              <label>Daily open limit<input type="number" min="0" max="1000" step="1" value={limitOpen} onChange={(event) => setLimitDraft({ key: limitsKey, open: event.target.value, close: limitClose })} required /></label>
+              <label>Daily close limit<input type="number" min="0" max="1000" step="1" value={limitClose} onChange={(event) => setLimitDraft({ key: limitsKey, open: limitOpen, close: event.target.value })} required /></label>
               <button type="submit">Update Limits</button>
             </form>}
           </div>

@@ -22,18 +22,19 @@ export default function Controller({ device, label, onExecute, onRemoveAlarm, on
   const setTab = (id) => onTabChange?.(id);
   const [preview, setPreview] = useState(""),
     [notice, setNotice] = useState("Generate a command for this device to preview it here.");
-  const [deployments, setDeployments] = useState([]);
-  const [deploymentLoading, setDeploymentLoading] = useState(false);
+  const deploymentKey = `${device.id}:${tab}:${isSuperAdmin}`;
+  const [deploymentResult, setDeploymentResult] = useState({ key: null, deployments: [] });
+  const deployments = deploymentResult.key === deploymentKey ? deploymentResult.deployments : [];
+  const deploymentLoading = tab === "firmware" && isSuperAdmin && deploymentResult.key !== deploymentKey;
   useEffect(() => {
     if (tab !== "firmware" || !isSuperAdmin) return;
     let active = true;
-    setDeploymentLoading(true);
     apiRequest("/devices/" + device.id + "/firmware-deployments")
-      .then((data) => { if (active) setDeployments(data.deployments || []); })
+      .then((data) => { if (active) setDeploymentResult({ key: deploymentKey, deployments: data.deployments || [] }); })
       .catch((error) => { if (active) onNotify?.(error.message || "Unable to load firmware history.", "error"); })
       .finally(() => { if (active) setDeploymentLoading(false); });
     return () => { active = false; };
-  }, [tab, isSuperAdmin, device.id, onNotify]);
+  }, [tab, isSuperAdmin, device.id, deploymentKey, onNotify]);
   const [v, setV] = useState({
     serial: "",
     date: "",
