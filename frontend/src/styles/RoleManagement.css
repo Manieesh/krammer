@@ -3,3 +3,30 @@
 .role-reset-credential { display: grid; gap: 10px; margin: 20px 0; padding: 18px; border: 1px solid #b8b1ff; border-radius: 10px; background: #f7f6ff; }
 .role-header-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .role-reset-credential code { overflow-wrap: anywhere; padding: 12px; border-radius: 7px; background: #fff; color: #10069f; font-size: 15px; }
+
+
+/* Add User page layout refinement */
+.role-management:has(.role-user-form) .role-panel:first-of-type { padding: clamp(22px, 3vw, 34px); }
+.role-user-form { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 22px; align-items: end; max-width: 820px; }
+.role-user-form label { gap: 9px; color: #292941; font-size: 13px; font-weight: 700; }
+.role-user-form input { min-height: 48px; padding: 12px 14px; border-radius: 9px; background: #fcfcff; color: #17172b; font-size: 14px; transition: border-color .18s ease, box-shadow .18s ease, background .18s ease; }
+.role-user-form input:hover { border-color: #b9b5e8; background: #fff; }
+.role-user-form input:focus { outline: none; border-color: #10069F; background: #fff; box-shadow: 0 0 0 3px #10069f18; }
+.role-user-form button { grid-column: 1 / -1; justify-self: start; min-width: 210px; min-height: 46px; margin-top: 2px; border-radius: 9px; box-shadow: 0 5px 12px #10069f20; transition: transform .18s ease, box-shadow .18s ease, opacity .18s ease; }
+.role-user-form button:not(:disabled):hover { transform: translateY(-1px); box-shadow: 0 8px 16px #10069f25; }
+.role-user-form button:focus-visible, .role-secondary-button:focus-visible { outline: 3px solid #10069f40; outline-offset: 2px; }
+.role-panel-title { align-items: flex-start; }
+.role-panel-title > strong { display: inline-flex; align-items: center; gap: 7px; padding: 9px 12px; border: 1px solid #e1defb; border-radius: 9px; background: #f7f6ff; font-size: 12px; }
+.role-panel-title > div { min-width: 0; }
+.role-management .role-table-wrap { margin-top: 20px; }
+.role-management table { border: 1px solid #ededf4; border-radius: 10px; overflow: hidden; }
+.role-management th { background: #f8f8fc; letter-spacing: .045em; }
+.role-management td { vertical-align: middle; }
+.role-management td:last-child { white-space: nowrap; }
+.role-management td button { margin: 2px 0; }
+@media (max-width: 700px) {
+  .role-user-form { grid-template-columns: 1fr; gap: 16px; }
+  .role-user-form button { grid-column: 1; width: 100%; }
+  .role-panel-title { gap: 12px; }
+  .role-panel-title > strong { white-space: normal; }
+}
