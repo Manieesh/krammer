@@ -18,6 +18,7 @@ export default function RoleManagement({ role, user, onLogout }) {
   const [adminForm, setAdminForm] = useState(emptyAdmin);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [resetCredential, setResetCredential] = useState(null);
 
   async function load() {
     if (role === "superadmin") {
@@ -64,6 +65,7 @@ export default function RoleManagement({ role, user, onLogout }) {
   }
 
   async function toggleOrganisation(org) {
+    if (!window.confirm(`${org.status === "active" ? "Suspend" : "Activate"} ${org.name}?`)) return;
     setBusy(true); setMessage("");
     try {
       await apiRequest(`/management/organisations/${org._id}/status`, { method: "PATCH", body: JSON.stringify({ status: org.status === "active" ? "suspended" : "active" }) });
@@ -72,6 +74,7 @@ export default function RoleManagement({ role, user, onLogout }) {
     } catch (error) { setMessage(error.message); } finally { setBusy(false); }
   }
   async function toggleUser(item) {
+    if (!window.confirm(`${item.accountStatus === "active" ? "Deactivate" : "Activate"} ${item.name}'s account?`)) return;
     setBusy(true); setMessage("");
     try {
       await apiRequest(`/management/users/${item._id}/status`, { method: "PATCH", body: JSON.stringify({ status: item.accountStatus === "active" ? "disabled" : "active" }) });
@@ -79,11 +82,21 @@ export default function RoleManagement({ role, user, onLogout }) {
       await load();
     } catch (error) { setMessage(error.message); } finally { setBusy(false); }
   }
+  async function resetUserAccess(item) {
+    if (!window.confirm(`Reset sign-in access for ${item.name}? Their current sessions will end.`)) return;
+    setBusy(true); setMessage("");
+    try {
+      const data = await apiRequest(`/management/users/${item._id}/reset-access`, { method: "POST", body: JSON.stringify({}) });
+      setResetCredential({ name: item.name, password: data.temporaryPassword });
+      setMessage(data.message);
+    } catch (error) { setMessage(error.message || "Unable to reset user access."); }
+    finally { setBusy(false); }
+  }
 
   return <main className="role-management">
     <header className="role-management-header">
       <div><span className="role-management-brand">KRAMMER</span><h1>{role === "superadmin" ? "Platform Control Center" : "Organisation Admin"}</h1><p>{role === "superadmin" ? "Manage organisations and their Admin accounts." : `${organisation?.name || "Organisation"} · Manage users and organisation access · ${user?.name || "Admin"}`}</p></div>
-      <button className="role-secondary-button" onClick={onLogout}>Log out</button>
+      <div className="role-header-actions">{role === "admin" && <button className="role-secondary-button" onClick={() => navigate("/dashboard")}>Back to Dashboard</button>}<button className="role-secondary-button" onClick={() => { if (window.confirm("Sign out of Krammer?")) onLogout(); }}>Log out</button></div>
     </header>
     {message && <p className="role-message" role="status">{message}</p>}
     {role === "superadmin" ? <>
@@ -113,9 +126,10 @@ export default function RoleManagement({ role, user, onLogout }) {
         </form>
       </section>
       <section className="role-panel"><h2>Users in {organisation?.name || "Your Organisation"}</h2><div className="role-table-wrap"><table><thead><tr><th>Name</th><th>Email</th><th>Status</th><th>Action</th></tr></thead><tbody>
-        {users.map(item=><tr key={item._id}><td>{item.name}</td><td>{item.email}</td><td><span className={item.accountStatus==="active"?"role-status-active":"role-status-disabled"}>{item.accountStatus}</span></td><td><button disabled={busy} className="role-secondary-button" onClick={()=>toggleUser(item)}>{item.accountStatus==="active"?"Deactivate":"Activate"}</button></td></tr>)}
+        {users.map(item=><tr key={item._id}><td>{item.name}</td><td>{item.email}</td><td><span className={item.accountStatus==="active"?"role-status-active":"role-status-disabled"}>{item.accountStatus}</span></td><td><button disabled={busy} className="role-secondary-button" onClick={()=>toggleUser(item)}>{item.accountStatus==="active"?"Deactivate":"Activate"}</button> <button disabled={busy} className="role-secondary-button" onClick={()=>resetUserAccess(item)}>Reset Access</button></td></tr>)}
         {!users.length && <tr><td colSpan="4">No user accounts created yet.</td></tr>}
       </tbody></table></div></section>
+      {resetCredential && <section className="role-reset-credential" role="status"><strong>Temporary access for {resetCredential.name}</strong><code>{resetCredential.password}</code><p>Copy and share this password securely. It will not be shown again.</p><button className="role-secondary-button" onClick={() => setResetCredential(null)}>Close</button></section>}
     </>}
   </main>;
 }

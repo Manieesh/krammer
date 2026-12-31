@@ -86,24 +86,11 @@ function DeviceForm({ device, onSave, onClose }) {
     dialog.addEventListener("keydown", handleKeyDown);
     return () => dialog.removeEventListener("keydown", handleKeyDown);
   }, [onClose]);
-  const [deployments, setDeployments] = useState([]);
-  const [deploymentLoading, setDeploymentLoading] = useState(false);
-  useEffect(() => {
-    if (tab !== "firmware" || !isAdmin) return;
-    let active = true;
-    setDeploymentLoading(true);
-    apiRequest("/devices/" + device.id + "/firmware-deployments")
-      .then((data) => { if (active) setDeployments(data.deployments || []); })
-      .catch((error) => { if (active) onNotify?.(error.message || "Unable to load firmware history.", "error"); })
-      .finally(() => { if (active) setDeploymentLoading(false); });
-    return () => { active = false; };
-  }, [tab, isAdmin, device.id]);
   const [v, setV] = useState({
     name: device?.name || "",
     hardwareId: device?.hardwareId || "",
     sim: device?.sim || "",
     online: String(device?.online ?? false),
-    open: String(device?.open ?? false),
   });
   const set = (k, x) => setV((s) => ({ ...s, [k]: x }));
   return (
@@ -112,7 +99,7 @@ function DeviceForm({ device, onSave, onClose }) {
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            onSave({ ...v, online: v.online === "true", open: v.open === "true" });
+            onSave({ ...v, online: v.online === "true" });
           }}
         >
           <div className="dialog-heading">
@@ -160,15 +147,6 @@ function DeviceForm({ device, onSave, onClose }) {
               ["true", "Online"],
             ]}
           />
-          <Select
-            label="Simulated valve status"
-            value={v.open}
-            onChange={(x) => set("open", x)}
-            options={[
-              ["false", "CLOSED"],
-              ["true", "OPEN"],
-            ]}
-          />
           <div className="dialog-actions">
             <button type="button" className="dialog-cancel" onClick={onClose}>
               Cancel
@@ -181,10 +159,23 @@ function DeviceForm({ device, onSave, onClose }) {
   );
 }
 
-function Controller({ device, label, onExecute, onNightModeToggle, onNotify, nightModeSaving, isAdmin }) {
-  const [tab, setTab] = useState(isAdmin ? "configuration" : "operations"),
-    [preview, setPreview] = useState(""),
+function Controller({ device, label, onExecute, onRemoveAlarm, onNightModeToggle, onNotify, nightModeSaving, isAdmin, activeTab, onTabChange }) {
+  const tab = isAdmin ? activeTab : "operations";
+  const setTab = (id) => onTabChange?.(id);
+  const [preview, setPreview] = useState(""),
     [notice, setNotice] = useState("Generate a command for this device to preview it here.");
+  const [deployments, setDeployments] = useState([]);
+  const [deploymentLoading, setDeploymentLoading] = useState(false);
+  useEffect(() => {
+    if (tab !== "firmware" || !isAdmin) return;
+    let active = true;
+    setDeploymentLoading(true);
+    apiRequest("/devices/" + device.id + "/firmware-deployments")
+      .then((data) => { if (active) setDeployments(data.deployments || []); })
+      .catch((error) => { if (active) onNotify?.(error.message || "Unable to load firmware history.", "error"); })
+      .finally(() => { if (active) setDeploymentLoading(false); });
+    return () => { active = false; };
+  }, [tab, isAdmin, device.id, onNotify]);
   const [v, setV] = useState({
     serial: "",
     date: "",
@@ -197,8 +188,6 @@ function Controller({ device, label, onExecute, onNightModeToggle, onNotify, nig
     weekdayEnabled: "0",
     alarmWeekday: "0",
     shutdown: "1",
-    slot: "1",
-    mobile: "",
     firmwareUrl: "",
     firmwareVersion: "",
     firmwareSha256: "",
@@ -401,18 +390,15 @@ function Controller({ device, label, onExecute, onNightModeToggle, onNotify, nig
             <p>Configure scheduled alarms or review their settings.</p>
           </div>
           <div className="feature-grid">
+            <article className="feature-card saved-alarm-list">
+              <h3>Saved Alarm Schedules</h3>
+              {(device.alarms || []).length ? device.alarms.map((alarm) => <div className="saved-alarm-row" key={alarm.alarmNumber}>
+                <div><strong>Alarm {alarm.alarmNumber} · {alarm.enabled ? "Enabled" : "Disabled"}</strong><span>{String(alarm.hour).padStart(2, "0")}:{String(alarm.minute).padStart(2, "0")} · {alarm.weekdayEnabled ? days[alarm.weekday] : "Every day"} · Valve {alarm.valveState ? "open" : "closed"}</span></div>
+                <div className="saved-alarm-actions"><button type="button" onClick={() => { set("alarm", String(alarm.alarmNumber)); set("enabled", alarm.enabled ? "1" : "0"); set("valve", String(alarm.valveState)); set("alarmTime", String(alarm.hour).padStart(2, "0") + ":" + String(alarm.minute).padStart(2, "0")); set("weekdayEnabled", String(alarm.weekdayEnabled)); set("alarmWeekday", String(alarm.weekday)); }}>Edit</button><button type="button" onClick={() => onExecute?.("", "alarm", { alarm: String(alarm.alarmNumber), enabled: alarm.enabled ? "0" : "1", valve: String(alarm.valveState), alarmTime: String(alarm.hour).padStart(2, "0") + ":" + String(alarm.minute).padStart(2, "0"), weekdayEnabled: String(alarm.weekdayEnabled), alarmWeekday: String(alarm.weekday) })}>{alarm.enabled ? "Disable" : "Enable"}</button><button type="button" className="danger" onClick={() => onRemoveAlarm?.(alarm)}>Remove</button></div>
+              </div>) : <p className="feature-note">No saved alarms. Add one below; up to three are supported.</p>}
+            </article>
             {!isAdmin && (
               <div className="feature-column">
-                {card(
-                  "04",
-                  "Shutdown Controller",
-                  "Enable or disable shutdown mode.",
-                  "shutdown",
-                  sel("Shutdown mode", "shutdown", [
-                    ["1", "Enable shutdown"],
-                    ["0", "Disable shutdown"],
-                  ])
-                )}
                 {card(
                   "08",
                   "Get Alarm Information",
@@ -454,7 +440,7 @@ function Controller({ device, label, onExecute, onNightModeToggle, onNotify, nig
         <section className="controller-panel">
           <div className="panel-heading">
             <h3>Controller Actions</h3>
-            <p>Manage controller operation and authorised mobile users.</p>
+            <p>Manage controller operation and scheduled shutdown.</p>
           </div>
           <div className="night-mode-card">
             <div className="night-mode-copy">
@@ -481,16 +467,6 @@ function Controller({ device, label, onExecute, onNightModeToggle, onNotify, nig
           </div>
           <div className="feature-grid">
             {card(
-              "04",
-              "Shutdown Controller",
-              "Enable or disable shutdown mode.",
-              "shutdown",
-              sel("Shutdown mode", "shutdown", [
-                ["1", "Enable shutdown"],
-                ["0", "Disable shutdown"],
-              ])
-            )}
-            {card(
               "05",
               "Clear All Messages",
               "Clear SMS messages stored by the controller.",
@@ -500,49 +476,9 @@ function Controller({ device, label, onExecute, onNightModeToggle, onNotify, nig
               </label>
             )}
             {card(
-              "06",
-              "Add Mobile Number",
-              "Add an authorised controller mobile number.",
-              "add",
-              <>
-                {sel("User slot", "slot", [
-                  ["1", "User 1"],
-                  ["2", "User 2"],
-                  ["3", "User 3"],
-                  ["4", "User 4"],
-                  ["5", "User 5"],
-                ])}
-                {inp("Mobile number", "mobile", "tel", {
-                  required: true,
-                  inputMode: "numeric",
-                  pattern: "[0-9]{10}",
-                  maxLength: 10,
-                  placeholder: "10-digit number",
-                })}
-              </>
-            )}
-            {card(
-              "07",
-              "Delete Mobile Number",
-              "Remove a registered controller user.",
-              "delete",
-              <>
-                {sel("User slot", "slot", [
-                  ["1", "User 1"],
-                  ["2", "User 2"],
-                  ["3", "User 3"],
-                  ["4", "User 4"],
-                  ["5", "User 5"],
-                ])}
-                <label className="confirm-line">
-                  <input type="checkbox" required /> I confirm deleting this user.
-                </label>
-              </>
-            )}
-            {card(
               "09",
               "Get Controller Information",
-              "Retrieve serial number and registered mobile numbers.",
+              "Retrieve controller identity and firmware status.",
               "info",
               <p className="feature-note">
                 The controller response will be displayed after backend integration.
@@ -599,7 +535,7 @@ function Controller({ device, label, onExecute, onNightModeToggle, onNotify, nig
   );
 }
 
-function Details({ device, label, onBack, onCommand, onControllerCommand, onUpdateLimits, onNightModeToggle, onNotify, nightModeSaving, busy, result, isAdmin }) {
+function Details({ device, label, onBack, onCommand, onControllerCommand, onRemoveAlarm, onUpdateLimits, onNightModeToggle, onNotify, nightModeSaving, busy, result, isAdmin, controllerTab, onControllerTabChange }) {
   const [showAllActivity, setShowAllActivity] = useState(false);
   const today = getLocalDateKey();
   const usage = device.valveUsage?.date === today ? device.valveUsage : { openCount: 0, closeCount: 0 };
@@ -684,7 +620,7 @@ function Details({ device, label, onBack, onCommand, onControllerCommand, onUpda
               disabled={!device.online || busy || device.open || (usage.openCount || 0) >= openLimit}
               onClick={() => onCommand("open")}
             >
-              ＋ <span>OPEN VALVE</span>
+              ï¼‹ <span>OPEN VALVE</span>
             </button>
             <button
               className="command-btn close-command"
@@ -696,7 +632,7 @@ function Details({ device, label, onBack, onCommand, onControllerCommand, onUpda
           </div>
         </article>
       </div>
-      <Controller device={device} label={label} onExecute={onControllerCommand} onNightModeToggle={onNightModeToggle} onNotify={onNotify} nightModeSaving={nightModeSaving} isAdmin={isAdmin} />
+      <Controller device={device} label={label} onExecute={onControllerCommand} onRemoveAlarm={onRemoveAlarm} onNightModeToggle={onNightModeToggle} onNotify={onNotify} nightModeSaving={nightModeSaving} isAdmin={isAdmin} activeTab={controllerTab} onTabChange={onControllerTabChange} />
       <article className="detail-card command-response">
         <div className="response-heading">
           <h2>Command Simulation Result</h2>
@@ -750,14 +686,18 @@ function Details({ device, label, onBack, onCommand, onControllerCommand, onUpda
 }
 
 export default function IoTDashboard({ user, onLogout }) {
-  const initialDeviceId = (() => {
-    const match = window.location.pathname.match(/^\/dashboard\/devices\/([^/]+)$/);
-    return match ? decodeURIComponent(match[1]) : null;
+  const route = (() => {
+    const match = window.location.pathname.match(/^\/dashboard\/devices\/([^/]+)(?:\/(configuration|alarm|controller|firmware))?$/);
+    if (match) return { page: "device", deviceId: decodeURIComponent(match[1]), section: match[2] || "configuration" };
+    const isAdminRole = user?.role === "admin" || user?.role === "superadmin";
+    const pageByPath = { "/dashboard": (isAdminRole ? "admin" : "dashboard"), "/dashboard/manage-devices": isAdminRole ? "manage" : "dashboard", "/dashboard/commands": "history", "/dashboard/sms-gateway": isAdminRole ? "gateway" : "dashboard" };
+    return { page: pageByPath[window.location.pathname] || (user?.role === "admin" || user?.role === "superadmin" ? "admin" : "dashboard"), deviceId: null };
   })();
   const [devices, setDevices] = useState([]),
-    [page, setPage] = useState(initialDeviceId ? "device" : (user?.role === "admin" || user?.role === "superadmin" ? "admin" : "dashboard")),
-    [deviceReturnPage, setDeviceReturnPage] = useState("dashboard"),
-    [selectedId, setSelectedId] = useState(initialDeviceId),
+    [page, setPage] = useState(route.page),
+    [deviceReturnPage, setDeviceReturnPage] = useState("/dashboard"),
+    [selectedId, setSelectedId] = useState(route.deviceId),
+    [controllerTab, setControllerTab] = useState(route.section || "configuration"),
     [filter, setFilter] = useState("all"),
     [search, setSearch] = useState(""),
     [manageSearch, setManageSearch] = useState(""),
@@ -784,6 +724,7 @@ export default function IoTDashboard({ user, onLogout }) {
     [changePinBusy, setChangePinBusy] = useState(false),
     [operationConfirmation, setOperationConfirmation] = useState(null),
     [siteNotification, setSiteNotification] = useState(null);
+  const [gateway, setGateway] = useState(null), [gatewayForm, setGatewayForm] = useState({ apiKey: "", apiSecret: "", senderId: "", endpoint: "" }), [gatewayBusy, setGatewayBusy] = useState(false), [historyRows, setHistoryRows] = useState([]), [accountSummary, setAccountSummary] = useState(null);
   const confirmationResolverRef = useRef(null);
 
   function notify(message, type = "success") {
@@ -1047,31 +988,72 @@ export default function IoTDashboard({ user, onLogout }) {
   }
   useEffect(() => {
     const syncDeviceRoute = (event) => {
-      const match = window.location.pathname.match(/^\/dashboard\/devices\/([^/]+)$/);
+      const match = window.location.pathname.match(/^\/dashboard\/devices\/([^/]+)(?:\/(configuration|alarm|controller|firmware))?$/);
       if (match) {
         setSelectedId(decodeURIComponent(match[1]));
+        setDeviceReturnPage(event.state?.krammerReturnPath || "/dashboard");
+        setControllerTab(match[2] || "configuration");
         setPage("device");
       } else if (window.location.pathname === "/dashboard") {
         setSelectedId(null);
-        const returnPage = event.state?.krammerReturnPage === "admin" ? "admin" : "dashboard";
-        setPage(returnPage);
-        setDeviceReturnPage(returnPage);
+        setPage(user?.role === "admin" || user?.role === "superadmin" ? "admin" : "dashboard");
+      } else {
+        const pages = { "/dashboard/manage-devices": hasOrganisationAdminRole ? "manage" : "dashboard", "/dashboard/commands": "history", "/dashboard/sms-gateway": hasOrganisationAdminRole ? "gateway" : "dashboard" };
+        if (pages[window.location.pathname]) { setSelectedId(null); setPage(pages[window.location.pathname]); }
       }
     };
     window.addEventListener("popstate", syncDeviceRoute);
     return () => window.removeEventListener("popstate", syncDeviceRoute);
-  }, []);
+  }, [user?.role, hasOrganisationAdminRole]);
+
+  function goTo(path, nextPage) {
+    navigate(path);
+    setSelectedId(null);
+    setPage(nextPage);
+  }
+  function goDeviceSection(section) {
+    const target = selectedId || devices[0]?.id;
+    if (!target) { goTo("/dashboard/manage-devices", "manage"); return; }
+    const returnPath = window.history.state?.krammerReturnPath || (page === "device" ? "/dashboard" : window.location.pathname);
+    navigate(`/dashboard/devices/${encodeURIComponent(target)}/${section}`, { state: { krammerReturnPath: returnPath } });
+    setSelectedId(target);
+    setControllerTab(section);
+    setPage("device");
+  }
+
+  useEffect(() => {
+    if (!hasOrganisationAdminRole) return;
+    apiRequest("/management/users").then(setAccountSummary).catch(() => {});
+  }, [hasOrganisationAdminRole]);
+  useEffect(() => {
+    if (page === "history" || page === "admin" || page === "dashboard") apiRequest("/devices/commands").then((data) => setHistoryRows(data.commands || [])).catch((error) => notify(error.message, "error"));
+    if (page === "gateway" && hasOrganisationAdminRole) apiRequest("/gateway").then((data) => { setGateway(data); setGatewayForm({ apiKey: "", apiSecret: "", senderId: data.credentials?.senderId || "", endpoint: data.credentials?.endpoint || "" }); }).catch((error) => notify(error.message, "error"));
+  }, [page, hasOrganisationAdminRole]);
+
+  async function saveGateway(event) {
+    event.preventDefault();
+    const accepted = await confirmOperation("Save Airtel IQ settings?", "These settings will be encrypted for this organisation. Gateway delivery remains simulated.");
+    if (!accepted) return;
+    setGatewayBusy(true);
+    try { const data = await apiRequest("/gateway", { method: "PUT", body: JSON.stringify(gatewayForm) }); setGateway({ ...gateway, configured: true, setupStatus: "Credentials saved · simulation only" }); notify(data.message); }
+    catch (error) { notify(error.message, "error"); }
+    finally { setGatewayBusy(false); }
+  }
 
   function openDevice(id) {
-    const returnPage = page === "admin" || page === "manage" ? "admin" : "dashboard";
-    setDeviceReturnPage(returnPage);
-    window.history.replaceState({ ...(window.history.state || {}), krammerReturnPage: returnPage }, "", "/dashboard");
-    window.history.pushState({ krammerDevice: true }, "", "/dashboard/devices/" + encodeURIComponent(id));
+    const returnPath = window.location.pathname;
+    setDeviceReturnPage(returnPath);
+    window.history.pushState({ ...(window.history.state || {}), krammerRoute: true, krammerReturnPath: returnPath }, "", "/dashboard/devices/" + encodeURIComponent(id));
     setSelectedId(id);
+    setControllerTab("configuration");
     setResult(null);
     setBusy(false);
     setPage("device");
     scrollTo(0, 0);
+  }
+  function openControllerTab(tab) {
+    setControllerTab(tab);
+    if (selectedId) navigate(`/dashboard/devices/${encodeURIComponent(selectedId)}/${tab}`);
   }
   async function updateValveLimits(limits) {
     if (!selected) return;
@@ -1086,6 +1068,16 @@ export default function IoTDashboard({ user, onLogout }) {
       setDevices((current) => current.map((d) => d.id === saved.id ? saved : d));
       notify("Daily valve limits updated.");
     } catch (error) { notify(error.message || "Unable to update valve limits.", "error"); }
+  }
+  async function removeAlarm(alarm) {
+    if (!selected) return;
+    const accepted = await confirmOperation("Remove Alarm?", `Remove Alarm ${alarm.alarmNumber} from ${label(selected)}? This only updates saved simulation settings.`);
+    if (!accepted) return;
+    try {
+      const data = await apiRequest(`/devices/${selected.id}/alarms/${alarm.alarmNumber}`, { method: "DELETE" });
+      setDevices((current) => current.map((device) => device.id === selected.id ? { ...device, alarms: data.alarms } : device));
+      notify(data.message || "Alarm removed.");
+    } catch (error) { notify(error.message || "Unable to remove alarm.", "error"); }
   }
   async function updateNightMode(enabled) {
     if (!selected) return;
@@ -1120,7 +1112,15 @@ export default function IoTDashboard({ user, onLogout }) {
         method: "POST",
         body: JSON.stringify({ commandType: action === "open" ? "VALVE_OPEN" : "VALVE_CLOSE", parameters: {} }),
       });
+      if (data.device) {
+        const updatedDevice = mapApiDevice(data.device);
+        setDevices((current) => current.map((device) => device.id === updatedDevice.id ? updatedDevice : device));
+      }
       const command = data.command.commandPayload;
+      if (data.device) {
+        const updatedDevice = mapApiDevice(data.device);
+        setDevices((current) => current.map((device) => device.id === updatedDevice.id ? updatedDevice : device));
+      }
       setResult({
         processing: "Validated · Simulation only",
         outgoingSms: "Not transmitted · simulation only",
@@ -1149,7 +1149,7 @@ export default function IoTDashboard({ user, onLogout }) {
 
   async function simulateControllerCommand(_previewCommand, feature, values = {}) {
     if (!selected) return;
-    const customerFeatures = new Set(["alarminfo", "shutdown", "alarm"]);
+    const customerFeatures = new Set(["alarminfo", "alarm"]);
     if (!customerFeatures.has(feature) && !hasAdminAccess) {
       setAdminPin("");
       setCurrentPassword("");
@@ -1202,8 +1202,6 @@ export default function IoTDashboard({ user, onLogout }) {
       alarm: "ALARM_UPDATE",
       shutdown: "SHUTDOWN_UPDATE",
       clear: "CLEAR_MESSAGES",
-      add: "ADD_AUTHORIZED_NUMBER",
-      delete: "DELETE_AUTHORIZED_NUMBER",
       alarminfo: "ALARM_INFO",
       info: "CONTROLLER_INFO",
     };
@@ -1234,29 +1232,23 @@ export default function IoTDashboard({ user, onLogout }) {
             }
           : feature === "shutdown"
             ? { enabled: values.shutdown === "1" }
-            : feature === "add"
-            ? { mobileNumber: values.mobile, slot: Number(values.slot) }
-            : feature === "delete"
-              ? { slot: Number(values.slot) }
-              : {};
+            : {};
     const featureLabels = {
       serial: "Update Serial Number", time: "Update Controller Clock", alarm: "Save Alarm Settings",
       shutdown: "Update Shutdown Setting", clear: "Clear Controller Messages",
-      add: "Add Authorized Mobile Number", delete: "Delete Authorized Mobile Number",
       alarminfo: "Request Alarm Information", info: "Request Controller Information",
     };
-    const extra = feature === "add"
-      ? " This may overwrite the currently registered number in User " + values.slot + "."
-      : feature === "delete"
-        ? " This removes the authorized number assigned to User " + values.slot + "."
-        : "";
-    const accepted = await confirmOperation(featureLabels[feature] || "Confirm Controller Operation?", "Proceed with " + (featureLabels[feature] || "this controller operation").toLowerCase() + " for " + label(selected) + "?" + extra);
+    const accepted = await confirmOperation(featureLabels[feature] || "Confirm Controller Operation?", "Proceed with " + (featureLabels[feature] || "this controller operation").toLowerCase() + " for " + label(selected) + "?");
     if (!accepted) return;
     try {
       const data = await apiRequest("/devices/" + selected.id + "/commands", {
         method: "POST",
         body: JSON.stringify({ commandType, parameters }),
       });
+      if (data.device) {
+        const updatedDevice = mapApiDevice(data.device);
+        setDevices((current) => current.map((device) => device.id === updatedDevice.id ? updatedDevice : device));
+      }
       const command = data.command.commandPayload;
       setResult({
         processing: "Validated · Simulation only",
@@ -1316,11 +1308,26 @@ export default function IoTDashboard({ user, onLogout }) {
           <div><strong>KRAMMER</strong><span>DEVICE MANAGEMENT</span></div>
         </div>
         <nav className="krammer-role-navigation" aria-label="Account mode">
+          <div className="org-admin-nav" aria-label="Organisation pages">
+            <button type="button" className={page === "dashboard" || page === "admin" ? "active" : ""} onClick={() => goTo("/dashboard", hasOrganisationAdminRole ? "admin" : "dashboard")}>Dashboard</button>
+            {hasOrganisationAdminRole && <button type="button" className={page === "manage" ? "active" : ""} onClick={() => goTo("/dashboard/manage-devices", "manage")}>Manage Devices</button>}
+            {hasOrganisationAdminRole && <>
+              <button type="button" className={page === "device" && controllerTab === "controller" ? "active" : ""} onClick={() => goDeviceSection("controller")}>Device Control</button>
+              <button type="button" className={page === "device" && controllerTab === "configuration" ? "active" : ""} onClick={() => goDeviceSection("configuration")}>Controller Configuration</button>
+              <button type="button" className={page === "device" && controllerTab === "alarm" ? "active" : ""} onClick={() => goDeviceSection("alarm")}>Alarms</button>
+              <button type="button" className={page === "device" && controllerTab === "firmware" ? "active" : ""} onClick={() => goDeviceSection("firmware")}>Firmware</button>
+            </>}
+            <button type="button" className={page === "history" ? "active" : ""} onClick={() => goTo("/dashboard/commands", "history")}>Command History</button>
+            {hasOrganisationAdminRole && <>
+              <button type="button" className={page === "gateway" ? "active" : ""} onClick={() => goTo("/dashboard/sms-gateway", "gateway")}>SMS Gateway</button>
+              <button type="button" className={window.location.pathname === "/admin/users" ? "active" : ""} onClick={() => navigate("/admin/users")}>User Accounts</button>
+            </>}
+          </div>
           {page === "device" && (
             <button
               type="button"
               className="back-dashboard-nav"
-              onClick={() => navigate("/dashboard", { state: { krammerReturnPage: deviceReturnPage } })}
+              onClick={() => navigate(deviceReturnPage, { replace: true })}
             >
               ← Back to Dashboard
             </button>
@@ -1457,6 +1464,9 @@ export default function IoTDashboard({ user, onLogout }) {
                   <b>{devices.filter((d) => !d.online).length}</b>
                   <span>Simulated offline</span>
                 </article>
+                <article><small>Simulated Open Valves</small><b>{devices.filter((d) => d.open).length}</b><span>Controller status simulation</span></article>
+                <article><small>Enabled Alarms</small><b>{devices.reduce((total, d) => total + (d.alarms || []).filter((alarm) => alarm.enabled).length, 0)}</b><span>Saved alarm schedules</span></article>
+                {hasOrganisationAdminRole && <article><small>User Accounts</small><b>{accountSummary?.totalCount ?? "—"} / 5</b><span>{accountSummary?.activeCount ?? 0} active · {accountSummary?.remaining ?? 5} slots left</span></article>}
               </div>
               <div className="devices-toolbar">
                 <div>
@@ -1516,6 +1526,7 @@ export default function IoTDashboard({ user, onLogout }) {
                   </article>
                 ))}
               </div>
+              <section className="dashboard-recent-activity"><h2>Recent Activity <span>SIMULATION ONLY</span></h2>{historyRows.slice(0, 5).length ? historyRows.slice(0, 5).map((entry) => <div className="dashboard-activity-row" key={entry._id}><strong>{entry.commandType}</strong><span>{entry.userName} · {entry.deviceName}</span><time>{formatDeviceDate(entry.createdAt)}</time><small>{entry.status}</small></div>) : <p>No recent controller activity.</p>}</section>
             </section>
           </div>
         )}
@@ -1526,7 +1537,7 @@ export default function IoTDashboard({ user, onLogout }) {
                 <h1>Device Overview</h1>
                 <p>Monitor simulated devices, telemetry and valve status across the fleet.</p>
               </div>
-              <div className="dashboard-header-actions">                <button type="button" className="admin-manage-devices-btn" onClick={() => { setPage("manage"); setAccountOpen(false); }}>Manage Devices</button>
+              <div className="dashboard-header-actions">                <button type="button" className="admin-manage-devices-btn" onClick={() => { goTo("/dashboard/manage-devices", "manage"); setAccountOpen(false); }}>Manage Devices</button>
                 <div className="dashboard-search">
                   <input
                     type="search"
@@ -1651,7 +1662,7 @@ export default function IoTDashboard({ user, onLogout }) {
               </div>
               <div className="dashboard-header-actions">
                 <button type="button" className="add-device-btn" onClick={(event) => openDeviceForm({}, event)}>
-                  ＋ Add Device
+                  ï¼‹ Add Device
                 </button>
                 <div className="iot-account-wrap">
                   <button
@@ -1799,19 +1810,28 @@ export default function IoTDashboard({ user, onLogout }) {
             </section>
           </section>
         )}
+        {page === "history" && (
+          <section className="manage-devices-page"><header className="dashboard-header"><div className="dashboard-heading"><h1>Command History</h1><p>Organisation command audit · simulated operations only.</p></div></header><section className="content dashboard-content"><div className="manage-table-card"><div className="table-scroll"><table className="manage-table"><thead><tr><th>When</th><th>Who</th><th>Device</th><th>Action</th><th>Result</th></tr></thead><tbody>{historyRows.map((item) => <tr key={item._id}><td>{formatDeviceDate(item.createdAt)}</td><td>{item.userName || "Unknown"}</td><td>{item.deviceName} · {item.hardwareId}</td><td>{item.commandType}</td><td>{item.status} · simulation</td></tr>)}{!historyRows.length && <tr><td colSpan="5">No command history yet.</td></tr>}</tbody></table></div></div></section></section>
+        )}
+        {page === "gateway" && hasOrganisationAdminRole && (
+          <section className="manage-devices-page"><header className="dashboard-header"><div className="dashboard-heading"><h1>SMS Gateway</h1><p>Organisation Airtel IQ settings · simulated delivery only.</p></div></header><section className="content dashboard-content"><div className="manage-table-card gateway-admin-panel"><h2>Airtel IQ Setup</h2><p role="status">Setup status: {gateway?.setupStatus || "Loading…"}</p><p className="gateway-simulation-note">SIMULATION ONLY · Saving credentials does not send SMS or connect to Airtel IQ.</p><form onSubmit={saveGateway}><Input label="API key" type="password" value={gatewayForm.apiKey} onChange={(value) => setGatewayForm((old) => ({ ...old, apiKey: value }))} required={!gateway?.configured} minLength="8" placeholder={gateway?.configured ? "Saved securely · leave blank to keep current key" : "Enter API key"} autoComplete="off"/><Input label="API secret (optional)" type="password" value={gatewayForm.apiSecret} onChange={(value) => setGatewayForm((old) => ({ ...old, apiSecret: value }))} autoComplete="off"/><Input label="Sender ID (optional)" value={gatewayForm.senderId} onChange={(value) => setGatewayForm((old) => ({ ...old, senderId: value }))}/><Input label="HTTPS endpoint (optional)" value={gatewayForm.endpoint} onChange={(value) => setGatewayForm((old) => ({ ...old, endpoint: value }))} type="url"/><div className="dialog-actions"><button className="add-device-btn" disabled={gatewayBusy}>{gatewayBusy ? "Saving…" : "Save Settings"}</button></div></form></div></section></section>
+        )}
         {page === "device" && selected && (
           <Details
             device={selected}
             label={label(selected)}
-            onBack={() => navigate("/dashboard", { state: { krammerReturnPage: deviceReturnPage } })}
+            onBack={() => navigate(deviceReturnPage, { replace: true })}
             onCommand={sendCommand}
             onControllerCommand={simulateControllerCommand}
+            onRemoveAlarm={removeAlarm}
             onUpdateLimits={updateValveLimits}
             onNightModeToggle={updateNightMode}
             nightModeSaving={nightModeSaving}
             busy={busy}
             result={result}
-            isAdmin={hasAdminAccess}
+            isAdmin={hasOrganisationAdminRole}
+            controllerTab={controllerTab}
+            onControllerTabChange={openControllerTab}
             onNotify={notify}
           />
         )}

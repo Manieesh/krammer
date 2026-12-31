@@ -11,8 +11,8 @@ const customerAllowedCommands = new Set([
   "VALVE_OPEN",
   "VALVE_CLOSE",
   "VALVE_STATUS",
-  "ALARM_INFO",
   "ALARM_UPDATE",
+  "ALARM_INFO",
 ]);
 
 export function buildControllerCommand(commandType, parameters = {}) {
@@ -57,8 +57,8 @@ export function buildControllerCommand(commandType, parameters = {}) {
     const minute = Number(parameters.minute);
     const weekdayEnabled = Number(parameters.weekdayEnabled);
     const weekday = Number(parameters.weekday);
-    if (!Number.isInteger(alarmNumber) || alarmNumber < 1 || alarmNumber > 4) {
-      throw new Error("Alarm number must be between 1 and 4.");
+    if (!Number.isInteger(alarmNumber) || alarmNumber < 1 || alarmNumber > 3) {
+      throw new Error("Alarm number must be between 1 and 3.");
     }
     if (typeof enabled !== "boolean") {
       throw new Error("Alarm status must be enabled or disabled.");
@@ -71,26 +71,6 @@ export function buildControllerCommand(commandType, parameters = {}) {
     return "*SETALARM," + alarmNumber + "," + (enabled ? 1 : 0) + "," + valveState + "," +
       String(hour).padStart(2, "0") + "," + String(minute).padStart(2, "0") + "," +
       weekdayEnabled + "," + weekday + ",$";
-  }
-
-  if (commandType === "ADD_AUTHORIZED_NUMBER") {
-    const mobile = String(parameters.mobileNumber || "");
-    const slot = Number(parameters.slot);
-    if (!/^[0-9]{10}$/.test(mobile)) {
-      throw new Error("Authorised mobile number must contain exactly 10 digits.");
-    }
-    if (!Number.isInteger(slot) || slot < 1 || slot > 5) {
-      throw new Error("User slot must be a number between 1 and 5.");
-    }
-    return "*ADDCTRL," + slot + "," + mobile + ",$";
-  }
-
-  if (commandType === "DELETE_AUTHORIZED_NUMBER") {
-    const slot = Number(parameters.slot);
-    if (!Number.isInteger(slot) || slot < 1 || slot > 5) {
-      throw new Error("User slot must be a number between 1 and 5.");
-    }
-    return "*DELCTRL," + slot + ",$";
   }
 
   const payload = fixedCommands[commandType];

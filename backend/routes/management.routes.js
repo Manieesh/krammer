@@ -1,5 +1,6 @@
 import { Router } from "express";
 import bcrypt from "bcryptjs";
+import crypto from "node:crypto";
 import { z } from "zod";
 import User from "../models/User.js";
 import Organisation from "../models/Organisation.js";
@@ -219,6 +220,18 @@ router.patch("/users/:id/status", requireActiveAdminWorkspace, csrfSynchronisedP
       await user.save();
     }
     return res.json({ success: true, message: "User status updated.", user: { id: user._id, accountStatus: user.accountStatus } });
+  } catch (error) { return next(error); }
+});
+
+router.post("/users/:id/reset-access", requireActiveAdminWorkspace, csrfSynchronisedProtection, async (req, res, next) => {
+  try {
+    const user = await User.findOne({ _id: req.params.id, organisationId: req.organisationId, role: "user" });
+    if (!user) return res.status(404).json({ success: false, message: "User account not found in your organisation." });
+    const temporaryPassword = crypto.randomBytes(24).toString("base64url");
+    user.passwordHash = await bcrypt.hash(temporaryPassword, 12);
+    user.sessionVersion = (user.sessionVersion || 0) + 1;
+    await user.save();
+    return res.json({ success: true, message: "Access reset. Share this temporary password securely; it is shown only once.", temporaryPassword });
   } catch (error) { return next(error); }
 });
 

@@ -20,7 +20,6 @@ const createDeviceSchema = z.object({
   hardwareId: z.string().trim().toUpperCase().regex(/^[A-Z0-9]{10}$/, "Serial ID must contain exactly 10 letters and numbers."),
   sim: z.string().trim().regex(/^\+?[1-9][0-9]{7,14}$/, "Enter a valid SIM number with 8 to 15 digits, optionally starting with +."),
   online: z.boolean().optional().default(false),
-  open: z.boolean().optional().default(false),
 });
 
 const updateDeviceSchema = z.object({
@@ -28,14 +27,12 @@ const updateDeviceSchema = z.object({
   hardwareId: z.string().trim().toUpperCase().regex(/^[A-Z0-9]{10}$/, "Serial ID must contain exactly 10 letters and numbers.").optional(),
   sim: z.string().trim().regex(/^\+?[1-9][0-9]{7,14}$/, "Enter a valid SIM number with 8 to 15 digits, optionally starting with +.").optional(),
   online: z.boolean().optional(),
-  open: z.boolean().optional(),
 }).refine((value) => Object.keys(value).length > 0);
 
 const commandSchema = z.object({
   commandType: z.enum([
     "VALVE_OPEN", "VALVE_CLOSE", "VALVE_STATUS", "SERIAL_UPDATE", "CLOCK_UPDATE",
     "ALARM_UPDATE", "SHUTDOWN_UPDATE", "CLEAR_MESSAGES",
-    "ADD_AUTHORIZED_NUMBER", "DELETE_AUTHORIZED_NUMBER",
     "ALARM_INFO", "CONTROLLER_INFO",
   ]),
   parameters: z.record(z.string(), z.unknown()).optional().default({}),
@@ -52,6 +49,13 @@ const getIndiaDateKey = () => {
 
 
 // GET /api/devices
+router.get("/commands", async (req, res, next) => {
+  try {
+    const commands = await DeviceCommand.find({ organisationId: req.organisationId }).sort({ createdAt: -1 }).limit(100).lean();
+    return res.json({ success: true, commands });
+  } catch (error) { next(error); }
+});
+
 router.get("/", async (req, res, next) => {
   try {
     if (!req.organisationId) return res.status(403).json({ success: false, code: "ORGANISATION_SETUP_REQUIRED", message: "Your account must belong to an active organisation." });
@@ -252,6 +256,9 @@ router.post("/:id/commands", csrfSynchronisedProtection, async (req, res, next) 
 
     const { commandType, parameters } = validation.data;
     const hasValidAdminAccess = req.user.role === "admin" || req.user.role === "superadmin";
+    if (["SHUTDOWN_UPDATE", "SERIAL_UPDATE", "CLOCK_UPDATE", "CLEAR_MESSAGES"].includes(commandType) && !hasValidAdminAccess) {
+      return res.status(403).json({ success: false, code: "ADMIN_ACCESS_REQUIRED", message: "Only an organisation Admin can change controller settings." });
+    }
     if ((commandType === "VALVE_OPEN" || commandType === "VALVE_CLOSE") && device.nightModeEnabled !== false) {
       const istParts = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date());
       const ist = Object.fromEntries(istParts.map(({ type, value }) => [type, value]));
@@ -273,7 +280,7 @@ router.post("/:id/commands", csrfSynchronisedProtection, async (req, res, next) 
       if (!Number.isInteger(alarmNumber) || alarmNumber < 1 || alarmNumber > 3) {
         return res.status(403).json({ success: false, code: "ALARM_SLOT_LIMIT", message: "A maximum of three alarms can be configured per controller." });
       }
-      if (device.nightModeEnabled !== false) {
+      if (device.nightModeEnabled !== false && parameters.enabled === true) {
         const alarmHour = Number(parameters.hour);
         if (Number.isInteger(alarmHour) && (alarmHour >= 22 || alarmHour < 4)) {
           return res.status(403).json({ success: false, code: "NIGHT_MODE_ACTIVE", message: "Night Mode blocks scheduled valve operations between 10:00 PM and 4:00 AM IST." });
@@ -286,6 +293,57 @@ router.post("/:id/commands", csrfSynchronisedProtection, async (req, res, next) 
       commandPayload = buildControllerCommand(commandType, parameters);
     } catch (error) {
       return res.status(400).json({ success: false, code: "COMMAND_NOT_SUPPORTED", message: error.message });
+    }
+
+    if (commandType === "ALARM_UPDATE") {
+      const alarmNumber = Number(parameters.alarmNumber);
+      const alarm = {
+        alarmNumber,
+        enabled: parameters.enabled,
+        valveState: Number(parameters.valveState),
+        hour: Number(parameters.hour),
+        minute: Number(parameters.minute),
+        weekdayEnabled: Number(parameters.weekdayEnabled),
+        weekday: Number(parameters.weekday),
+      };
+      device.alarms = (device.alarms || []).filter((item) => item.alarmNumber !== alarmNumber);
+      device.alarms.push(alarm);
+      await device.save();
+    }
+
+    if (commandType === "VALVE_OPEN" || commandType === "VALVE_CLOSE") {
+      const opening = commandType === "VALVE_OPEN";
+      if (device.open === opening) {
+        return res.status(409).json({ success: false, code: "VALVE_ALREADY_IN_STATE", message: `Valve is already ${opening ? "open" : "closed"}.` });
+      }
+      const today = getIndiaDateKey();
+      const counter = opening ? "openCount" : "closeCount";
+      const limit = opening ? "open" : "close";
+      const changed = await Device.findOneAndUpdate(
+        {
+          _id: device._id,
+          organisationId: req.organisationId,
+          open: !opening,
+          $expr: { $or: [
+            { $ne: ["$valveUsage.date", today] },
+            { $lt: [`$valveUsage.${counter}`, `$valveLimits.${limit}`] },
+          ] },
+        },
+        [{ $set: {
+          open: opening,
+          valveUsage: {
+            date: today,
+            openCount: { $cond: [{ $eq: ["$valveUsage.date", today] }, { $add: [{ $ifNull: ["$valveUsage.openCount", 0] }, opening ? 1 : 0] }, opening ? 1 : 0] },
+            closeCount: { $cond: [{ $eq: ["$valveUsage.date", today] }, { $add: [{ $ifNull: ["$valveUsage.closeCount", 0] }, opening ? 0 : 1] }, opening ? 0 : 1] },
+          },
+        } }],
+        { returnDocument: "after" }
+      );
+      if (!changed) {
+        const current = await Device.findById(device._id).select("open valveLimits valveUsage").lean();
+        if (current?.open === opening) return res.status(409).json({ success: false, code: "VALVE_ALREADY_IN_STATE", message: `Valve is already ${opening ? "open" : "closed"}.` });
+        return res.status(429).json({ success: false, code: "DAILY_VALVE_LIMIT", message: `Daily ${opening ? "opening" : "closing"} limit reached.` });
+      }
     }
 
     const command = await DeviceCommand.create({
@@ -306,14 +364,34 @@ router.post("/:id/commands", csrfSynchronisedProtection, async (req, res, next) 
 
     return res.status(201).json({
       success: true,
-      message: "Command validated and recorded in simulation mode. No SMS was sent and no device state was changed.",
+      message: "Command validated and recorded in simulation mode. No SMS was sent and no hardware state was changed.",
       command,
-      device,
+      device: commandType === "VALVE_OPEN" || commandType === "VALVE_CLOSE" ? await Device.findById(device._id) : device,
     });
 
   } catch (error) {
     next(error);
   }
+});
+
+// DELETE /api/devices/:id/alarms/:number removes a saved schedule and records
+// the disabled controller instruction as a software simulation only.
+router.delete("/:id/alarms/:number", csrfSynchronisedProtection, async (req, res, next) => {
+  try {
+    if (!isObjectId(req.params.id)) return res.status(400).json({ success: false, message: "Invalid device ID." });
+    const alarmNumber = Number(req.params.number);
+    if (!Number.isInteger(alarmNumber) || alarmNumber < 1 || alarmNumber > 3) return res.status(400).json({ success: false, message: "Alarm number must be between 1 and 3." });
+    const device = await Device.findOne({ _id: req.params.id, organisationId: req.organisationId });
+    if (!device) return res.status(404).json({ success: false, message: "Device not found." });
+    const current = (device.alarms || []).find((alarm) => alarm.alarmNumber === alarmNumber);
+    if (!current) return res.status(404).json({ success: false, message: "Alarm not found." });
+    const parameters = { alarmNumber, enabled: false, valveState: current.valveState, hour: current.hour, minute: current.minute, weekdayEnabled: current.weekdayEnabled, weekday: current.weekday };
+    const commandPayload = buildControllerCommand("ALARM_UPDATE", parameters);
+    device.alarms = device.alarms.filter((alarm) => alarm.alarmNumber !== alarmNumber);
+    await device.save();
+    const command = await DeviceCommand.create({ organisationId: req.organisationId, deviceId: device._id, deviceName: device.name, hardwareId: device.hardwareId, userName: req.user.name, commandType: "ALARM_REMOVE", commandPayload, parameters, status: "simulated_success", transport: "software_simulation", response: getSimulationResponse("ALARM_REMOVE"), processedAt: new Date() });
+    return res.json({ success: true, message: "Alarm removed from saved settings. No controller was contacted.", alarms: device.alarms, command });
+  } catch (error) { next(error); }
 });
 
 const firmwareDeploymentSchema = z.object({

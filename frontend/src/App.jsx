@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
-import RoleManagement from "./pages/RoleManagement";
 import { navigate } from "./navigation.js";
 
 function App() {
@@ -15,7 +14,7 @@ function App() {
 
   if (pathname === "/superadmin") return <Dashboard managementRole="superadmin" />;
   if (pathname === "/admin/users") return <Dashboard managementRole="admin" />;
-  if (pathname === "/dashboard" || /^\/dashboard\/devices\/[^/]+$/.test(pathname)) return <Dashboard />;
+  if (["/dashboard", "/dashboard/manage-devices", "/dashboard/commands", "/dashboard/sms-gateway"].includes(pathname) || /^\/dashboard\/devices\/[^/]+(?:\/(?:configuration|alarm|controller|firmware))?$/.test(pathname)) return <Dashboard />;
   if (pathname === "/" || pathname === "/login") return <Login />;
 
   return (

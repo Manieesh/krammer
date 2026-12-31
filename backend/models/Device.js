@@ -54,6 +54,15 @@ const deviceSchema = new mongoose.Schema(
       openCount: { type: Number, default: 0, min: 0 },
       closeCount: { type: Number, default: 0, min: 0 },
     },
+    alarms: [{
+      alarmNumber: { type: Number, min: 1, max: 3, required: true },
+      enabled: { type: Boolean, default: false },
+      valveState: { type: Number, enum: [0, 1], default: 1 },
+      hour: { type: Number, min: 0, max: 23, required: true },
+      minute: { type: Number, min: 0, max: 59, required: true },
+      weekdayEnabled: { type: Number, enum: [0, 1], default: 0 },
+      weekday: { type: Number, min: 0, max: 6, default: 0 },
+    }],
   },
   { timestamps: true }
 );

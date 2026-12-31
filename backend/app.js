@@ -9,6 +9,7 @@ import authRoutes from "./routes/auth.routes.js";
 import managementRoutes from "./routes/management.routes.js";
 import deviceRoutes from "./routes/device.routes.js";
 import healthRoutes from "./routes/health.routes.js";
+import gatewayRoutes from "./routes/gateway.routes.js";
 import notFound from "./middleware/notFound.js";
 import errorHandler from "./middleware/errorHandler.js";
 import sessionMiddleware from "./config/session.js";
@@ -67,6 +68,7 @@ app.use("/api/health", healthRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/management", managementRoutes);
 app.use("/api/devices", deviceRoutes);
+app.use("/api/gateway", gatewayRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
