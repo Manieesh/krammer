@@ -3,6 +3,7 @@ import { LoaderCircle } from "lucide-react";
 import "../styles/Login.css";
 import IoTDashboard from "./IoTDashboard";
 import RoleManagement from "./RoleManagement";
+import { apiRequest } from "../api.js";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
@@ -82,7 +83,7 @@ function Dashboard({ managementRole = "" }) {
     return <RoleManagement role={managementRole} user={user} onLogout={handleLogout} />;
   }
   if (user.role === "superadmin") { window.location.replace("/superadmin"); return null; }
-  return <><IoTDashboard user={user} onLogout={handleLogout} />{user.role === "admin" && <a className="role-manage-users-link" href="/admin/users">Manage User Accounts</a>}</>;
+  return <>{user.role === "superadmin" && <div style={{position:"sticky",top:0,zIndex:1000,display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,padding:"10px 20px",background:"#10069F",color:"#fff"}}><span>Super Admin workspace · {user.name}</span><button style={{background:"#fff",color:"#10069F",border:0,borderRadius:7,padding:"8px 12px",fontWeight:700,cursor:"pointer"}} onClick={async()=>{try{await apiRequest("/management/organisation-context",{method:"DELETE",body:JSON.stringify({})});window.location.assign("/superadmin");}catch(error){window.alert(error.message);}}}>Back to Platform Control Center</button></div>}<IoTDashboard user={user} onLogout={handleLogout} />{user.role === "admin" && <a className="role-manage-users-link" href="/admin/users">Manage User Accounts</a>}</>;
 }
 
 export default Dashboard;
