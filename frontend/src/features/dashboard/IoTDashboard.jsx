@@ -7,6 +7,7 @@ import Controller from "./components/Controller.jsx";
 import DeviceDetails from "./components/DeviceDetails.jsx";
 import CommandHistoryPage from "./components/CommandHistoryPage.jsx";
 import ManageDevicesPage from "./components/ManageDevicesPage.jsx";
+import SmsGatewayPage from "./components/SmsGatewayPage.jsx";
 import { formatDeviceDate, formatCommandStatus, getCommandStatusClass } from "./utils/commandFormatting.js";
 import { navigate } from "../../navigation.js";
 
@@ -737,9 +738,7 @@ export default function IoTDashboard({ user, onLogout }) {
         )}
         {page === "manage" && <ManageDevicesPage managed={managed} devicesCount={devices.length} manageSearch={manageSearch} onManageSearchChange={setManageSearch} hasAdminAccess={hasOrganisationAdminRole} label={label} onAddDevice={(event) => openDeviceForm({}, event)} onEditDevice={openDeviceForm} onDeleteDevice={remove} onOpenDevice={openDevice} />}
         {page === "history" && <CommandHistoryPage historyRows={historyRows} />}
-                {page === "gateway" && hasOrganisationAdminRole && (
-          <section className="manage-devices-page"><header className="dashboard-header"><div className="dashboard-heading"><h1>SMS Gateway</h1><p>Organisation Airtel IQ settings · simulated delivery only.</p></div></header><section className="content dashboard-content"><div className="manage-table-card gateway-admin-panel"><h2>Airtel IQ Setup</h2><p role="status">Setup status: {gateway?.setupStatus || "Loading…"}</p><p className="gateway-simulation-note">SIMULATION ONLY · Saving credentials does not send SMS or connect to Airtel IQ.</p><form onSubmit={saveGateway}><Input label="API key" type="password" value={gatewayForm.apiKey} onChange={(value) => setGatewayForm((old) => ({ ...old, apiKey: value }))} required={!gateway?.configured} minLength="8" placeholder={gateway?.configured ? "Saved securely · leave blank to keep current key" : "Enter API key"} autoComplete="off"/><Input label="API secret (optional)" type="password" value={gatewayForm.apiSecret} onChange={(value) => setGatewayForm((old) => ({ ...old, apiSecret: value }))} autoComplete="off"/><Input label="Sender ID (optional)" value={gatewayForm.senderId} onChange={(value) => setGatewayForm((old) => ({ ...old, senderId: value }))}/><Input label="HTTPS endpoint (optional)" value={gatewayForm.endpoint} onChange={(value) => setGatewayForm((old) => ({ ...old, endpoint: value }))} type="url"/><div className="dialog-actions"><button className="add-device-btn" disabled={gatewayBusy}>{gatewayBusy ? "Saving…" : "Save Settings"}</button></div></form></div></section></section>
-        )}
+                {page === "gateway" && hasOrganisationAdminRole && <SmsGatewayPage gateway={gateway} gatewayForm={gatewayForm} onGatewayFormChange={setGatewayForm} gatewayBusy={gatewayBusy} onSaveGateway={saveGateway} />}
         {page === "device" && selected && (
           <DeviceDetails
             device={selected}
