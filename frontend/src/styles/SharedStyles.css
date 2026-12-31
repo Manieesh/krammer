@@ -1,0 +1,114 @@
+.shared-layout-content {
+  width: calc(100% - 220px) !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  margin-left: 220px !important;
+}
+.shared-layout-content .iot-dashboard > main {
+  width: 100% !important;
+  margin-left: 0 !important;
+}
+.shared-layout-content .iot-dashboard .detail-page {
+  width: 100% !important;
+  max-width: 1160px !important;
+  margin-right: auto !important;
+  margin-left: auto !important;
+}
+.shared-layout-content .iot-dashboard .detail-header {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  align-items: center !important;
+  gap: 16px !important;
+}
+.shared-layout-content .iot-dashboard .detail-header .status {
+  justify-self: end !important;
+  white-space: nowrap !important;
+}
+.shared-layout-content > .iot-dashboard,
+.shared-layout-content > .role-management {
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+}
+.shared-layout-content .role-management {
+  padding: 24px clamp(14px, 3vw, 48px) 64px !important;
+}
+.shared-layout-content .role-management-header,
+.shared-layout-content .role-panel,
+.shared-layout-content .role-reset-credential,
+.shared-layout-content .role-message {
+  width: 100% !important;
+  max-width: 1160px !important;
+}
+.shared-layout-content .role-management h1,
+.shared-layout-content .iot-dashboard h1 {
+  font-size: clamp(24px, 3vw, 34px) !important;
+  line-height: 1.2 !important;
+}
+.shared-layout-content .role-panel,
+.shared-layout-content .manage-table-card,
+.shared-layout-content .controller-panel,
+.shared-layout-content .detail-card,
+.shared-layout-content .gateway-admin-panel {
+  border-radius: 14px !important;
+}
+.shared-layout-content .role-form input,
+.shared-layout-content .iot-dashboard input,
+.shared-layout-content .iot-dashboard select,
+.shared-layout-content .iot-dashboard textarea {
+  min-height: 42px !important;
+  border-radius: 8px !important;
+}
+.shared-layout-content .role-form > button,
+.shared-layout-content .role-secondary-button,
+.shared-layout-content .iot-dashboard .add-device-btn,
+.shared-layout-content .iot-dashboard .admin-manage-devices-btn,
+.shared-layout-content .iot-dashboard .feature-submit,
+.shared-layout-content .iot-dashboard .table-action {
+  min-height: 40px !important;
+  border-radius: 8px !important;
+}
+.shared-layout-content .role-table-wrap,
+.shared-layout-content .table-scroll,
+.shared-layout-content .manage-table-card {
+  max-width: 100% !important;
+  overflow-x: auto !important;
+  -webkit-overflow-scrolling: touch;
+}
+.shared-layout-content .role-management table,
+.shared-layout-content .iot-dashboard table {
+  width: 100% !important;
+  min-width: 620px !important;
+}
+.shared-layout-content .dialog-backdrop,
+.shared-layout-content .admin-pin-overlay {
+  z-index: 1300 !important;
+}
+.shared-layout-content .device-dialog,
+.shared-layout-content .react-dialog,
+.shared-layout-content .operation-confirm-dialog {
+  width: min(560px, calc(100vw - 32px)) !important;
+  max-width: calc(100vw - 32px) !important;
+  max-height: calc(100dvh - 32px) !important;
+  overflow-y: auto !important;
+}
+@media (max-width: 900px) {
+  .shared-layout-content {
+    width: 100% !important;
+    margin-left: 0 !important;
+  }
+  .shared-layout-content .role-management {
+    padding: 18px 14px 48px !important;
+  }
+  .shared-layout-content .role-management-header {
+    align-items: flex-start !important;
+    flex-direction: column !important;
+  }
+  .shared-layout-content .role-panel-title {
+    align-items: flex-start !important;
+    flex-direction: column !important;
+  }
+  .shared-layout-content .role-form {
+    grid-template-columns: 1fr !important;
+  }
+}
