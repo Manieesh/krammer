@@ -295,11 +295,11 @@ function Controller({ device, label, onExecute, onRemoveAlarm, onNightModeToggle
         ",$";
     }
     if (feature === "shutdown") c = "*SHUTDOWN,$";
-    if (feature === "clear") c = "*CLEARMSG$";
+    if (feature === "clear") c = "*CLEARMSG,$";
     if (feature === "add") c = "*ADDCTRL," + v.slot + "," + v.mobile + ",$";
     if (feature === "delete") c = "*DELCTRL," + v.slot + ",$";
     if (feature === "alarminfo") c = "*ALARMINFO$";
-    if (feature === "info") c = "*CTRLINFO$";
+    if (feature === "info") c = "*GET_STATUS,$";
     if (feature === "fota") c = "*FOTA_START,$";
     if (feature === "clientkey") c = "*KEY,[REDACTED],$";
     if (feature === "flasherase") c = "*FMC_ERASE,$";
@@ -313,12 +313,12 @@ function Controller({ device, label, onExecute, onRemoveAlarm, onNightModeToggle
       serial: "Set Serial Number",
       time: "Update Clock",
       alarm: "Save Alarm",
-      shutdown: "Apply Setting",
+      shutdown: "Shutdown Controller",
       clear: "Clear Messages",
       add: "Add Number",
       delete: "Remove Number",
       alarminfo: "Request Alarm Details",
-      info: "Request Controller Details",
+      info: "Request Controller Status",
       fota: "Prepare Firmware Update",
       clientkey: "Set Client Key",
       flasherase: "Erase Flash",
@@ -1276,7 +1276,7 @@ export default function IoTDashboard({ user, onLogout }) {
           : {};
     const featureLabels = {
       serial: "Update Serial Number", time: "Update Controller Clock", alarm: "Save Alarm Settings",
-      shutdown: "Update Shutdown Setting", clear: "Clear Controller Messages",
+      clear: "Clear Controller Messages",
       alarminfo: "Request Alarm Information", info: "Request Controller Status",
       shutdown: "Shutdown Controller", clientkey: "Set Client Key",
       flasherase: "Erase Controller Flash", externalflasherase: "Erase External Flash",
