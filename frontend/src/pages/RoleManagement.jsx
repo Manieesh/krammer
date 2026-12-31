@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { apiRequest } from "../api.js";
 import "../styles/RoleManagement.css";
+import { navigate } from "../navigation.js";
 
 const emptyOrg = { organisationName: "", adminName: "", adminEmail: "", adminPassword: "" };
 const emptyUser = { name: "", email: "", password: "" };
@@ -31,7 +32,7 @@ export default function RoleManagement({ role, user, onLogout }) {
     setBusy(true); setMessage("");
     try {
       await apiRequest(`/management/organisations/${org._id}/enter`, { method: "POST", body: JSON.stringify({}) });
-      window.location.assign("/dashboard");
+      navigate("/dashboard");
     } catch (error) { setMessage(error.message); } finally { setBusy(false); }
   }
 
