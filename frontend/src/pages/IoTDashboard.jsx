@@ -1065,9 +1065,9 @@ export default function IoTDashboard({ user, onLogout }) {
     apiRequest("/management/users").then(setAccountSummary).catch(() => {});
   }, [hasOrganisationAdminRole]);
   useEffect(() => {
-    if ((page === "history" && hasAdminAccess) || page === "admin" || page === "dashboard") apiRequest("/devices/commands").then((data) => setHistoryRows(data.commands || [])).catch((error) => notify(error.message, "error"));
+    if (hasAdminAccess && ["history", "admin", "dashboard"].includes(page)) apiRequest("/devices/commands").then((data) => setHistoryRows(data.commands || [])).catch((error) => notify(error.message, "error"));
     if (page === "gateway" && hasOrganisationAdminRole) apiRequest("/gateway").then((data) => { setGateway(data); setGatewayForm({ apiKey: "", apiSecret: "", senderId: data.credentials?.senderId || "", endpoint: data.credentials?.endpoint || "" }); }).catch((error) => notify(error.message, "error"));
-  }, [page, hasOrganisationAdminRole]);
+  }, [page, hasOrganisationAdminRole, hasAdminAccess]);
 
   async function saveGateway(event) {
     event.preventDefault();
