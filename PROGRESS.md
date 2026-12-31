@@ -229,3 +229,38 @@ Status: Code complete. Browser verification pending for login roles and session 
 - Existing backend restarted on port 5000 after approval.
 - Browser login/session checks pending.
 
+## Step 4 - Super Admin Platform Control Center
+
+Status: Code complete. Browser verification pending because the existing localhost:5173 page is at Login and the current User login did not persist on that page.
+
+| Surface / behavior | Code status | Browser status | Notes |
+|---|---|---|---|
+| Platform Control Center page | Working | Seen earlier | Super Admin no workspace |
+| Create Organisation | Working | Seen earlier | Random existing-field fingerprint avoids legacy unique null conflict |
+| Create first Admin | Working | Seen earlier | Organisation and Admin created together |
+| Add Admin where missing | Working | Seen earlier | Create Admin form |
+| Suspend organisation | Working | Seen earlier | Confirm, disables active accounts, ends sessions |
+| Reactivate organisation | Working | Seen earlier | Confirm, restores only accounts suspended by organisation suspension |
+| Open Workspace | Working | Seen earlier | Saves active organisation context |
+| Leave Workspace | Working | Seen earlier | Clears active organisation context |
+| Workspace indicator | Working | Seen earlier | Shared header |
+| Platform Control Center return | Working | Seen earlier | Shared header Platform Control Center button |
+| Failed organisation creation rollback | Working | Not tested | Existing code deletes organisation if Admin create fails |
+| Two organisations isolation | Working | Not tested | Backend organisation scoping |
+
+### Browser verification still needed
+
+1. Login as Super Admin no workspace.
+2. Create organisation and first Admin on test database.
+3. Add missing Admin.
+4. Suspend/reactivate.
+5. Open workspace.
+6. Leave workspace.
+7. Verify two organisations cannot cross data.
+
+## Step 4 test/build
+
+- Backend tests: 9/9 passed on retry.
+- Frontend production build: passed.
+- Browser Super Admin checks pending.
+
