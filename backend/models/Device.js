@@ -55,7 +55,7 @@ const deviceSchema = new mongoose.Schema(
       closeCount: { type: Number, default: 0, min: 0 },
     },
     alarms: [{
-      alarmNumber: { type: Number, min: 1, max: 3, required: true },
+      alarmNumber: { type: Number, min: 1, max: 4, required: true },
       enabled: { type: Boolean, default: false },
       valveState: { type: Number, enum: [0, 1], default: 1 },
       hour: { type: Number, min: 0, max: 23, required: true },
