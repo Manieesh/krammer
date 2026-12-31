@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { apiRequest } from "../../../api.js";
 import FeatureStatus from "./FeatureStatus.jsx";
+import PasswordInput from "../../../components/PasswordInput.jsx";
 
 const tabs = [
   ["configuration", "⚙", "Configuration"],
@@ -11,6 +12,7 @@ const tabs = [
 ];
 const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 function Input({ label, value, onChange, type = "text", ...props }) {
+  if (type === "password") return <PasswordInput label={label} value={value} onChange={(event) => onChange(event.target.value)} {...props} />;
   return <label>{label}<input type={type} value={value} onChange={(event) => onChange(event.target.value)} {...props} /></label>;
 }
 function Select({ label, value, onChange, options }) {
