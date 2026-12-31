@@ -19,20 +19,29 @@ export default function RoleManagement({ role, user, onLogout }) {
   const [adminForm, setAdminForm] = useState(emptyAdmin);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [resetCredential, setResetCredential] = useState(null);
 
-  async function load() {
+  async function load(signal) {
     if (role === "superadmin") {
-      const data = await apiRequest("/management/organisations");
+      const data = await apiRequest("/management/organisations", { signal });
       setOrganisations(data.organisations || []);
     } else {
-      const data = await apiRequest("/management/users");
+      const data = await apiRequest("/management/users", { signal });
       setUsers(data.users || []);
       setOrganisation(data.organisation || null);
       setRemaining(data.remaining ?? Math.max(0, 5 - (data.users || []).length));
     }
   }
-  useEffect(() => { load().catch((error) => setMessage(error.message)); }, [role]);
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoading(true);
+    setMessage("");
+    load(controller.signal)
+      .catch((error) => { if (error.name !== "AbortError") setMessage(error.message || "Unable to load organisation data."); })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, [role]);
 
   async function enterOrganisation(org) {
     setBusy(true); setMessage("");
@@ -117,8 +126,10 @@ export default function RoleManagement({ role, user, onLogout }) {
     <header className="role-management-header">
       <div><span className="role-management-brand">KRAMMER</span><h1>{role === "superadmin" ? "Platform Control Center" : "Organisation Admin"}</h1><p>{role === "superadmin" ? "Manage organisations and their Admin accounts." : `${organisation?.name || "Organisation"} · Manage users and organisation access · ${user?.name || "Admin"}`}</p></div>
     </header>
-    {message && <p className="role-message" role="status">{message}</p>}
-    {role === "superadmin" ? <>
+    {message && <p className="role-message" role="alert">{message}</p>}
+    {loading && <p className="role-message" role="status">Loading {role === "superadmin" ? "organisations" : "users"}...</p>}
+    {!loading && message && <button type="button" className="role-secondary-button" onClick={() => { setLoading(true); setMessage(""); load().catch(error => setMessage(error.message)).finally(() => setLoading(false)); }}>Retry</button>}
+    {loading ? null : role === "superadmin" ? <>
       <section className="role-panel"><h2>Create Organisation & Admin</h2><p>Every organisation is created with its first Admin account.</p>
         <form className="role-form" onSubmit={createOrganisation}>
           <label>Organisation name<input required minLength="2" maxLength="80" value={orgForm.organisationName} onChange={e=>setOrgForm({...orgForm,organisationName:e.target.value})}/></label>
