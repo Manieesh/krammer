@@ -9,7 +9,7 @@ import requireAuth from "../middleware/requireAuth.js";
 import requireAdminAccess from "../middleware/requireAdminAccess.js";
 import requireOrganisationContext from "../middleware/requireOrganisationContext.js";
 import { csrfSynchronisedProtection } from "../config/csrf.js";
-import { buildControllerCommand, getSimulationResponse, isCustomerCommandAllowed } from "../services/controllerCommand.service.js";
+import { buildControllerCommand, getSimulationResponse } from "../services/controllerCommand.service.js";
 
 const router = Router();
 
@@ -33,7 +33,8 @@ const commandSchema = z.object({
   commandType: z.enum([
     "VALVE_OPEN", "VALVE_CLOSE", "VALVE_STATUS", "SERIAL_UPDATE", "CLOCK_UPDATE",
     "ALARM_UPDATE", "SHUTDOWN_UPDATE", "CLEAR_MESSAGES",
-    "ALARM_INFO", "CONTROLLER_INFO",
+    "ALARM_INFO", "CONTROLLER_INFO", "NIGHT_MODE_UPDATE",
+    "FOTA_UPDATE", "CLIENT_KEY_UPDATE", "FLASH_ERASE", "EXTERNAL_FLASH_ERASE",
   ]),
   parameters: z.record(z.string(), z.unknown()).optional().default({}),
 });
@@ -144,13 +145,26 @@ router.patch("/:id/night-mode", requireAdminAccess, csrfSynchronisedProtection, 
     if (!isObjectId(req.params.id)) return res.status(400).json({ success: false, message: "Invalid device ID." });
     const validation = z.object({ enabled: z.boolean() }).safeParse(req.body);
     if (!validation.success) return res.status(400).json({ success: false, message: "Night Mode must be enabled or disabled." });
-    const device = await Device.findOneAndUpdate(
-      { _id: req.params.id, organisationId: req.organisationId },
-      { $set: { nightModeEnabled: validation.data.enabled } },
-      { returnDocument: "after", runValidators: true }
-    );
-    if (!device) return res.status(404).json({ success: false, message: "Device not found." });
-    return res.json({ success: true, message: "Night Mode setting updated.", device });
+    const current = await Device.findOne({ _id: req.params.id, organisationId: req.organisationId });
+    if (!current) return res.status(404).json({ success: false, message: "Device not found." });
+    const commandPayload = buildControllerCommand("NIGHT_MODE_UPDATE", validation.data);
+    current.nightModeEnabled = validation.data.enabled;
+    await current.save();
+    const command = await DeviceCommand.create({
+      organisationId: req.organisationId,
+      deviceId: current._id,
+      deviceName: current.name,
+      hardwareId: current.hardwareId,
+      userName: req.user.name,
+      commandType: "NIGHT_MODE_UPDATE",
+      commandPayload,
+      parameters: validation.data,
+      status: "simulated_success",
+      transport: "software_simulation",
+      response: getSimulationResponse("NIGHT_MODE_UPDATE"),
+      processedAt: new Date(),
+    });
+    return res.json({ success: true, message: "Night Mode setting validated and saved in simulation mode. No controller was contacted.", device: current, command });
   } catch (error) { next(error); }
 });
 
@@ -255,35 +269,55 @@ router.post("/:id/commands", csrfSynchronisedProtection, async (req, res, next) 
     if (!device) return res.status(404).json({ success: false, message: "Device not found." });
 
     const { commandType, parameters } = validation.data;
-    const hasValidAdminAccess = req.user.role === "admin" || req.user.role === "superadmin";
-    if (["SHUTDOWN_UPDATE", "SERIAL_UPDATE", "CLOCK_UPDATE", "CLEAR_MESSAGES"].includes(commandType) && !hasValidAdminAccess) {
-      return res.status(403).json({ success: false, code: "ADMIN_ACCESS_REQUIRED", message: "Only an organisation Admin can change controller settings." });
+    const pinAdminAccess = Number(req.session?.adminAccessExpiresAt || 0) > Date.now();
+    const effectiveRole = req.user.role === "superadmin"
+      ? "superadmin"
+      : req.user.role === "admin" || pinAdminAccess
+        ? "admin"
+        : "user";
+    const commandPermissions = {
+      VALVE_OPEN: ["user", "admin", "superadmin"],
+      VALVE_CLOSE: ["user", "admin", "superadmin"],
+      VALVE_STATUS: ["user", "admin", "superadmin"],
+      CONTROLLER_INFO: ["user", "admin", "superadmin"],
+      ALARM_INFO: ["user", "admin", "superadmin"],
+      ALARM_UPDATE: ["user", "admin", "superadmin"],
+      CLOCK_UPDATE: ["user", "admin", "superadmin"],
+      SHUTDOWN_UPDATE: ["user", "admin", "superadmin"],
+      SERIAL_UPDATE: ["admin", "superadmin"],
+      NIGHT_MODE_UPDATE: ["admin", "superadmin"],
+      CLEAR_MESSAGES: ["admin", "superadmin"],
+      FOTA_UPDATE: ["superadmin"],
+      CLIENT_KEY_UPDATE: ["superadmin"],
+      FLASH_ERASE: ["admin"],
+      EXTERNAL_FLASH_ERASE: ["superadmin"],
+    };
+    if (!commandPermissions[commandType]?.includes(effectiveRole)) {
+      return res.status(403).json({
+        success: false,
+        code: "COMMAND_ROLE_FORBIDDEN",
+        message: "Your current account mode does not have permission to run this controller command.",
+      });
     }
+
     if ((commandType === "VALVE_OPEN" || commandType === "VALVE_CLOSE") && device.nightModeEnabled !== false) {
       const istParts = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date());
       const ist = Object.fromEntries(istParts.map(({ type, value }) => [type, value]));
       const minuteOfDay = Number(ist.hour) * 60 + Number(ist.minute);
-      if (minuteOfDay >= 1320 || minuteOfDay < 240) {
-        return res.status(403).json({ success: false, code: "NIGHT_MODE_ACTIVE", message: "Night Mode blocks manual valve operations between 10:00 PM and 4:00 AM IST." });
+      if (minuteOfDay >= 1380 || minuteOfDay < 240) {
+        return res.status(403).json({ success: false, code: "NIGHT_MODE_ACTIVE", message: "Night Mode blocks manual valve operations between 11:00 PM and 4:00 AM IST." });
       }
     }
 
-    if (!isCustomerCommandAllowed(commandType) && !hasValidAdminAccess) {
-      return res.status(403).json({
-        success: false,
-        code: "ADMIN_ACCESS_REQUIRED",
-        message: "Administrator PIN verification is required for this controller feature.",
-      });
-    }
     if (commandType === "ALARM_UPDATE") {
       const alarmNumber = Number(parameters.alarmNumber);
-      if (!Number.isInteger(alarmNumber) || alarmNumber < 1 || alarmNumber > 3) {
-        return res.status(403).json({ success: false, code: "ALARM_SLOT_LIMIT", message: "A maximum of three alarms can be configured per controller." });
+      if (!Number.isInteger(alarmNumber) || alarmNumber < 1 || alarmNumber > 4) {
+        return res.status(403).json({ success: false, code: "ALARM_SLOT_LIMIT", message: "A maximum of four alarms can be configured per controller." });
       }
       if (device.nightModeEnabled !== false && parameters.enabled === true) {
         const alarmHour = Number(parameters.hour);
-        if (Number.isInteger(alarmHour) && (alarmHour >= 22 || alarmHour < 4)) {
-          return res.status(403).json({ success: false, code: "NIGHT_MODE_ACTIVE", message: "Night Mode blocks scheduled valve operations between 10:00 PM and 4:00 AM IST." });
+        if (Number.isInteger(alarmHour) && (alarmHour >= 23 || alarmHour < 4)) {
+          return res.status(403).json({ success: false, code: "NIGHT_MODE_ACTIVE", message: "Night Mode blocks scheduled valve operations between 11:00 PM and 4:00 AM IST." });
         }
       }
     }
@@ -293,6 +327,16 @@ router.post("/:id/commands", csrfSynchronisedProtection, async (req, res, next) 
       commandPayload = buildControllerCommand(commandType, parameters);
     } catch (error) {
       return res.status(400).json({ success: false, code: "COMMAND_NOT_SUPPORTED", message: error.message });
+    }
+
+    if (commandType === "SERIAL_UPDATE") {
+      device.hardwareId = String(parameters.serialNumber).trim().toUpperCase();
+      try {
+        await device.save();
+      } catch (error) {
+        if (error.code === 11000) return res.status(409).json({ success: false, message: "This Serial ID is already registered in your organisation." });
+        throw error;
+      }
     }
 
     if (commandType === "ALARM_UPDATE") {
@@ -346,16 +390,17 @@ router.post("/:id/commands", csrfSynchronisedProtection, async (req, res, next) 
       }
     }
 
+    const safeParameters = commandType === "CLIENT_KEY_UPDATE" ? { clientKey: "[REDACTED]" } : parameters;
+    const safeCommandPayload = commandType === "CLIENT_KEY_UPDATE" ? "*KEY,[REDACTED],$" : commandPayload;
     const command = await DeviceCommand.create({
       organisationId: req.organisationId,
       deviceId: device._id,
       deviceName: device.name,
       hardwareId: device.hardwareId,
       userName: req.user.name,
-      organisationId: req.organisationId,
       commandType,
-      commandPayload,
-      parameters,
+      commandPayload: safeCommandPayload,
+      parameters: safeParameters,
       status: "simulated_success",
       transport: "software_simulation",
       response: getSimulationResponse(commandType),
@@ -364,9 +409,9 @@ router.post("/:id/commands", csrfSynchronisedProtection, async (req, res, next) 
 
     return res.status(201).json({
       success: true,
-      message: "Command validated and recorded in simulation mode. No SMS was sent and no hardware state was changed.",
+      message: "Command validated and recorded in simulation mode. No SMS was sent and no physical controller was contacted.",
       command,
-      device: commandType === "VALVE_OPEN" || commandType === "VALVE_CLOSE" ? await Device.findById(device._id) : device,
+      device: ["VALVE_OPEN", "VALVE_CLOSE", "SERIAL_UPDATE"].includes(commandType) ? await Device.findById(device._id) : device,
     });
 
   } catch (error) {
@@ -380,7 +425,7 @@ router.delete("/:id/alarms/:number", csrfSynchronisedProtection, async (req, res
   try {
     if (!isObjectId(req.params.id)) return res.status(400).json({ success: false, message: "Invalid device ID." });
     const alarmNumber = Number(req.params.number);
-    if (!Number.isInteger(alarmNumber) || alarmNumber < 1 || alarmNumber > 3) return res.status(400).json({ success: false, message: "Alarm number must be between 1 and 3." });
+    if (!Number.isInteger(alarmNumber) || alarmNumber < 1 || alarmNumber > 4) return res.status(400).json({ success: false, message: "Alarm number must be between 1 and 4." });
     const device = await Device.findOne({ _id: req.params.id, organisationId: req.organisationId });
     if (!device) return res.status(404).json({ success: false, message: "Device not found." });
     const current = (device.alarms || []).find((alarm) => alarm.alarmNumber === alarmNumber);
