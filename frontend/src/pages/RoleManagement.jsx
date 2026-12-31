@@ -27,6 +27,14 @@ export default function RoleManagement({ role, user, onLogout }) {
   }
   useEffect(() => { load().catch((error) => setMessage(error.message)); }, [role]);
 
+  async function enterOrganisation(org) {
+    setBusy(true); setMessage("");
+    try {
+      await apiRequest(`/management/organisations/${org._id}/enter`, { method: "POST", body: JSON.stringify({}) });
+      window.location.assign("/dashboard");
+    } catch (error) { setMessage(error.message); } finally { setBusy(false); }
+  }
+
   async function createOrganisation(event) {
     event.preventDefault(); setBusy(true); setMessage("");
     try {
