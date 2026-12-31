@@ -303,3 +303,46 @@ Status: Code complete. Browser verification pending because the existing localho
 - Frontend production build: passed.
 - Browser Organisation Admin checks pending.
 
+## Step 6 - Controller functions
+
+Status: Code complete. Browser verification pending because the existing localhost:5173 page is at Login and current User login did not persist on that page.
+
+| Surface / behavior | Code status | Browser status | Notes |
+|---|---|---|---|
+| Valve open/close | Working | Seen earlier | User/Admin/Super; simulated |
+| Valve limits default 4 open/4 close | Working | Seen earlier | Device model default 4/4 |
+| Valve limits reset on Indian date | Working | Automated test pending | `getIndiaDateKey()` Asia/Kolkata |
+| Two quick valve clicks | Working | Automated test pending | Atomic MongoDB update |
+| 4 alarm slots | Working | Seen earlier | Backend rejects slot outside 1-4 |
+| Date/time | Working | Seen earlier | User/Admin/Super |
+| Shutdown | Working | Seen earlier | User/Admin/Super |
+| Night Mode | Working | Seen earlier | Admin/Super |
+| Status | Working | Seen earlier | User/Admin/Super |
+| Serial update | Working | Seen earlier | Admin/Super |
+| Clear messages | Working | Seen earlier | Admin/Super |
+| Internal flash erase | Working | Not tested | Rules: Admin/Super; backend/UI fixed |
+| FOTA plan | Working | Seen earlier | Super only; simulated plan |
+| Client key | Working | Seen earlier | Super only; simulated |
+| External flash erase | Working | Seen earlier | Super only; simulated |
+| Confirmations | Working | Seen earlier | Operation confirmation used |
+| Simulated labels | Working | Seen earlier | Results labelled simulation only |
+| Command history | Working | Seen earlier | User/device/time/status recorded |
+
+### Browser verification still needed
+
+1. Login as User and run allowed/forbidden calls.
+2. Login as Admin and verify serial, Night Mode, clear, internal flash erase.
+3. Login as Super Admin with workspace and verify serial, Night Mode, clear, internal flash erase, FOTA, client key, external erase.
+4. Verify valve limits across Indian date change.
+5. Verify two quick clicks cannot exceed limit.
+6. Verify 4 alarm slots.
+7. Verify confirmations.
+8. Verify every result is labelled simulated.
+
+## Step 6 test/build
+
+- Backend tests: 9/9 passed on retry.
+- Frontend production build: passed.
+- Internal flash erase permission fixed to Admin/Super.
+- Browser controller checks pending.
+
