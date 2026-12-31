@@ -127,16 +127,12 @@ router.post("/users", adminOnly, csrfSynchronisedProtection, async (req, res, ne
     if (!parsed.success) return res.status(400).json({ success: false, message: "Enter a valid name, email and password of at least 8 characters." });
     const email = parsed.data.email.toLowerCase();
     if (await User.exists({ email })) return res.status(409).json({ success: false, code: "ACCOUNT_EXISTS", message: "An account with this email already exists." });
-    const reserved = await User.findOneAndUpdate(
-      { _id: req.user._id, role: "admin", $expr: { $lt: [{ $ifNull: ["$managedUserCount", 0] }, 5] } },
-      { $inc: { managedUserCount: 1 } }, { new: true }
-    );
-    if (!reserved) return res.status(409).json({ success: false, code: "USER_LIMIT_REACHED", message: "You have reached your limit of 5 user accounts." });
+    const existingUserCount = await User.countDocuments({ createdByAdminId: req.user._id, role: "user" });
+    if (existingUserCount >= 5) return res.status(409).json({ success: false, code: "USER_LIMIT_REACHED", message: "This organisation already has its maximum of 5 user accounts." });
     try {
-      const user = await User.create({ name: parsed.data.name, email, passwordHash: await bcrypt.hash(parsed.data.password, 12), role: "user", organisationId: req.user.organisationId, createdByAdminId: req.user._id, accountStatus: "active" });
+      const user = await User.create({ name: parsed.data.name, email, passwordHash: await bcrypt.hash(parsed.data.password, 12), role: "user", organisationId: req.user.organisationId, createdByAdminId: req.user._id, accountStatus: "disabled" });
       return res.status(201).json({ success: true, message: "User account created.", user: { id: user._id, name: user.name, email: user.email, role: user.role } });
     } catch (error) {
-      await User.updateOne({ _id: req.user._id }, { $inc: { managedUserCount: -1 } });
       if (error?.code === 11000) return res.status(409).json({ success: false, code: "ACCOUNT_EXISTS", message: "An account with this email already exists." });
       throw error;
     }
@@ -153,11 +149,7 @@ router.patch("/users/:id/status", adminOnly, csrfSynchronisedProtection, async (
       user.accountStatus = status.data;
       user.sessionVersion = (user.sessionVersion || 0) + 1;
       await user.save();
-      if (status.data === "disabled") await User.updateOne({ _id: req.user._id }, { $inc: { managedUserCount: -1 } });
-      else {
-        const reserved = await User.findOneAndUpdate({ _id: req.user._id, $expr: { $lt: [{ $ifNull: ["$managedUserCount", 0] }, 5] } }, { $inc: { managedUserCount: 1 } }, { new: true });
-        if (!reserved) { user.accountStatus = "disabled"; user.sessionVersion += 1; await user.save(); return res.status(409).json({ success: false, code: "USER_LIMIT_REACHED", message: "No account slot is available to reactivate this user." }); }
-      }
+
     }
     return res.json({ success: true, message: "User status updated.", user: { id: user._id, accountStatus: user.accountStatus } });
   } catch (error) { next(error); }
