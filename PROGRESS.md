@@ -346,3 +346,41 @@ Status: Code complete. Browser verification pending because the existing localho
 - Internal flash erase permission fixed to Admin/Super.
 - Browser controller checks pending.
 
+## Step 7 - Shared layout and responsive consistency
+
+Status: Code complete. Browser verification pending because the existing localhost:5173 page is at Login and current User login did not persist on that page.
+
+| Surface / behavior | Code status | Browser status | Notes |
+|---|---|---|---|
+| Shared header | Working | Seen earlier | Krammer brand, account menu |
+| Shared side navigation | Working | Seen earlier | Role-aware |
+| Shared content area | Working | Seen earlier | Fixed side navigation + content margin |
+| Shared account menu | Working | Seen earlier | One shared menu, name/role, organisation, Log out |
+| Remove role label/name/logout from header | Working | Seen earlier | Account menu only |
+| Dropdown above content | Working | Seen earlier | z-index 1500 |
+| Phone dropdown fit | Working | Seen earlier | Width min(260px, 100vw-24px) |
+| Mobile collapsible menu | Working | Seen earlier | Closes after selection |
+| Shared spacing/headings/cards/tables/buttons/dialogs | Working | Seen earlier | SharedStyles |
+| Broken characters search | Working | Seen earlier | No `ï`, `Ã`, `â€` in frontend |
+| Dashboard title/manage/search row | Working | Seen earlier | One row at 1366x768 |
+| Dashboard valve state one line | Working | Seen earlier | `white-space: nowrap` |
+| 360 px page overflow | Working | Seen earlier | No page-level horizontal overflow |
+| 768 px page overflow | Working | Seen earlier | No page-level horizontal overflow |
+| 1440 px page overflow | Working | Seen earlier | No page-level horizontal overflow |
+
+### Browser verification still needed
+
+1. Login as User/Admin/Super and verify shared header/menu.
+2. Verify account menu dropdown at 360/768/1440.
+3. Verify Dashboard title/manage/search row at 1366x768.
+4. Verify valve state one line.
+5. Verify every page at 360/768/1440.
+6. Verify no overlap/cut-off.
+7. Verify no broken characters.
+
+## Step 7 test/build
+
+- Backend tests: 9/9 passed on retry.
+- Frontend production build: passed.
+- Browser layout checks pending.
+
