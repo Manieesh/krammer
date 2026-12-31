@@ -56,7 +56,7 @@ The API health endpoint is http://localhost:5000/api/health.
 - Backend: Express API, MongoDB persistence, password hashing, email verification, Google OAuth, secure sessions, CSRF protection, rate limiting and security middleware.
 - Authentication methods: email/password and Google Sign-In. Phone-number OTP authentication is not part of Krammer.
 - IoT: authenticated device inventory and simulated controller command APIs backed by MongoDB. Device records are scoped to the signed-in user. Command payloads, submitted parameters, simulated responses, status and timestamps are stored in the database.
-- IoT simulation boundary: no physical hardware, SMS gateway, live telemetry transport or real hardware acknowledgement is connected. The API labels command results as simulated; never interpret them as proof of hardware execution.
+- IoT simulation boundary: no physical hardware, live telemetry transport or real hardware acknowledgement is connected. The API labels command results as simulated; never interpret them as proof of hardware execution.
 
 The application still requires environment-specific configuration, integration testing and a production security review before public deployment.
 
@@ -71,5 +71,5 @@ The authenticated Krammer account dashboard includes the IoT Device Management D
 - Valve OPEN/CLOSE actions and controller configuration operations are recorded in the `devicecommands` collection with device ID, user ID, command type, raw command payload, submitted parameters, simulated response, status and timestamps.
 - Device command history remains in MongoDB when a device is removed from the active inventory.
 - The frontend uses the existing session cookie and CSRF-token flow. Configure `VITE_API_URL` when the frontend and API are deployed on different origins; its default is `http://localhost:5000/api`.
-- Simulation boundary: no physical hardware, SMS gateway, live telemetry transport or real hardware acknowledgement is connected. The API labels results as simulated; never interpret them as proof of hardware execution.
+- Simulation boundary: no physical hardware, live telemetry transport or real hardware acknowledgement is connected. The API labels results as simulated; never interpret them as proof of hardware execution.
 
