@@ -471,6 +471,9 @@ router.get("/:id/firmware-deployments", async (req, res, next) => {
 router.post("/:id/firmware-deployments", requireAdminAccess, csrfSynchronisedProtection, async (req, res, next) => {
   try {
     if (!isObjectId(req.params.id)) return res.status(400).json({ success: false, message: "Invalid device ID." });
+    if (req.user.role !== "superadmin") {
+      return res.status(403).json({ success: false, code: "SUPERADMIN_REQUIRED", message: "Only Super Admin can initiate FOTA updates." });
+    }
     const validation = firmwareDeploymentSchema.safeParse(req.body);
     if (!validation.success) {
       return res.status(400).json({
@@ -491,10 +494,26 @@ router.post("/:id/firmware-deployments", requireAdminAccess, csrfSynchronisedPro
       createdBy: req.user._id,
       status: "pending_hardware_integration",
     });
+    const commandPayload = buildControllerCommand("FOTA_UPDATE");
+    const command = await DeviceCommand.create({
+      organisationId: req.organisationId,
+      deviceId: device._id,
+      deviceName: device.name,
+      hardwareId: device.hardwareId,
+      userName: req.user.name,
+      commandType: "FOTA_UPDATE",
+      commandPayload,
+      parameters: { firmwareVersion: deployment.firmwareVersion, sha256: deployment.sha256 },
+      status: "simulated_success",
+      transport: "software_simulation",
+      response: getSimulationResponse("FOTA_UPDATE"),
+      processedAt: new Date(),
+    });
     return res.status(201).json({
       success: true,
-      message: "Firmware deployment plan saved. No firmware was uploaded or sent to the controller.",
+      message: "FOTA request validated and recorded. No firmware was transferred and no controller was contacted.",
       deployment,
+      command,
     });
   } catch (error) { next(error); }
 });
