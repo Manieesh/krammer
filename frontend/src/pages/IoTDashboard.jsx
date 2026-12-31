@@ -695,6 +695,7 @@ export default function IoTDashboard({ user, onLogout }) {
   })();
   const [devices, setDevices] = useState([]),
     [page, setPage] = useState(route.page),
+    [devicesLoaded, setDevicesLoaded] = useState(false),
     [deviceReturnPage, setDeviceReturnPage] = useState("/dashboard"),
     [selectedId, setSelectedId] = useState(route.deviceId),
     [controllerTab, setControllerTab] = useState(route.section || "configuration"),
@@ -925,8 +926,9 @@ export default function IoTDashboard({ user, onLogout }) {
         setDevices((data.devices || []).map(mapApiDevice));
       })
       .catch((error) => {
-        if (active) setDeviceLoadError(error.message || "Unable to load devices from MongoDB.");
-      });
+        if (active) notify(error.message || "Unable to load devices from MongoDB.", "error");
+      })
+      .finally(() => { if (active) setDevicesLoaded(true); });
     return () => { active = false; };
   }, []);
   useEffect(() => {
@@ -941,7 +943,7 @@ export default function IoTDashboard({ user, onLogout }) {
         return rows;
       });
       setDevices((current) => current.map((device) => device.id === selectedId ? { ...device, activity } : device));
-    }).catch((error) => { if (active) setDeviceLoadError(error.message || "Unable to load command history."); });
+    }).catch((error) => { if (active) notify(error.message || "Unable to load command history.", "error"); });
     return () => { active = false; };
   }, [selectedId]);
   const visible = useMemo(
@@ -1827,6 +1829,19 @@ export default function IoTDashboard({ user, onLogout }) {
             onControllerTabChange={openControllerTab}
             onNotify={notify}
           />
+        )}
+        {page === "device" && !selected && devicesLoaded && (
+          <section className="manage-devices-page" role="status">
+            <header className="dashboard-header">
+              <div className="dashboard-heading">
+                <h1>Device not found</h1>
+                <p>This device may have been removed or may not belong to your organisation.</p>
+              </div>
+              <button type="button" className="add-device-btn" onClick={() => goTo("/dashboard", hasOrganisationAdminRole ? "admin" : "dashboard")}>
+                Back to Dashboard
+              </button>
+            </header>
+          </section>
         )}
       </main>
       {editing !== null && (
