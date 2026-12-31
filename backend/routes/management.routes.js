@@ -52,6 +52,45 @@ router.post("/organisations", superOnly, csrfSynchronisedProtection, async (req,
   } catch (error) { next(error); }
 });
 
+
+router.post("/organisations/:id/admins", superOnly, csrfSynchronisedProtection, async (req, res, next) => {
+  try {
+    const schema = z.object({
+      adminName: z.string().trim().min(2).max(80),
+      adminEmail: z.string().trim().email().max(254),
+      adminPassword: z.string().min(8).max(128),
+    });
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ success: false, message: "Enter valid Admin details. Password must contain at least 8 characters." });
+
+    const organisation = await Organisation.findById(req.params.id);
+    if (!organisation) return res.status(404).json({ success: false, message: "Organisation not found." });
+
+    const existingAdmin = await User.exists({ organisationId: organisation._id, role: "admin" });
+    if (existingAdmin) return res.status(409).json({ success: false, code: "ADMIN_ALREADY_EXISTS", message: "This organisation already has an Admin account." });
+
+    const email = parsed.data.adminEmail.toLowerCase();
+    if (await User.exists({ email })) return res.status(409).json({ success: false, code: "ACCOUNT_EXISTS", message: "An account with this email already exists." });
+
+    const admin = await User.create({
+      name: parsed.data.adminName,
+      email,
+      passwordHash: await bcrypt.hash(parsed.data.adminPassword, 12),
+      role: "admin",
+      organisationId: organisation._id,
+      accountStatus: organisation.status === "suspended" ? "disabled" : "active",
+    });
+    return res.status(201).json({
+      success: true,
+      message: "Admin account created and linked to the organisation.",
+      admin: { id: admin._id, name: admin.name, email: admin.email, role: admin.role },
+    });
+  } catch (error) {
+    if (error?.code === 11000) return res.status(409).json({ success: false, code: "ACCOUNT_EXISTS", message: "An account with this email already exists." });
+    next(error);
+  }
+});
+
 router.patch("/organisations/:id/status", superOnly, csrfSynchronisedProtection, async (req, res, next) => {
   try {
     const status = z.enum(["active", "suspended"]).safeParse(req.body?.status);
