@@ -3,7 +3,6 @@ import "./IoTDashboard.css";
 import { apiRequest } from "../../api.js";
 import SharedLayout from "../../layouts/SharedLayout.jsx";
 import DeviceForm from "./components/DeviceForm.jsx";
-import Controller from "./components/Controller.jsx";
 import DeviceDetails from "./components/DeviceDetails.jsx";
 import CommandHistoryPage from "./components/CommandHistoryPage.jsx";
 import ManageDevicesPage from "./components/ManageDevicesPage.jsx";
