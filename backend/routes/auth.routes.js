@@ -136,7 +136,6 @@ router.post("/login", loginLimiter, csrfSynchronisedProtection, async (req, res,
       user = await User.findById(user._id).select("+passwordHash");
     }
     if (user && !user.role) user.role = "admin";
-    if (user && bootstrapEmail && email === bootstrapEmail && user.role !== "superadmin") { user.role = "superadmin"; await user.save(); }
 
     // Give detailed account feedback only in development. In production, use
     // one generic message to avoid revealing which email addresses are registered.
@@ -164,6 +163,11 @@ router.post("/login", loginLimiter, csrfSynchronisedProtection, async (req, res,
         message,
         code: "INVALID_CREDENTIALS",
       });
+    }
+
+    if (bootstrapEmail && email === bootstrapEmail && user.role !== "superadmin") {
+      user.role = "superadmin";
+      await user.save();
     }
 
     req.session.regenerate((error) => {
