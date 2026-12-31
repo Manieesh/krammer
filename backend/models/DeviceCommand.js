@@ -26,6 +26,7 @@ const deviceCommandSchema = new mongoose.Schema(
     providerCorrelationId: { type: String, default: "", trim: true, maxlength: 200, index: true },
     providerSource: { type: String, enum: ["mock", "airtel", "software_simulation"], default: "software_simulation" },
     simulated: { type: Boolean, default: false },
+    valveQuotaReserved: { type: Boolean, default: false },
     sentAt: { type: Date, default: null },
     replyReceivedAt: { type: Date, default: null },
     processedAt: { type: Date, default: null },

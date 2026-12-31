@@ -12,6 +12,16 @@ import requireOrganisationContext from "../middleware/requireOrganisationContext
 import { csrfSynchronisedProtection } from "../config/csrf.js";
 import { buildControllerCommand, getSimulationResponse } from "../services/controllerCommand.service.js";
 import { getSmsProvider } from "../services/smsProvider.adapter.js";
+import {
+  PENDING_COMMAND_STATUSES,
+  expireTimedOutCommands,
+  releaseValveQuotaIfReserved,
+} from "../services/commandLifecycle.service.js";
+import {
+  getIndiaDateKey,
+  shouldBlockAlarmUpdate,
+  shouldBlockValveCommand,
+} from "../services/nightMode.service.js";
 
 const router = Router();
 
@@ -42,11 +52,6 @@ const commandSchema = z.object({
 });
 
 const isObjectId = (value) => mongoose.isValidObjectId(value);
-const getIndiaDateKey = () => {
-  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
-  const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
-  return `${values.year}-${values.month}-${values.day}`;
-};
 
 
 
@@ -54,6 +59,7 @@ const getIndiaDateKey = () => {
 // GET /api/devices
 router.get("/commands", requireAdminAccess, async (req, res, next) => {
   try {
+    await expireTimedOutCommands({ organisationId: req.organisationId });
     const commands = await DeviceCommand.find({ organisationId: req.organisationId }).sort({ createdAt: -1 }).limit(100).lean();
     return res.json({ success: true, commands });
   } catch (error) { next(error); }
@@ -238,6 +244,7 @@ router.get("/:id/commands", async (req, res, next) => {
 
     // History remains queryable by its original device ID even after the device
     // is removed from the active inventory. User scoping prevents data leakage.
+    await expireTimedOutCommands({ organisationId: req.organisationId, deviceId: req.params.id });
     const limit = Math.min(Math.max(Number.parseInt(req.query.limit, 10) || 50, 1), 100);
     const commands = await DeviceCommand.find({
       organisationId: req.organisationId,
@@ -301,13 +308,8 @@ router.post("/:id/commands", csrfSynchronisedProtection, async (req, res, next) 
       });
     }
 
-    if ((commandType === "VALVE_OPEN" || commandType === "VALVE_CLOSE") && device.nightModeEnabled !== false) {
-      const istParts = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date());
-      const ist = Object.fromEntries(istParts.map(({ type, value }) => [type, value]));
-      const minuteOfDay = Number(ist.hour) * 60 + Number(ist.minute);
-      if (minuteOfDay >= 1380 || minuteOfDay < 240) {
-        return res.status(403).json({ success: false, code: "NIGHT_MODE_ACTIVE", message: "Night Mode blocks manual valve operations between 11:00 PM and 4:00 AM IST." });
-      }
+    if (shouldBlockValveCommand(device, commandType)) {
+      return res.status(403).json({ success: false, code: "NIGHT_MODE_ACTIVE", message: "Night Mode blocks manual valve operations between 11:00 PM and 4:00 AM IST." });
     }
 
     if (commandType === "ALARM_UPDATE") {
@@ -315,11 +317,8 @@ router.post("/:id/commands", csrfSynchronisedProtection, async (req, res, next) 
       if (!Number.isInteger(alarmNumber) || alarmNumber < 1 || alarmNumber > 4) {
         return res.status(403).json({ success: false, code: "ALARM_SLOT_LIMIT", message: "A maximum of four alarms can be configured per controller." });
       }
-      if (device.nightModeEnabled !== false && parameters.enabled === true) {
-        const alarmHour = Number(parameters.hour);
-        if (Number.isInteger(alarmHour) && (alarmHour >= 23 || alarmHour < 4)) {
-          return res.status(403).json({ success: false, code: "NIGHT_MODE_ACTIVE", message: "Night Mode blocks scheduled valve operations between 11:00 PM and 4:00 AM IST." });
-        }
+      if (shouldBlockAlarmUpdate(device, parameters)) {
+        return res.status(403).json({ success: false, code: "NIGHT_MODE_ACTIVE", message: "Night Mode blocks scheduled valve operations between 11:00 PM and 4:00 AM IST." });
       }
     }
 
@@ -361,7 +360,33 @@ router.post("/:id/commands", csrfSynchronisedProtection, async (req, res, next) 
       await device.save();
     }
 
+    let provider;
+    try {
+      provider = getSmsProvider();
+    } catch (error) {
+      return res.status(503).json({
+        success: false,
+        code: error.code === "MOCK_PROVIDER_DISABLED" ? "MOCK_PROVIDER_DISABLED" : "SMS_PROVIDER_UNAVAILABLE",
+        message: error.message,
+      });
+    }
+
+    let valveQuotaReserved = false;
     if (commandType === "VALVE_OPEN" || commandType === "VALVE_CLOSE") {
+      await expireTimedOutCommands({ organisationId: req.organisationId, deviceId: device._id });
+      const pendingValveCommand = await DeviceCommand.findOne({
+        organisationId: req.organisationId,
+        deviceId: device._id,
+        commandType: { $in: ["VALVE_OPEN", "VALVE_CLOSE"] },
+        status: { $in: PENDING_COMMAND_STATUSES },
+      }).select("_id commandType status createdAt sentAt").lean();
+      if (pendingValveCommand) {
+        return res.status(409).json({
+          success: false,
+          code: "VALVE_COMMAND_PENDING",
+          message: "A valve command is already pending for this device. Wait for a reply or timeout before sending another.",
+        });
+      }
       const opening = commandType === "VALVE_OPEN";
       if (device.open === opening) {
         return res.status(409).json({ success: false, code: "VALVE_ALREADY_IN_STATE", message: `Valve is already ${opening ? "open" : "closed"}.` });
@@ -385,18 +410,18 @@ router.post("/:id/commands", csrfSynchronisedProtection, async (req, res, next) 
             closeCount: { $cond: [{ $eq: ["$valveUsage.date", today] }, { $add: [{ $ifNull: ["$valveUsage.closeCount", 0] }, opening ? 0 : 1] }, opening ? 0 : 1] },
           },
         } }],
-        { returnDocument: "after" }
+        { returnDocument: "after", updatePipeline: true }
       );
       if (!changed) {
         const current = await Device.findById(device._id).select("open valveLimits valveUsage").lean();
         if (current?.open === opening) return res.status(409).json({ success: false, code: "VALVE_ALREADY_IN_STATE", message: `Valve is already ${opening ? "open" : "closed"}.` });
         return res.status(429).json({ success: false, code: "DAILY_VALVE_LIMIT", message: `Daily ${opening ? "opening" : "closing"} limit reached.` });
       }
+      valveQuotaReserved = true;
     }
 
     const safeParameters = commandType === "CLIENT_KEY_UPDATE" ? { clientKey: "[REDACTED]" } : parameters;
     const safeCommandPayload = commandType === "CLIENT_KEY_UPDATE" ? "*KEY,[REDACTED],$" : commandPayload;
-    const provider = getSmsProvider();
     const correlationId = "krammer-" + crypto.randomUUID();
     const command = await DeviceCommand.create({
       organisationId: req.organisationId,
@@ -412,6 +437,7 @@ router.post("/:id/commands", csrfSynchronisedProtection, async (req, res, next) 
       providerCorrelationId: correlationId,
       providerSource: process.env.SMS_PROVIDER === "airtel" ? "airtel" : "mock",
       simulated: process.env.SMS_PROVIDER !== "airtel",
+      valveQuotaReserved,
       processedAt: new Date(),
     });
     let providerResult;
@@ -427,13 +453,14 @@ router.post("/:id/commands", csrfSynchronisedProtection, async (req, res, next) 
         { _id: command._id, organisationId: req.organisationId },
         { $set: { status: "Failed", response: error.message, processedAt: new Date() } }
       );
+      await releaseValveQuotaIfReserved(command);
       return res.status(503).json({
         success: false,
         code: "SMS_PROVIDER_PENDING",
         message: error.message,
       });
     }
-    await DeviceCommand.updateOne(
+    const updatedCommand = await DeviceCommand.findOneAndUpdate(
       { _id: command._id, organisationId: req.organisationId },
       {
         $set: {
@@ -446,16 +473,18 @@ router.post("/:id/commands", csrfSynchronisedProtection, async (req, res, next) 
           sentAt: new Date(),
           processedAt: new Date(),
         },
-      }
+      },
+      { returnDocument: "after" }
     );
+    const updatedDevice = await Device.findOne({ _id: device._id, organisationId: req.organisationId }).lean();
 
     return res.status(201).json({
       success: true,
       message: providerResult.simulated
         ? "Command sent to the mock provider. Reply flow is simulated."
         : "Command sent to the SMS provider.",
-      command,
-      device,
+      command: updatedCommand || command,
+      device: updatedDevice || device,
     });
 
   } catch (error) {

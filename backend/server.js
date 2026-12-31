@@ -2,6 +2,7 @@ import "dotenv/config";
 import mongoose from "mongoose";
 import app from "./app.js";
 import connectDatabase from "./config/database.js";
+import { expireTimedOutCommands } from "./services/commandLifecycle.service.js";
 
 const PORT = Number(process.env.PORT) || 5000;
 
@@ -11,6 +12,13 @@ async function startServer() {
   }
 
   await connectDatabase();
+
+  const timeoutSweep = setInterval(() => {
+    expireTimedOutCommands().catch((error) => {
+      console.error("Command timeout sweep error:", error.message);
+    });
+  }, 30_000);
+  timeoutSweep.unref?.();
 
   const server = app.listen(PORT, () => {
     console.log(`Krammer API listening on http://localhost:${PORT}`);
@@ -24,6 +32,7 @@ async function startServer() {
     isShuttingDown = true;
 
     console.log(`${signal} received; shutting down gracefully`);
+    clearInterval(timeoutSweep);
 
     // Stop accepting new connections, then close MongoDB after active HTTP
     // requests have completed.

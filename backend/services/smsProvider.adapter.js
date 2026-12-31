@@ -8,12 +8,26 @@ function mockWebhookSignature(rawBody, secret) {
   return crypto.createHmac("sha256", secret).update(rawBody).digest("hex");
 }
 
+function isProduction() {
+  return String(process.env.NODE_ENV || "").trim().toLowerCase() === "production";
+}
+
+function assertNotProductionMock() {
+  if (isProduction()) {
+    const error = new Error("Mock SMS provider and mock webhook are disabled in production.");
+    error.code = "MOCK_PROVIDER_DISABLED";
+    throw error;
+  }
+}
+
 export class MockSmsProvider {
   constructor(secret = process.env.SMS_WEBHOOK_SECRET || "") {
+    assertNotProductionMock();
     this.secret = secret;
   }
 
   async sendCommand({ correlationId }) {
+    assertNotProductionMock();
     return {
       providerCorrelationId: correlationId || "mock-" + crypto.randomUUID(),
       status: "Sent",
@@ -22,6 +36,7 @@ export class MockSmsProvider {
   }
 
   verifyWebhook(rawBody, headers) {
+    assertNotProductionMock();
     if (!this.secret) throw new Error("SMS_WEBHOOK_SECRET is not configured.");
     const signature = String(headers["x-krammer-signature"] || "");
     const expected = mockWebhookSignature(rawBody, this.secret);
@@ -32,6 +47,7 @@ export class MockSmsProvider {
   }
 
   parseIncomingReply(rawBody) {
+    assertNotProductionMock();
     let data;
     try {
       data = JSON.parse(rawBody.toString("utf8"));
@@ -66,10 +82,19 @@ export class AirtelSmsProvider {
 }
 
 export function getSmsProvider() {
-  const provider = (process.env.SMS_PROVIDER || "mock").toLowerCase();
+  const configured = (process.env.SMS_PROVIDER || "").trim().toLowerCase();
+  const provider = configured || (isProduction() ? "" : "mock");
   if (provider === "airtel") return new AirtelSmsProvider();
-  if (provider === "mock") return new MockSmsProvider();
+  if (provider === "mock") {
+    assertNotProductionMock();
+    return new MockSmsProvider();
+  }
+  if (isProduction()) {
+    const error = new Error("Production requires SMS_PROVIDER=airtel. Mock SMS provider is disabled in production.");
+    error.code = "MOCK_PROVIDER_DISABLED";
+    throw error;
+  }
   throw new Error("SMS_PROVIDER must be mock or airtel.");
 }
 
-export { normalizeSim, mockWebhookSignature };
+export { normalizeSim, mockWebhookSignature, isProduction };
