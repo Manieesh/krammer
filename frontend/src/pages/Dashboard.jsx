@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { LoaderCircle } from "lucide-react";
 import "../styles/Login.css";
 import IoTDashboard from "./IoTDashboard";
+import RoleManagement from "./RoleManagement";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
-function Dashboard() {
+function Dashboard({ managementRole = "" }) {
   const started = useRef(false);
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -75,7 +76,13 @@ function Dashboard() {
     );
   }
 
-  return <IoTDashboard user={user} onLogout={handleLogout} />;
+  if (managementRole) {
+    if (managementRole === "superadmin" && user.role !== "superadmin") return <p>Super Admin access required.</p>;
+    if (managementRole === "admin" && user.role !== "admin") return <p>Admin access required.</p>;
+    return <RoleManagement role={managementRole} user={user} onLogout={handleLogout} />;
+  }
+  if (user.role === "superadmin") { window.location.replace("/superadmin"); return null; }
+  return <><IoTDashboard user={user} onLogout={handleLogout} />{user.role === "admin" && <a className="role-manage-users-link" href="/admin/users">Manage User Accounts</a>}</>;
 }
 
 export default Dashboard;
