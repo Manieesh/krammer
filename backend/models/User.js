@@ -14,6 +14,7 @@ const userSchema = new mongoose.Schema(
     organisationId: { type: mongoose.Schema.Types.ObjectId, ref: "Organisation", default: null, index: true },
     role: { type: String, enum: ["superadmin", "admin", "user"], default: "user", index: true },
     createdByAdminId: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null, index: true },
+    managedUserCount: { type: Number, default: 0, min: 0, max: 5 },
 
     email: {
       type: String,
