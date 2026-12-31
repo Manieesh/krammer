@@ -24,7 +24,7 @@ async function requireActiveAdminWorkspace(req, res, next) {
   try {
     const organisationId = getWorkspaceOrganisationId(req);
     if (!organisationId) return res.status(403).json({ success: false, code: "ADMIN_REQUIRED", message: "An organisation Admin workspace is required." });
-    const organisation = await Organisation.findOne({ _id: organisationId, status: "active" }).select("_id name");
+    const organisation = await Organisation.findOne({ _id: organisationId, status: "active" }).select("_id name userAccountCount").lean();
     if (!organisation) return res.status(403).json({ success: false, code: "ORGANISATION_UNAVAILABLE", message: "This organisation is unavailable or suspended." });
     req.organisation = organisation;
     req.organisationId = organisation._id;
