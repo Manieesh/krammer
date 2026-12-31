@@ -17,12 +17,33 @@ async function startServer() {
     console.log(`Health check: http://localhost:${PORT}/api/health`);
   });
 
+  let isShuttingDown = false;
+
   const shutdown = (signal) => {
-    console.log(`${signal} received; shutting down`);
-    server.close(async () => {
-      await mongoose.disconnect();
-      process.exit(0);
+    if (isShuttingDown) return;
+    isShuttingDown = true;
+
+    console.log(`${signal} received; shutting down gracefully`);
+
+    // Stop accepting new connections, then close MongoDB after active HTTP
+    // requests have completed.
+    server.close(async (serverError) => {
+      if (serverError) {
+        console.error("HTTP server shutdown error:", serverError);
+      }
+
+      try {
+        await mongoose.disconnect();
+        console.log("MongoDB disconnected");
+        process.exitCode = serverError ? 1 : 0;
+      } catch (databaseError) {
+        console.error("MongoDB shutdown error:", databaseError);
+        process.exitCode = 1;
+      }
     });
+
+    // Close idle keep-alive connections immediately where supported.
+    server.closeIdleConnections?.();
   };
 
   process.once("SIGINT", () => shutdown("SIGINT"));
@@ -31,5 +52,5 @@ async function startServer() {
 
 startServer().catch((error) => {
   console.error("Krammer API startup failed:", error.message);
-  process.exit(1);
+  process.exitCode = 1;
 });
