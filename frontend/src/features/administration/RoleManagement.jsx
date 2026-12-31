@@ -3,6 +3,7 @@ import { apiRequest } from "../../api.js";
 import "./RoleManagement.css";
 import { navigate } from "../../navigation.js";
 import SharedLayout from "../../layouts/SharedLayout.jsx";
+import PasswordInput from "../../components/PasswordInput.jsx";
 
 const emptyOrg = { organisationName: "", adminName: "", adminEmail: "", adminPassword: "" };
 const emptyUser = { name: "", email: "", password: "" };
@@ -134,7 +135,7 @@ export default function RoleManagement({ role, user, onLogout }) {
           <label>Organisation name<input required minLength="2" maxLength="80" value={orgForm.organisationName} onChange={e=>setOrgForm({...orgForm,organisationName:e.target.value})}/></label>
           <label>Admin full name<input required minLength="2" maxLength="80" value={orgForm.adminName} onChange={e=>setOrgForm({...orgForm,adminName:e.target.value})}/></label>
           <label>Admin email<input required type="email" value={orgForm.adminEmail} onChange={e=>setOrgForm({...orgForm,adminEmail:e.target.value})}/></label>
-          <label>Temporary password<input required type="password" minLength="8" maxLength="128" value={orgForm.adminPassword} onChange={e=>setOrgForm({...orgForm,adminPassword:e.target.value})}/></label>
+          <PasswordInput label="Temporary password" required minLength="8" maxLength="128" value={orgForm.adminPassword} onChange={e=>setOrgForm({...orgForm,adminPassword:e.target.value})} autoComplete="new-password" />
           <button disabled={busy}>{busy ? "Please wait..." : "Create Organisation & Admin"}</button>
         </form>
       </section>
@@ -143,14 +144,14 @@ export default function RoleManagement({ role, user, onLogout }) {
           {organisations.map(org=><tr key={org._id}><td>{org.name}</td><td>{org.admins?.map(a=>a.name+" ("+a.email+")").join(", ") || "—"}</td><td>{org.userCount}</td><td>{org.deviceCount}</td><td>{org.status}</td><td className="role-org-actions"><button disabled={busy || org.status!=="active"} className="role-secondary-button" onClick={()=>enterOrganisation(org)}>Open Workspace</button>{!org.admins?.length && <button disabled={busy} className="role-secondary-button" onClick={()=>{setAdminOrg(org);setAdminForm(emptyAdmin);setMessage("");}}>Create Admin</button>}<button disabled={busy} className="role-secondary-button" onClick={()=>toggleOrganisation(org)}>{org.status==="active"?"Suspend":"Activate"}</button></td></tr>)}
           {!organisations.length && <tr><td colSpan="5">No organisations created yet.</td></tr>}
         </tbody></table></div>
-        {adminOrg && <form className="role-form role-admin-form" onSubmit={createAdmin}><div className="role-admin-form-heading"><h3>Create Admin for {adminOrg.name}</h3><button type="button" className="role-secondary-button" onClick={()=>setAdminOrg(null)}>Cancel</button></div><label>Admin full name<input required minLength="2" value={adminForm.adminName} onChange={e=>setAdminForm({...adminForm,adminName:e.target.value})}/></label><label>Admin email<input required type="email" value={adminForm.adminEmail} onChange={e=>setAdminForm({...adminForm,adminEmail:e.target.value})}/></label><label>Temporary password<input required type="password" minLength="8" value={adminForm.adminPassword} onChange={e=>setAdminForm({...adminForm,adminPassword:e.target.value})}/></label><button disabled={busy}>{busy ? "Please wait..." : "Create Admin Account"}</button></form>}
+        {adminOrg && <form className="role-form role-admin-form" onSubmit={createAdmin}><div className="role-admin-form-heading"><h3>Create Admin for {adminOrg.name}</h3><button type="button" className="role-secondary-button" onClick={()=>setAdminOrg(null)}>Cancel</button></div><label>Admin full name<input required minLength="2" value={adminForm.adminName} onChange={e=>setAdminForm({...adminForm,adminName:e.target.value})}/></label><label>Admin email<input required type="email" value={adminForm.adminEmail} onChange={e=>setAdminForm({...adminForm,adminEmail:e.target.value})}/></label><PasswordInput label="Temporary password" required minLength="8" value={adminForm.adminPassword} onChange={e=>setAdminForm({...adminForm,adminPassword:e.target.value})} autoComplete="new-password" /><button disabled={busy}>{busy ? "Please wait..." : "Create Admin Account"}</button></form>}
       </section>
     </> : <>
       <section className="role-panel"><div className="role-panel-title"><div><h2>Create User Account</h2><p>New accounts are created disabled. Activate each account after sharing its login details securely.</p></div><strong>{users.length} of 5 · {remaining} remaining</strong></div>
         <form className="role-form role-user-form" onSubmit={createUser}>
           <label>Full name<input required minLength="2" maxLength="80" value={userForm.name} onChange={e=>setUserForm({...userForm,name:e.target.value})}/></label>
           <label>Email / Login ID<input required type="email" maxLength="254" value={userForm.email} onChange={e=>setUserForm({...userForm,email:e.target.value})}/></label>
-          <label>Temporary password<input required type="password" minLength="8" maxLength="128" value={userForm.password} onChange={e=>setUserForm({...userForm,password:e.target.value})}/></label>
+          <PasswordInput label="Temporary password" required minLength="8" maxLength="128" value={userForm.password} onChange={e=>setUserForm({...userForm,password:e.target.value})} autoComplete="new-password" />
           <button disabled={busy || remaining<=0}>{busy ? "Please wait..." : remaining<=0 ? "User Limit Reached" : "Create User Account"}</button>
         </form>
       </section>
