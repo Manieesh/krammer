@@ -32,14 +32,14 @@ export default function RoleManagement({ role, user, onLogout }) {
       setOrganisation(data.organisation || null);
       setRemaining(data.remaining ?? Math.max(0, 5 - (data.users || []).length));
     }
-  }, [load]);
+  }, [role]);
   useEffect(() => {
     const controller = new AbortController();
     load(controller.signal)
       .catch((error) => { if (error.name !== "AbortError") setMessage(error.message || "Unable to load organisation data."); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [role]);
+  }, [load]);
 
   async function enterOrganisation(org) {
     setBusy(true); setMessage("");
