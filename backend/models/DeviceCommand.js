@@ -25,6 +25,12 @@ const deviceCommandSchema = new mongoose.Schema(
     rawControllerResponse: { type: String, default: "", maxlength: 2000 },
     providerCorrelationId: { type: String, default: "", trim: true, maxlength: 200, index: true },
     providerSource: { type: String, enum: ["mock", "airtel", "software_simulation"], default: "software_simulation" },
+    // Explicitly persist the transport label written by command routes.
+    transport: {
+      type: String,
+      enum: ["software_simulation", "pending_sms", "mock_sms", "sms_provider"],
+      default: "software_simulation",
+    },
     simulated: { type: Boolean, default: false },
     valveQuotaReserved: { type: Boolean, default: false },
     sentAt: { type: Date, default: null },
