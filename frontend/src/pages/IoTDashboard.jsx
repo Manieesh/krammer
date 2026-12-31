@@ -725,7 +725,9 @@ export default function IoTDashboard({ user, onLogout }) {
     const match = window.location.pathname.match(/^\/dashboard\/devices\/([^/]+)(?:\/(configuration|alarm|controller|firmware))?$/);
     if (match) return { page: "device", deviceId: decodeURIComponent(match[1]), section: match[2] || "configuration" };
     const isAdminRole = user?.role === "admin" || user?.role === "superadmin";
-    const pageByPath = { "/dashboard": (isAdminRole ? "admin" : "dashboard"), "/dashboard/manage-devices": isAdminRole ? "manage" : "dashboard", "/dashboard/commands": "history", "/dashboard/sms-gateway": isAdminRole ? "gateway" : "dashboard" };
+    const hasSessionAdminAccess = Number(user?.adminAccessExpiresAt || 0) > Date.now();
+    const canOpenAdminPages = isAdminRole || hasSessionAdminAccess;
+    const pageByPath = { "/dashboard": (isAdminRole ? "admin" : "dashboard"), "/dashboard/manage-devices": canOpenAdminPages ? "manage" : "dashboard", "/dashboard/commands": canOpenAdminPages ? "history" : "dashboard", "/dashboard/sms-gateway": canOpenAdminPages ? "gateway" : "dashboard" };
     return { page: pageByPath[window.location.pathname] || (user?.role === "admin" || user?.role === "superadmin" ? "admin" : "dashboard"), deviceId: null };
   })();
   const [devices, setDevices] = useState([]),
@@ -743,7 +745,7 @@ export default function IoTDashboard({ user, onLogout }) {
     [result, setResult] = useState(null),
     [accountOpen, setAccountOpen] = useState(false),
     [adminPinConfigured, setAdminPinConfigured] = useState(Boolean(user?.adminPinConfigured)),
-    [adminAccessExpiresAt, setAdminAccessExpiresAt] = useState(0),
+    [adminAccessExpiresAt, setAdminAccessExpiresAt] = useState(Number(user?.adminAccessExpiresAt || 0)),
     [adminPinModalOpen, setAdminPinModalOpen] = useState(false),
     [adminPin, setAdminPin] = useState(""),
     [currentPassword, setCurrentPassword] = useState(""),
@@ -1035,13 +1037,13 @@ export default function IoTDashboard({ user, onLogout }) {
         setSelectedId(null);
         setPage(user?.role === "admin" || user?.role === "superadmin" ? "admin" : "dashboard");
       } else {
-        const pages = { "/dashboard/manage-devices": hasOrganisationAdminRole ? "manage" : "dashboard", "/dashboard/commands": "history", "/dashboard/sms-gateway": hasOrganisationAdminRole ? "gateway" : "dashboard" };
+        const pages = { "/dashboard/manage-devices": hasAdminAccess ? "manage" : "dashboard", "/dashboard/commands": hasAdminAccess ? "history" : "dashboard", "/dashboard/sms-gateway": hasAdminAccess ? "gateway" : "dashboard" };
         if (pages[window.location.pathname]) { setSelectedId(null); setPage(pages[window.location.pathname]); }
       }
     };
     window.addEventListener("popstate", syncDeviceRoute);
     return () => window.removeEventListener("popstate", syncDeviceRoute);
-  }, [user?.role, hasOrganisationAdminRole]);
+  }, [user?.role, hasOrganisationAdminRole, hasAdminAccess]);
 
   function goTo(path, nextPage) {
     navigate(path);
@@ -1063,7 +1065,7 @@ export default function IoTDashboard({ user, onLogout }) {
     apiRequest("/management/users").then(setAccountSummary).catch(() => {});
   }, [hasOrganisationAdminRole]);
   useEffect(() => {
-    if (page === "history" || page === "admin" || page === "dashboard") apiRequest("/devices/commands").then((data) => setHistoryRows(data.commands || [])).catch((error) => notify(error.message, "error"));
+    if ((page === "history" && hasAdminAccess) || page === "admin" || page === "dashboard") apiRequest("/devices/commands").then((data) => setHistoryRows(data.commands || [])).catch((error) => notify(error.message, "error"));
     if (page === "gateway" && hasOrganisationAdminRole) apiRequest("/gateway").then((data) => { setGateway(data); setGatewayForm({ apiKey: "", apiSecret: "", senderId: data.credentials?.senderId || "", endpoint: data.credentials?.endpoint || "" }); }).catch((error) => notify(error.message, "error"));
   }, [page, hasOrganisationAdminRole]);
 
