@@ -19,5 +19,7 @@ const incomingReplySchema = new mongoose.Schema(
 
 incomingReplySchema.index({ organisationId: 1, createdAt: -1 });
 incomingReplySchema.index({ status: 1, createdAt: -1 });
+// Supports scoped reply history and correlation investigations.
+incomingReplySchema.index({ organisationId: 1, deviceId: 1, correlationId: 1, createdAt: -1 });
 
 export default mongoose.model("IncomingReply", incomingReplySchema);
