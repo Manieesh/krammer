@@ -1,4 +1,7 @@
+import PasswordInput from "../../../components/PasswordInput.jsx";
+
 function Input({ label, value, onChange, type = "text", ...props }) {
+  if (type === "password") return <PasswordInput label={label} value={value} onChange={(event) => onChange(event.target.value)} {...props} />;
   return <label>{label}<input type={type} value={value} onChange={(event) => onChange(event.target.value)} {...props} /></label>;
 }
 
