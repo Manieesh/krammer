@@ -264,3 +264,42 @@ Status: Code complete. Browser verification pending because the existing localho
 - Frontend production build: passed.
 - Browser Super Admin checks pending.
 
+## Step 5 - Organisation Admin
+
+Status: Code complete. Browser verification pending because the existing localhost:5173 page is at Login and current User login did not persist on that page.
+
+| Surface / behavior | Code status | Browser status | Notes |
+|---|---|---|---|
+| Create User | Working | Seen earlier | New account disabled; temporary password once |
+| List Users | Working | Seen earlier | Organisation-scoped |
+| Activate User | Working | Seen earlier | Confirm |
+| Deactivate User | Working | Seen earlier | Confirm |
+| Reset Access | Working | Seen earlier | Confirm, temporary password once |
+| 5-user limit | Working | Automated test | Atomic organisation counter; sixth request 409 |
+| Two simultaneous fifth/sixth requests | Working | Automated test | One 201, one 409 |
+| Add Device | Working | Seen earlier | Organisation-scoped |
+| Edit Device | Working | Seen earlier | Organisation-scoped |
+| Remove Device | Working | Seen earlier | Confirm |
+| Other organisation device ID | Working | Automated test | Patch/delete 404 |
+| Command History | Working | Empty state seen | Organisation-scoped table |
+| SMS settings | Working | Seen earlier | Save/credentials; simulated delivery |
+| SMS empty endpoint | Working | Seen earlier | Empty optional endpoint accepted |
+| Organisation Admin account menu | Working | Seen earlier | Name, role, organisation, Log out |
+
+### Browser verification still needed
+
+1. Login as Organisation Admin.
+2. Create/list/activate/deactivate/reset.
+3. Verify `x of 5`.
+4. Verify sixth user 409.
+5. Add/edit/remove device.
+6. Change another organisation device ID and verify 404.
+7. Command history with rows.
+8. SMS settings save.
+
+## Step 5 test/build
+
+- Backend tests: 9/9 passed on retry.
+- Frontend production build: passed.
+- Browser Organisation Admin checks pending.
+
