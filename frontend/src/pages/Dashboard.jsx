@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { LoaderCircle } from "lucide-react";
 import "../features/authentication/Login.css";
 import IoTDashboard from "../features/dashboard/IoTDashboard.jsx";
-import RoleManagement from "./RoleManagement";
+import RoleManagement from "../features/administration/RoleManagement.jsx";
 import { apiRequest } from "../api.js";
 import { navigate } from "../navigation.js";
 
