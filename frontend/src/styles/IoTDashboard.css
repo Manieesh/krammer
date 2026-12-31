@@ -4962,3 +4962,55 @@ select,
     grid-column: auto;
   }
 }
+
+
+/* Command lifecycle badges keep transport state readable in every history view. */
+.iot-dashboard .command-status-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  max-width: 100%;
+  padding: 5px 9px;
+  border: 1px solid #e4e7ec;
+  border-radius: 999px;
+  background: #f8fafc;
+  color: #475467;
+  font-size: 10px;
+  font-weight: 750;
+  line-height: 1.35;
+  white-space: normal;
+}
+.iot-dashboard .command-status-badge.pending {
+  border-color: #fedf89;
+  background: #fffaeb;
+  color: #93370d;
+}
+.iot-dashboard .command-status-badge.sent {
+  border-color: #b2ddff;
+  background: #eff8ff;
+  color: #175cd3;
+}
+.iot-dashboard .command-status-badge.success {
+  border-color: #abefc6;
+  background: #ecfdf3;
+  color: #067647;
+}
+.iot-dashboard .command-status-badge.failed,
+.iot-dashboard .command-status-badge.timed-out {
+  border-color: #fecdca;
+  background: #fef3f2;
+  color: #b42318;
+}
+.iot-dashboard .command-status-badge.simulated,
+.iot-dashboard .command-status-badge.unknown {
+  border-color: #e4e7ec;
+  background: #f2f4f7;
+  color: #475467;
+}
+.iot-dashboard .manage-table td .command-status-badge {
+  vertical-align: middle;
+}
+.iot-dashboard .dashboard-activity-row .command-status-badge {
+  justify-self: start;
+}
