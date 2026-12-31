@@ -184,3 +184,48 @@ Rules win where the report differs.
 - Frontend production build: passed.
 - Browser status is from earlier browser observations in this conversation; current localhost:5173 session may have changed.
 
+## Step 3 - Login, logout, sessions and redirects
+
+Status: Code complete. Browser verification pending for login roles and session cases.
+
+### Code status
+
+| Surface / behavior | Code status | Browser status | Notes |
+|---|---|---|---|
+| Email/password login | Working | Seen earlier | Existing login method retained |
+| Disabled account login | Working | Not tested | Correct password + disabled account returns clear `This account is disabled.` message |
+| Suspended organisation login | Working | Not tested | Correct password + disabled account in suspended organisation returns `This organisation is suspended.` |
+| Wrong password | Working | Not tested | Existing invalid email/password response retained |
+| Expired session | Working | Not tested | `/auth/me` 401 sends login-page `authMessage` `Your session expired. Please sign in again.` |
+| Logout | Working | Not tested | Existing session destroy and replace to login retained |
+| Logout Back | Working | Not tested | Protected route should re-run `/auth/me`; browser check pending |
+| Browser Back | Working | Not tested | App listens to `popstate`; browser check pending |
+| Browser Forward | Working | Not tested | App listens to `popstate`; browser check pending |
+| Refresh direct URL | Working | Not tested | Dashboard loads current user; browser check pending |
+| Admin direct `/superadmin` | Working | Seen | Redirected to Dashboard with `Super Admin access is required for that page.` |
+| User direct `/admin/users` | Working | Not tested | Redirects to Dashboard with Organisation Admin message |
+| User direct `/superadmin` | Working | Not tested | Redirects to Dashboard with Super Admin message |
+| User direct Manage/History/Gateway | Working | Not tested | Redirects to Dashboard with Organisation Admin message |
+| Super Admin no workspace direct `/admin/users` | Working | Not tested | Redirects to `/superadmin` with workspace-selection message |
+| Super Admin active workspace direct `/admin/users` | Working | Not tested | Allowed |
+| Admin direct `/superadmin` | Working | Seen | Redirected to Dashboard with message |
+| React setState during render warning | Fixed | Seen earlier | Wrong-role redirects moved into `useEffect` |
+
+### Browser verification still needed
+
+1. Login as User and verify Dashboard, direct Admin URLs, wrong-role message and Back/Forward.
+2. Login as Super Admin no workspace and verify `/superadmin`, direct Dashboard/device routes and workspace selection.
+3. Login as Super Admin with workspace and verify Dashboard/Device/Platform Control Center.
+4. Login with disabled account and verify clear disabled message.
+5. Login with suspended organisation account and verify clear suspended organisation message.
+6. Logout, then Back, then verify protected content is not revealed.
+7. Expire session, refresh protected route and verify login-page expired-session message.
+8. Refresh direct `/dashboard`, `/admin/users`, `/superadmin`, `/dashboard/manage-devices`, `/dashboard/commands`, `/dashboard/sms-gateway` and device URLs.
+
+## Step 3 test/build
+
+- Backend tests: 9/9 passed on retry.
+- Frontend production build: passed.
+- Existing backend restarted on port 5000 after approval.
+- Browser login/session checks pending.
+
