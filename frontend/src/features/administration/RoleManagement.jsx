@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { apiRequest } from "../../api.js";
 import "./RoleManagement.css";
 import { navigate } from "../../navigation.js";
-import SharedLayout from "../../components/SharedLayout.jsx";
+import SharedLayout from "../../layouts/SharedLayout.jsx";
 
 const emptyOrg = { organisationName: "", adminName: "", adminEmail: "", adminPassword: "" };
 const emptyUser = { name: "", email: "", password: "" };
