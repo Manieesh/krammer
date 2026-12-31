@@ -405,18 +405,38 @@ function Controller({ device, label, onExecute, onRemoveAlarm, onNightModeToggle
                 <div className="saved-alarm-actions"><button type="button" onClick={() => { set("alarm", String(alarm.alarmNumber)); set("enabled", alarm.enabled ? "1" : "0"); set("valve", String(alarm.valveState)); set("alarmTime", String(alarm.hour).padStart(2, "0") + ":" + String(alarm.minute).padStart(2, "0")); set("weekdayEnabled", String(alarm.weekdayEnabled)); set("alarmWeekday", String(alarm.weekday)); }}>Edit</button><button type="button" onClick={() => onExecute?.("", "alarm", { alarm: String(alarm.alarmNumber), enabled: alarm.enabled ? "0" : "1", valve: String(alarm.valveState), alarmTime: String(alarm.hour).padStart(2, "0") + ":" + String(alarm.minute).padStart(2, "0"), weekdayEnabled: String(alarm.weekdayEnabled), alarmWeekday: String(alarm.weekday) })}>{alarm.enabled ? "Disable" : "Enable"}</button><button type="button" className="danger" onClick={() => onRemoveAlarm?.(alarm)}>Remove</button></div>
               </div>) : <p className="feature-note">No saved alarms. Add one below; up to four are supported.</p>}
             </article>
-            {!isAdmin && (
-              <div className="feature-column">
-                {card(
-                  "08",
-                  "Get Alarm Information",
-                  "Request configured alarm details.",
-                  "alarminfo",
-                  <p className="feature-note">
-                    The controller response will be displayed after backend integration.
-                  </p>
-                )}
-              </div>
+
+            {card(
+              "04",
+              "Get Alarm Information",
+              "Request configured alarm timings, days and valve operations.",
+              "alarminfo",
+              <p className="feature-note">The request is validated and recorded in simulation mode.</p>
+            )}
+            {!isAdmin && card(
+              "02",
+              "Set Date & Time",
+              "Synchronise the controller real-time clock.",
+              "time",
+              <>
+                {inp("Date", "date", "date", { required: true })}
+                {inp("Time", "time", "time", { required: true })}
+                {sel("Weekday", "weekday", dayOpts)}
+              </>
+            )}
+            {card(
+              "08",
+              "Shutdown Controller",
+              "Request remote controller shutdown. This is a one-way shutdown command.",
+              "shutdown",
+              <label className="confirm-line"><input type="checkbox" required /> I confirm the shutdown request.</label>
+            )}
+            {card(
+              "07",
+              "Get Controller Status",
+              "Retrieve valve status, serial number, alarms and firmware details.",
+              "info",
+              <p className="feature-note">The status request is validated and recorded in simulation mode.</p>
             )}
             {card(
               "03",
@@ -432,15 +452,7 @@ function Controller({ device, label, onExecute, onRemoveAlarm, onNightModeToggle
                 {sel("Weekday", "alarmWeekday", dayOpts)}
               </>
             )}
-            {isAdmin && card(
-              "08",
-              "Get Alarm Information",
-              "Request configured alarm details.",
-              "alarminfo",
-              <p className="feature-note">
-                The controller response will be displayed after backend integration.
-              </p>
-            )}
+
           </div>
         </section>
       )}
@@ -483,14 +495,29 @@ function Controller({ device, label, onExecute, onRemoveAlarm, onNightModeToggle
                 <input type="checkbox" required /> I confirm clearing stored messages.
               </label>
             )}
-            {card(
-              "09",
-              "Get Controller Information",
-              "Retrieve controller identity and firmware status.",
-              "info",
-              <p className="feature-note">
-                The controller response will be displayed after backend integration.
-              </p>
+            {!isSuperAdmin && card(
+              "12",
+              "Flash Erase",
+              "Erase the old date stored in the controller. Admin access only.",
+              "flasherase",
+              <label className="confirm-line"><input type="checkbox" required /> I understand this is a destructive controller operation.</label>
+            )}
+            {isSuperAdmin && card(
+              "11",
+              "Set Client Key",
+              "Configure the six-character client authentication key.",
+              "clientkey",
+              <>
+                {inp("Client key (6 alphanumeric characters)", "clientKey", "password", { required: true, minLength: 6, maxLength: 6, pattern: "[A-Za-z0-9]{6}", autoComplete: "off" })}
+                <label className="confirm-line"><input type="checkbox" required /> I confirm updating the client authentication key.</label>
+              </>
+            )}
+            {isSuperAdmin && card(
+              "13",
+              "External Flash Erase",
+              "Erase the downloaded FOTA file stored in the controller SPI flash.",
+              "externalflasherase",
+              <label className="confirm-line"><input type="checkbox" required /> I understand this is a destructive operation.</label>
             )}
           </div>
         </section>
