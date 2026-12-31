@@ -31,8 +31,12 @@ export default function Controller({ device, label, onExecute, onRemoveAlarm, on
     let active = true;
     apiRequest("/devices/" + device.id + "/firmware-deployments")
       .then((data) => { if (active) setDeploymentResult({ key: deploymentKey, deployments: data.deployments || [] }); })
-      .catch((error) => { if (active) onNotify?.(error.message || "Unable to load firmware history.", "error"); })
-      .finally(() => { if (active) setDeploymentLoading(false); });
+      .catch((error) => {
+        if (active) {
+          setDeploymentResult({ key: deploymentKey, deployments: [] });
+          onNotify?.(error.message || "Unable to load firmware history.", "error");
+        }
+      });
     return () => { active = false; };
   }, [tab, isSuperAdmin, device.id, deploymentKey, onNotify]);
   const [v, setV] = useState({
