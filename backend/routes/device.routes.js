@@ -128,7 +128,7 @@ router.patch("/:id", requireAdminAccess, csrfSynchronisedProtection, async (req,
     const device = await Device.findOneAndUpdate(
       { _id: req.params.id, organisationId: req.organisationId },
       { $set: validation.data },
-      { new: true, runValidators: true }
+      { returnDocument: "after", runValidators: true }
     );
 
     if (!device) {
