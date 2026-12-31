@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import "./IoTDashboard.css";
 import { apiRequest } from "../../api.js";
-import SharedLayout from "../../components/SharedLayout.jsx";
+import SharedLayout from "../../layouts/SharedLayout.jsx";
 import { navigate } from "../../navigation.js";
 
 const formatDeviceDate = (value) => value ? new Date(value).toLocaleString() : "Not yet communicated";
