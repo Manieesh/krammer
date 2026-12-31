@@ -159,15 +159,16 @@ function DeviceForm({ device, onSave, onClose }) {
   );
 }
 
-function Controller({ device, label, onExecute, onRemoveAlarm, onNightModeToggle, onNotify, nightModeSaving, isAdmin, activeTab, onTabChange }) {
-  const tab = isAdmin ? activeTab : "operations";
+function Controller({ device, label, onExecute, onRemoveAlarm, onNightModeToggle, onNotify, nightModeSaving, isAdmin, role, activeTab, onTabChange }) {
+  const isSuperAdmin = role === "superadmin";
+  const tab = isAdmin ? (activeTab === "firmware" && !isSuperAdmin ? "controller" : activeTab) : "operations";
   const setTab = (id) => onTabChange?.(id);
   const [preview, setPreview] = useState(""),
     [notice, setNotice] = useState("Generate a command for this device to preview it here.");
   const [deployments, setDeployments] = useState([]);
   const [deploymentLoading, setDeploymentLoading] = useState(false);
   useEffect(() => {
-    if (tab !== "firmware" || !isAdmin) return;
+    if (tab !== "firmware" || !isSuperAdmin) return;
     let active = true;
     setDeploymentLoading(true);
     apiRequest("/devices/" + device.id + "/firmware-deployments")
@@ -175,7 +176,7 @@ function Controller({ device, label, onExecute, onRemoveAlarm, onNightModeToggle
       .catch((error) => { if (active) onNotify?.(error.message || "Unable to load firmware history.", "error"); })
       .finally(() => { if (active) setDeploymentLoading(false); });
     return () => { active = false; };
-  }, [tab, isAdmin, device.id, onNotify]);
+  }, [tab, isSuperAdmin, device.id, onNotify]);
   const [v, setV] = useState({
     serial: "",
     date: "",
@@ -192,6 +193,7 @@ function Controller({ device, label, onExecute, onRemoveAlarm, onNightModeToggle
     firmwareVersion: "",
     firmwareSha256: "",
     firmwareNotes: "",
+    clientKey: "",
   });
   const set = (k, x) => setV((s) => ({ ...s, [k]: x })),
     inp = (l, k, t = "text", p = {}) => (
@@ -292,13 +294,16 @@ function Controller({ device, label, onExecute, onRemoveAlarm, onNightModeToggle
         v.alarmWeekday +
         ",$";
     }
-    if (feature === "shutdown") c = "*SHUTDOWN," + v.shutdown + ",$";
+    if (feature === "shutdown") c = "*SHUTDOWN,$";
     if (feature === "clear") c = "*CLEARMSG$";
     if (feature === "add") c = "*ADDCTRL," + v.slot + "," + v.mobile + ",$";
     if (feature === "delete") c = "*DELCTRL," + v.slot + ",$";
     if (feature === "alarminfo") c = "*ALARMINFO$";
     if (feature === "info") c = "*CTRLINFO$";
-    if (feature === "fota") c = "FOTA deployment plan";
+    if (feature === "fota") c = "*FOTA_START,$";
+    if (feature === "clientkey") c = "*KEY,[REDACTED],$";
+    if (feature === "flasherase") c = "*FMC_ERASE,$";
+    if (feature === "externalflasherase") c = "*SPI_FLASH_ERASE";
     setPreview("Command payload is generated and validated by the backend.");
     setNotice("Submitting for backend validation. No SMS is sent in simulation mode.");
     await onExecute?.(c, feature, { ...v });
@@ -315,6 +320,9 @@ function Controller({ device, label, onExecute, onRemoveAlarm, onNightModeToggle
       alarminfo: "Request Alarm Details",
       info: "Request Controller Details",
       fota: "Prepare Firmware Update",
+      clientkey: "Set Client Key",
+      flasherase: "Erase Flash",
+      externalflasherase: "Erase External Flash",
     };
     return (
       <article className="feature-card" key={feature}>
@@ -340,7 +348,7 @@ function Controller({ device, label, onExecute, onRemoveAlarm, onNightModeToggle
         <span className="management-device">{label}</span>
       </div>
       {isAdmin && <nav className="controller-tabs" aria-label="Controller function categories">
-        {tabs.map(([id, ic, t]) => (
+        {tabs.filter(([id]) => id !== "firmware" || isSuperAdmin).map(([id, ic, t]) => (
           <button
             type="button"
             key={id}
@@ -395,7 +403,7 @@ function Controller({ device, label, onExecute, onRemoveAlarm, onNightModeToggle
               {(device.alarms || []).length ? device.alarms.map((alarm) => <div className="saved-alarm-row" key={alarm.alarmNumber}>
                 <div><strong>Alarm {alarm.alarmNumber} · {alarm.enabled ? "Enabled" : "Disabled"}</strong><span>{String(alarm.hour).padStart(2, "0")}:{String(alarm.minute).padStart(2, "0")} · {alarm.weekdayEnabled ? days[alarm.weekday] : "Every day"} · Valve {alarm.valveState ? "open" : "closed"}</span></div>
                 <div className="saved-alarm-actions"><button type="button" onClick={() => { set("alarm", String(alarm.alarmNumber)); set("enabled", alarm.enabled ? "1" : "0"); set("valve", String(alarm.valveState)); set("alarmTime", String(alarm.hour).padStart(2, "0") + ":" + String(alarm.minute).padStart(2, "0")); set("weekdayEnabled", String(alarm.weekdayEnabled)); set("alarmWeekday", String(alarm.weekday)); }}>Edit</button><button type="button" onClick={() => onExecute?.("", "alarm", { alarm: String(alarm.alarmNumber), enabled: alarm.enabled ? "0" : "1", valve: String(alarm.valveState), alarmTime: String(alarm.hour).padStart(2, "0") + ":" + String(alarm.minute).padStart(2, "0"), weekdayEnabled: String(alarm.weekdayEnabled), alarmWeekday: String(alarm.weekday) })}>{alarm.enabled ? "Disable" : "Enable"}</button><button type="button" className="danger" onClick={() => onRemoveAlarm?.(alarm)}>Remove</button></div>
-              </div>) : <p className="feature-note">No saved alarms. Add one below; up to three are supported.</p>}
+              </div>) : <p className="feature-note">No saved alarms. Add one below; up to four are supported.</p>}
             </article>
             {!isAdmin && (
               <div className="feature-column">
@@ -413,10 +421,10 @@ function Controller({ device, label, onExecute, onRemoveAlarm, onNightModeToggle
             {card(
               "03",
               "Alarm Configuration",
-              "Admin and User accounts can configure up to three alarms.",
+              "Admin and User accounts can configure up to four alarms.",
               "alarm",
               <>
-                {sel("Alarm number", "alarm", Array.from({ length: 3 }, (_, i) => [String(i + 1), "Alarm " + (i + 1)]))}
+                {sel("Alarm number", "alarm", Array.from({ length: 4 }, (_, i) => [String(i + 1), "Alarm " + (i + 1)]))}
                 {sel("Alarm status", "enabled", [["1", "Enable"], ["0", "Disable"]])}
                 {sel("Valve state", "valve", [["1", "OPEN"], ["0", "CLOSE"]])}
                 {inp("Alarm time", "alarmTime", "time", { required: true })}
@@ -448,7 +456,7 @@ function Controller({ device, label, onExecute, onRemoveAlarm, onNightModeToggle
                 <span className="night-mode-icon" aria-hidden="true">☾</span>
                 <div>
                   <h4>Night Mode</h4>
-                  <p>Scheduled window: 10:00 PM – 4:00 AM (IST).</p>
+                  <p>Scheduled window: 11:00 PM – 4:00 AM (IST).</p>
                 </div>
               </div>
               <p className="night-mode-description">Night Mode is enabled by default for every new device. Admins can override this setting per device.</p>
@@ -487,7 +495,7 @@ function Controller({ device, label, onExecute, onRemoveAlarm, onNightModeToggle
           </div>
         </section>
       )}
-      {tab === "firmware" && isAdmin && (
+      {tab === "firmware" && isSuperAdmin && (
         <section className="controller-panel">
           <div className="panel-heading">
             <h3>Firmware Update</h3>
@@ -535,7 +543,7 @@ function Controller({ device, label, onExecute, onRemoveAlarm, onNightModeToggle
   );
 }
 
-function Details({ device, label, onBack, onCommand, onControllerCommand, onRemoveAlarm, onUpdateLimits, onNightModeToggle, onNotify, nightModeSaving, busy, result, isAdmin, controllerTab, onControllerTabChange }) {
+function Details({ device, label, onBack, onCommand, onControllerCommand, onRemoveAlarm, onUpdateLimits, onNightModeToggle, onNotify, nightModeSaving, busy, result, isAdmin, role, controllerTab, onControllerTabChange }) {
   const [showAllActivity, setShowAllActivity] = useState(false);
   const today = getLocalDateKey();
   const usage = device.valveUsage?.date === today ? device.valveUsage : { openCount: 0, closeCount: 0 };
@@ -632,7 +640,7 @@ function Details({ device, label, onBack, onCommand, onControllerCommand, onRemo
           </div>
         </article>
       </div>
-      <Controller device={device} label={label} onExecute={onControllerCommand} onRemoveAlarm={onRemoveAlarm} onNightModeToggle={onNightModeToggle} onNotify={onNotify} nightModeSaving={nightModeSaving} isAdmin={isAdmin} activeTab={controllerTab} onTabChange={onControllerTabChange} />
+      <Controller device={device} label={label} onExecute={onControllerCommand} onRemoveAlarm={onRemoveAlarm} onNightModeToggle={onNightModeToggle} onNotify={onNotify} nightModeSaving={nightModeSaving} isAdmin={isAdmin} role={role} activeTab={controllerTab} onTabChange={onControllerTabChange} />
       <article className="detail-card command-response">
         <div className="response-heading">
           <h2>Command Simulation Result</h2>
@@ -1151,7 +1159,7 @@ export default function IoTDashboard({ user, onLogout }) {
 
   async function simulateControllerCommand(_previewCommand, feature, values = {}) {
     if (!selected) return;
-    const customerFeatures = new Set(["alarminfo", "alarm"]);
+    const customerFeatures = new Set(["alarminfo", "alarm", "time", "shutdown", "info"]);
     if (!customerFeatures.has(feature) && !hasAdminAccess) {
       setAdminPin("");
       setCurrentPassword("");
@@ -1180,7 +1188,7 @@ export default function IoTDashboard({ user, onLogout }) {
           outgoingSms: "Not sent · Hardware protocol not configured",
           incomingSms: data.message,
           acknowledgement: "Not applicable · No controller contact",
-          command: "No FOTA command generated",
+          command: data.command?.commandPayload || "*FOTA_START,$",
           timestamp: new Date().toLocaleString(),
         });
         notify(data.message || "Firmware deployment plan saved.");
@@ -1205,7 +1213,7 @@ export default function IoTDashboard({ user, onLogout }) {
       shutdown: "SHUTDOWN_UPDATE",
       clear: "CLEAR_MESSAGES",
       alarminfo: "ALARM_INFO",
-      info: "CONTROLLER_INFO",
+      info: "VALVE_STATUS",
     };
     const commandType = types[feature];
     if (!commandType) {
@@ -1238,7 +1246,7 @@ export default function IoTDashboard({ user, onLogout }) {
     const featureLabels = {
       serial: "Update Serial Number", time: "Update Controller Clock", alarm: "Save Alarm Settings",
       shutdown: "Update Shutdown Setting", clear: "Clear Controller Messages",
-      alarminfo: "Request Alarm Information", info: "Request Controller Information",
+      alarminfo: "Request Alarm Information", info: "Request Controller Status",
     };
     const accepted = await confirmOperation(featureLabels[feature] || "Confirm Controller Operation?", "Proceed with " + (featureLabels[feature] || "this controller operation").toLowerCase() + " for " + label(selected) + "?");
     if (!accepted) return;
@@ -1824,7 +1832,8 @@ export default function IoTDashboard({ user, onLogout }) {
             nightModeSaving={nightModeSaving}
             busy={busy}
             result={result}
-            isAdmin={hasOrganisationAdminRole}
+            isAdmin={hasAdminAccess}
+            role={user?.role}
             controllerTab={controllerTab}
             onControllerTabChange={openControllerTab}
             onNotify={notify}
