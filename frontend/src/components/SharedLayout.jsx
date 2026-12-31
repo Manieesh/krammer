@@ -41,6 +41,10 @@ export default function SharedLayout({ user, onLogout, currentPage, onNavigate, 
           window.alert(error.message || "Unable to return to the Platform Control Center.");
           return;
         }
+        // Reload after clearing the server-side workspace context so /auth/me
+        // and every role guard use the refreshed Super Admin session.
+        window.location.assign("/superadmin");
+        return;
       }
       navigate("/superadmin", { replace: true });
       return;
