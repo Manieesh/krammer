@@ -83,12 +83,12 @@ export default function RoleManagement({ role, user, onLogout }) {
         {adminOrg && <form className="role-form role-admin-form" onSubmit={createAdmin}><div className="role-admin-form-heading"><h3>Create Admin for {adminOrg.name}</h3><button type="button" className="role-secondary-button" onClick={()=>setAdminOrg(null)}>Cancel</button></div><label>Admin full name<input required minLength="2" value={adminForm.adminName} onChange={e=>setAdminForm({...adminForm,adminName:e.target.value})}/></label><label>Admin email<input required type="email" value={adminForm.adminEmail} onChange={e=>setAdminForm({...adminForm,adminEmail:e.target.value})}/></label><label>Temporary password<input required type="password" minLength="8" value={adminForm.adminPassword} onChange={e=>setAdminForm({...adminForm,adminPassword:e.target.value})}/></label><button disabled={busy}>{busy ? "Creating..." : "Create Admin Account"}</button></form>}
       </section>
     </> : <>
-      <section className="role-panel"><div className="role-panel-title"><div><h2>Create User Account</h2><p>Only you can create accounts for users in your organisation.</p></div><strong>{users.filter(x=>x.accountStatus==="active").length} / 5 active</strong></div>
+      <section className="role-panel"><div className="role-panel-title"><div><h2>Create User Account</h2><p>Create up to five user accounts. New accounts start inactive until you activate them.</p></div><strong>{users.length} / 5 accounts</strong></div>
         <form className="role-form" onSubmit={createUser}>
           <label>Full name<input required value={userForm.name} onChange={e=>setUserForm({...userForm,name:e.target.value})}/></label>
           <label>Email / Login ID<input required type="email" value={userForm.email} onChange={e=>setUserForm({...userForm,email:e.target.value})}/></label>
           <label>Temporary password<input required type="password" minLength="8" value={userForm.password} onChange={e=>setUserForm({...userForm,password:e.target.value})}/></label>
-          <button disabled={busy || users.filter(x=>x.accountStatus==="active").length>=5}>{busy ? "Creating..." : "Create User Account"}</button>
+          <button disabled={busy || users.length>=5}>{busy ? "Creating..." : "Create User Account"}</button>
         </form>
       </section>
       <section className="role-panel"><h2>Your User Accounts</h2><div className="role-table-wrap"><table><thead><tr><th>Name</th><th>Email</th><th>Status</th><th>Action</th></tr></thead><tbody>
