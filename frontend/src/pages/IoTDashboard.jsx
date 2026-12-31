@@ -426,10 +426,10 @@ function Controller({ device, label, onExecute, onNightModeToggle, onNotify, nig
             {card(
               "03",
               "Alarm Configuration",
-              "The PMV supports 6 independently configurable alarms (Alarm 1 to Alarm 6).",
+              isAdmin ? "Administrator access: configure Alarm 1 to Alarm 4." : "User access: configure Alarm 1 or Alarm 2 only.",
               "alarm",
               <>
-                {sel("Alarm number", "alarm", Array.from({ length: 6 }, (_, i) => [String(i + 1), "Alarm " + (i + 1)]))}
+                {sel("Alarm number", "alarm", Array.from({ length: isAdmin ? 4 : 2 }, (_, i) => [String(i + 1), "Alarm " + (i + 1)]))}
                 {sel("Alarm status", "enabled", [["1", "Enable"], ["0", "Disable"]])}
                 {sel("Valve state", "valve", [["1", "OPEN"], ["0", "CLOSE"]])}
                 {inp("Alarm time", "alarmTime", "time", { required: true })}
