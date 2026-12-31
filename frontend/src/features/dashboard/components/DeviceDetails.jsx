@@ -55,7 +55,6 @@ export default function DeviceDetails({ device, label, onCommand, onControllerCo
               <dt>Hardware communication</dt>
               <dd>Not connected</dd>
             </div>
-            <div><dt>Signal strength</dt><dd>Unavailable · No live telemetry</dd></div>
             <div><dt>Firmware</dt><dd>{device.firmware || "v2.4.1"}</dd></div>
           </dl>
         </article>
@@ -131,7 +130,7 @@ export default function DeviceDetails({ device, label, onCommand, onControllerCo
               <div>
                 <small>{t}</small>
                 <b>{val}</b>
-                {t === "Command Transport" && (
+                {t === "SMS Transport" && (
                   <span className="response-detail">
                     Software simulation output: {result?.incomingSms || "No simulation result"}
                   </span>
