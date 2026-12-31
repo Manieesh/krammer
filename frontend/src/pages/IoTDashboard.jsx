@@ -497,7 +497,7 @@ function Controller({ device, label, onExecute, onRemoveAlarm, onNightModeToggle
                 <input type="checkbox" required /> I confirm clearing stored messages.
               </label>
             )}
-            {isOrganisationAdmin && !isSuperAdmin && card(
+            {isOrganisationAdmin && card(
               "12",
               "Flash Erase",
               "Erase old data stored in the controller flash memory. Admin access only.",

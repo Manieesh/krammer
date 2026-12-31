@@ -289,7 +289,7 @@ router.post("/:id/commands", csrfSynchronisedProtection, async (req, res, next) 
       CLEAR_MESSAGES: ["admin", "superadmin"],
       FOTA_UPDATE: ["superadmin"],
       CLIENT_KEY_UPDATE: ["superadmin"],
-      FLASH_ERASE: ["admin"],
+      FLASH_ERASE: ["admin", "superadmin"],
       EXTERNAL_FLASH_ERASE: ["superadmin"],
     };
     if (!commandPermissions[commandType]?.includes(effectiveRole)) {
