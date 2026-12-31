@@ -8,6 +8,9 @@ import DeviceDetails from "./components/DeviceDetails.jsx";
 import CommandHistoryPage from "./components/CommandHistoryPage.jsx";
 import ManageDevicesPage from "./components/ManageDevicesPage.jsx";
 import SmsGatewayPage from "./components/SmsGatewayPage.jsx";
+import DashboardOverviewPage from "./components/DashboardOverviewPage.jsx";
+import DashboardOverlays from "./components/DashboardOverlays.jsx";
+import DeviceNotFound from "./components/DeviceNotFound.jsx";
 import { formatDeviceDate, formatCommandStatus, getCommandStatusClass } from "./utils/commandFormatting.js";
 import { navigate } from "../../navigation.js";
 
@@ -512,230 +515,9 @@ export default function IoTDashboard({ user, onLogout }) {
       workspaceName={accountSummary?.organisation?.name}
     >
     <div className="iot-dashboard">
-      {siteNotification && (
-        <div className={`site-notification site-notification-${siteNotification.type}`} role="status" aria-live="polite">
-          <span className="site-notification-icon" aria-hidden="true">{siteNotification.type === "error" ? "!" : "✓"}</span>
-          <span className="site-notification-message">{siteNotification.message}</span>
-        </div>
-      )}
-      {operationConfirmation && (
-        <div className="dialog-backdrop operation-confirm-backdrop" onMouseDown={(event) => {
-          if (event.target === event.currentTarget) finishOperationConfirmation(false);
-        }}>
-          <dialog open aria-modal="true" aria-labelledby="operation-confirm-title" className="device-dialog react-dialog operation-confirm-dialog">
-            <div className="operation-confirm-mark"><img src="/krammer-symbol.svg" alt="Krammer logo" /></div>
-            <div className="operation-confirm-content">
-              <span className="operation-confirm-eyebrow">KRAMMER CONFIRMATION</span>
-              <h2 id="operation-confirm-title">{operationConfirmation.title}</h2>
-              <p>{operationConfirmation.message}</p>
-            </div>
-            <div className="dialog-actions operation-confirm-actions">
-              <button type="button" className="dialog-cancel" onClick={() => finishOperationConfirmation(false)}>Cancel</button>
-              <button type="button" className="add-device-btn" onClick={() => finishOperationConfirmation(true)}>{operationConfirmation.confirmLabel}</button>
-            </div>
-          </dialog>
-        </div>
-      )}
+      <DashboardOverlays siteNotification={siteNotification} operationConfirmation={operationConfirmation} onFinishConfirmation={finishOperationConfirmation} />
       <main>
-        {page === "dashboard" && (
-          <div id="dashboard">
-            <header className="dashboard-header">
-              <div className="dashboard-heading">
-                <h1>Device Overview</h1>
-                <p>Monitor simulated devices, telemetry and valve status across the fleet.</p>
-              </div>
-              <div className="dashboard-header-actions">
-                
-                <div className="dashboard-search">
-                  <input
-                    type="search"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Search device or SIM"
-                  />
-                </div>
-              </div>
-            </header>
-            <section className="content dashboard-content">
-              <div className="summary">
-                <article>
-                  <small>Total Devices</small>
-                  <b>{devices.length}</b>
-                  <span>Registered units</span>
-                </article>
-                <article>
-                  <small>Simulated Online</small>
-                  <b>{devices.filter((d) => d.online).length}</b>
-                  <span>Simulated online</span>
-                </article>
-                <article>
-                  <small>Simulated Offline</small>
-                  <b>{devices.filter((d) => !d.online).length}</b>
-                  <span>Simulated offline</span>
-                </article>
-                <article><small>Simulated Open Valves</small><b>{devices.filter((d) => d.open).length}</b><span>Controller status simulation</span></article>
-                <article><small>Enabled Alarms</small><b>{devices.reduce((total, d) => total + (d.alarms || []).filter((alarm) => alarm.enabled).length, 0)}</b><span>Saved alarm schedules</span></article>
-                {hasOrganisationAdminRole && <article><small>User Accounts</small><b>{accountSummary?.totalCount ?? "—"} / 5</b><span>{accountSummary?.activeCount ?? 0} active · {accountSummary?.remaining ?? 5} slots left</span></article>}
-              </div>
-              <div className="devices-toolbar">
-                <div>
-                  <h2>Connected Devices</h2>
-                  <p>Select a simulated device to view telemetry, controller tools and command history.</p>
-                </div>
-                <div className="toolbar-actions">
-                  <div className="device-filters">
-                    {[
-                      ["all", "All Devices"],
-                      ["online", "Simulated Online"],
-                      ["offline", "Simulated Offline"],
-                      ["open", "Simulated Valve Open"],
-                      ["closed", "Simulated Valve Closed"],
-                    ].map(([k, t]) => (
-                      <button
-                        key={k}
-                        className={"filter-btn " + (filter === k ? "active" : "")}
-                        onClick={() => setFilter(k)}
-                      >
-                        {t}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-              <div className="devices">
-                {visible.map((d) => (
-                  <article
-                    className="device"
-                    key={d.id}
-                    role="button"
-                    tabIndex="0"
-                    onClick={() => openDevice(d.id)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        openDevice(d.id);
-                      }
-                    }}
-                  >
-                    <div className="device-top">
-                      <div className="device-name">{label(d)}</div>
-                      <span className={"status " + (d.online ? "" : "offline")}>
-                        {d.online ? "Simulated online" : "Simulated offline"}
-                      </span>
-                    </div>
-                    <div className="device-sim">
-                      SIM <span>{d.sim}</span>
-                    </div>
-                    <div className="device-bottom">
-                      <span className="valve-label">Simulated valve state</span>
-                      <span className={"valve-state " + (d.open ? "" : "closed")}>
-                        {d.open ? "SIMULATED OPEN" : "SIMULATED CLOSED"}
-                      </span>
-                    </div>
-                  </article>
-                ))}
-              </div>
-              <section className="dashboard-recent-activity"><h2>Recent Activity <span>SIMULATION ONLY</span></h2>{historyRows.slice(0, 5).length ? historyRows.slice(0, 5).map((entry) => <div className="dashboard-activity-row" key={entry._id}><strong>{entry.commandType}</strong><span>{entry.userName} · {entry.deviceName}</span><time>{formatDeviceDate(entry.createdAt)}</time><span className={"command-status-badge " + getCommandStatusClass(entry)}>{formatCommandStatus(entry)}</span></div>) : <p>No recent controller activity.</p>}</section>
-            </section>
-          </div>
-        )}
-        {page === "admin" && (
-          <div id="dashboard">
-            <header className="dashboard-header">
-              <div className="dashboard-heading">
-                <h1>Device Overview</h1>
-                <p>Monitor simulated devices, telemetry and valve status across the fleet.</p>
-              </div>
-              <div className="dashboard-header-actions">{hasOrganisationAdminRole && <button type="button" className="admin-manage-devices-btn" onClick={() => goTo("/dashboard/manage-devices", "manage")}>Manage Devices</button>}
-                <div className="dashboard-search">
-                  <input
-                    type="search"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Search device or SIM"
-                  />
-                </div>
-              </div>
-            </header>
-            <section className="content dashboard-content">
-              <div className="summary">
-                <article>
-                  <small>Total Devices</small>
-                  <b>{devices.length}</b>
-                  <span>Registered units</span>
-                </article>
-                <article>
-                  <small>Simulated Online</small>
-                  <b>{devices.filter((d) => d.online).length}</b>
-                  <span>Simulated online</span>
-                </article>
-                <article>
-                  <small>Simulated Offline</small>
-                  <b>{devices.filter((d) => !d.online).length}</b>
-                  <span>Simulated offline</span>
-                </article>
-              </div>
-              <div className="devices-toolbar">
-                <div>
-                  <h2>Connected Devices</h2>
-                  <p>Select a simulated device to view telemetry, controller tools and command history.</p>
-                </div>
-                <div className="toolbar-actions">
-                  <div className="device-filters">
-                    {[
-                      ["all", "All Devices"],
-                      ["online", "Simulated Online"],
-                      ["offline", "Simulated Offline"],
-                      ["open", "Simulated Valve Open"],
-                      ["closed", "Simulated Valve Closed"],
-                    ].map(([k, t]) => (
-                      <button
-                        key={k}
-                        className={"filter-btn " + (filter === k ? "active" : "")}
-                        onClick={() => setFilter(k)}
-                      >
-                        {t}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-              <div className="devices">
-                {visible.map((d) => (
-                  <article
-                    className="device"
-                    key={d.id}
-                    role="button"
-                    tabIndex="0"
-                    onClick={() => openDevice(d.id)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        openDevice(d.id);
-                      }
-                    }}
-                  >
-                    <div className="device-top">
-                      <div className="device-name">{label(d)}</div>
-                      <span className={"status " + (d.online ? "" : "offline")}>
-                        {d.online ? "Simulated online" : "Simulated offline"}
-                      </span>
-                    </div>
-                    <div className="device-sim">
-                      SIM <span>{d.sim}</span>
-                    </div>
-                    <div className="device-bottom">
-                      <span className="valve-label">Simulated valve state</span>
-                      <span className={"valve-state " + (d.open ? "" : "closed")}>
-                        {d.open ? "SIMULATED OPEN" : "SIMULATED CLOSED"}
-                      </span>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            </section>
-          </div>
-        )}
+        {(page === "dashboard" || page === "admin") && <DashboardOverviewPage adminMode={page === "admin"} devices={devices} accountSummary={accountSummary} hasAdminAccess={hasOrganisationAdminRole} search={search} onSearchChange={setSearch} filter={filter} onFilterChange={setFilter} visibleDevices={visible} label={label} onOpenDevice={openDevice} onManageDevices={() => goTo("/dashboard/manage-devices", "manage")} historyRows={historyRows} />}
         {page === "manage" && <ManageDevicesPage managed={managed} devicesCount={devices.length} manageSearch={manageSearch} onManageSearchChange={setManageSearch} hasAdminAccess={hasOrganisationAdminRole} label={label} onAddDevice={(event) => openDeviceForm({}, event)} onEditDevice={openDeviceForm} onDeleteDevice={remove} onOpenDevice={openDevice} />}
         {page === "history" && <CommandHistoryPage historyRows={historyRows} />}
                 {page === "gateway" && hasOrganisationAdminRole && <SmsGatewayPage gateway={gateway} gatewayForm={gatewayForm} onGatewayFormChange={setGatewayForm} gatewayBusy={gatewayBusy} onSaveGateway={saveGateway} />}
@@ -759,19 +541,7 @@ export default function IoTDashboard({ user, onLogout }) {
             onNotify={notify}
           />
         )}
-        {page === "device" && !selected && devicesLoaded && (
-          <section className="manage-devices-page" role="status">
-            <header className="dashboard-header">
-              <div className="dashboard-heading">
-                <h1>Device not found</h1>
-                <p>This device may have been removed or may not belong to your organisation.</p>
-              </div>
-              <button type="button" className="add-device-btn" onClick={() => goTo("/dashboard", hasOrganisationAdminRole ? "admin" : "dashboard")}>
-                Back to Dashboard
-              </button>
-            </header>
-          </section>
-        )}
+        {page === "device" && !selected && devicesLoaded && <DeviceNotFound onBack={() => goTo("/dashboard", hasOrganisationAdminRole ? "admin" : "dashboard")} />}}
       </main>
       {editing !== null && (
         <DeviceForm
