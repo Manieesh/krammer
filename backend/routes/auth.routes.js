@@ -380,6 +380,7 @@ router.get("/me", async (req, res, next) => {
         email: user.email,
         role: user.role || "admin",
         organisationId: user.organisationId || null,
+        activeOrganisationId: req.session.activeOrganisationId || null,
         adminPinConfigured: Boolean(await User.exists({ _id: user._id, adminPinHash: { $exists: true, $ne: null } })),
         adminAccessExpiresAt: req.session.adminAccessExpiresAt || null,
       },
