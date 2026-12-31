@@ -118,7 +118,7 @@ export default function RoleManagement({ role, user, onLogout }) {
       </section>
     </> : <>
       <section className="role-panel"><div className="role-panel-title"><div><h2>Create User Account</h2><p>New accounts are created inactive. Activate each account after sharing its login details securely.</p></div><strong>{users.length} / 5 accounts · {remaining} remaining</strong></div>
-        <form className="role-form" onSubmit={createUser}>
+        <form className="role-form role-user-form" onSubmit={createUser}>
           <label>Full name<input required minLength="2" maxLength="80" value={userForm.name} onChange={e=>setUserForm({...userForm,name:e.target.value})}/></label>
           <label>Email / Login ID<input required type="email" maxLength="254" value={userForm.email} onChange={e=>setUserForm({...userForm,email:e.target.value})}/></label>
           <label>Temporary password<input required type="password" minLength="8" maxLength="128" value={userForm.password} onChange={e=>setUserForm({...userForm,password:e.target.value})}/></label>
