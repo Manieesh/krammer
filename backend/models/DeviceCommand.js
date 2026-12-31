@@ -42,5 +42,7 @@ const deviceCommandSchema = new mongoose.Schema(
 
 deviceCommandSchema.index({ organisationId: 1, deviceId: 1, createdAt: -1 });
 deviceCommandSchema.index({ deviceId: 1, status: 1, createdAt: -1 });
+// Supports webhook reply matching by tenant, device, correlation ID and lifecycle status.
+deviceCommandSchema.index({ organisationId: 1, deviceId: 1, providerCorrelationId: 1, status: 1 });
 
 export default mongoose.model("DeviceCommand", deviceCommandSchema);
