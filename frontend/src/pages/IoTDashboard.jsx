@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import "../styles/IoTDashboard.css";
 import { apiRequest } from "../api.js";
+import { navigate } from "../navigation.js";
 
 const formatDeviceDate = (value) => value ? new Date(value).toLocaleString() : "Not yet communicated";
 const getLocalDateKey = () => {
@@ -1319,15 +1320,7 @@ export default function IoTDashboard({ user, onLogout }) {
             <button
               type="button"
               className="back-dashboard-nav"
-              onClick={() => {
-                if (window.history.state?.krammerDevice) {
-                  window.history.back();
-                } else {
-                  window.history.pushState({}, "", "/dashboard");
-                  setPage(deviceReturnPage);
-                  setSelectedId(null);
-                }
-              }}
+              onClick={() => navigate("/dashboard", { state: { krammerReturnPage: deviceReturnPage } })}
             >
               ← Back to Dashboard
             </button>
@@ -1810,15 +1803,7 @@ export default function IoTDashboard({ user, onLogout }) {
           <Details
             device={selected}
             label={label(selected)}
-            onBack={() => {
-              if (window.history.state?.krammerDevice) {
-                window.history.back();
-              } else {
-                window.history.pushState({}, "", "/dashboard");
-                setPage(deviceReturnPage);
-                setSelectedId(null);
-              }
-            }}
+            onBack={() => navigate("/dashboard", { state: { krammerReturnPage: deviceReturnPage } })}
             onCommand={sendCommand}
             onControllerCommand={simulateControllerCommand}
             onUpdateLimits={updateValveLimits}
