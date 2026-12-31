@@ -1312,13 +1312,6 @@ export default function IoTDashboard({ user, onLogout }) {
             <button type="button" className={page === "dashboard" || page === "admin" ? "active" : ""} onClick={() => goTo("/dashboard", hasOrganisationAdminRole ? "admin" : "dashboard")}>Dashboard</button>
             {hasOrganisationAdminRole && <button type="button" className={page === "manage" ? "active" : ""} onClick={() => goTo("/dashboard/manage-devices", "manage")}>Manage Devices</button>}
             {hasOrganisationAdminRole && <>
-              <button type="button" className={page === "device" && controllerTab === "controller" ? "active" : ""} onClick={() => goDeviceSection("controller")}>Device Control</button>
-              <button type="button" className={page === "device" && controllerTab === "configuration" ? "active" : ""} onClick={() => goDeviceSection("configuration")}>Controller Configuration</button>
-              <button type="button" className={page === "device" && controllerTab === "alarm" ? "active" : ""} onClick={() => goDeviceSection("alarm")}>Alarms</button>
-              <button type="button" className={page === "device" && controllerTab === "firmware" ? "active" : ""} onClick={() => goDeviceSection("firmware")}>Firmware</button>
-            </>}
-            <button type="button" className={page === "history" ? "active" : ""} onClick={() => goTo("/dashboard/commands", "history")}>Command History</button>
-            {hasOrganisationAdminRole && <>
               <button type="button" className={page === "gateway" ? "active" : ""} onClick={() => goTo("/dashboard/sms-gateway", "gateway")}>SMS Gateway</button>
               <button type="button" className={window.location.pathname === "/admin/users" ? "active" : ""} onClick={() => navigate("/admin/users")}>User Accounts</button>
             </>}
