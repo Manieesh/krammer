@@ -266,6 +266,19 @@ router.post("/:id/commands", csrfSynchronisedProtection, async (req, res, next) 
         message: "Administrator PIN verification is required for this controller feature.",
       });
     }
+    if (commandType === "ALARM_UPDATE") {
+      const alarmNumber = Number(parameters.alarmNumber);
+      const maximumAlarm = hasValidAdminAccess ? 4 : 2;
+      if (!Number.isInteger(alarmNumber) || alarmNumber < 1 || alarmNumber > maximumAlarm) {
+        return res.status(403).json({
+          success: false,
+          code: "ALARM_SLOT_LIMIT",
+          message: hasValidAdminAccess
+            ? "Administrator access can configure Alarm 1 to Alarm 4."
+            : "User access can configure Alarm 1 and Alarm 2 only. Verify the Admin PIN to configure Alarm 3 or Alarm 4.",
+        });
+      }
+    }
 
     let commandPayload;
     try {
