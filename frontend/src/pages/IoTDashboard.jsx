@@ -1241,6 +1241,10 @@ export default function IoTDashboard({ user, onLogout }) {
       clear: "CLEAR_MESSAGES",
       alarminfo: "ALARM_INFO",
       info: "VALVE_STATUS",
+      shutdown: "SHUTDOWN_UPDATE",
+      clientkey: "CLIENT_KEY_UPDATE",
+      flasherase: "FLASH_ERASE",
+      externalflasherase: "EXTERNAL_FLASH_ERASE",
     };
     const commandType = types[feature];
     if (!commandType) {
@@ -1267,13 +1271,15 @@ export default function IoTDashboard({ user, onLogout }) {
               weekdayEnabled: values.weekdayEnabled === "1" ? 1 : 0,
               weekday: Number(values.alarmWeekday),
             }
-          : feature === "shutdown"
-            ? { enabled: values.shutdown === "1" }
-            : {};
+          : feature === "clientkey"
+          ? { clientKey: values.clientKey }
+          : {};
     const featureLabels = {
       serial: "Update Serial Number", time: "Update Controller Clock", alarm: "Save Alarm Settings",
       shutdown: "Update Shutdown Setting", clear: "Clear Controller Messages",
       alarminfo: "Request Alarm Information", info: "Request Controller Status",
+      shutdown: "Shutdown Controller", clientkey: "Set Client Key",
+      flasherase: "Erase Controller Flash", externalflasherase: "Erase External Flash",
     };
     const accepted = await confirmOperation(featureLabels[feature] || "Confirm Controller Operation?", "Proceed with " + (featureLabels[feature] || "this controller operation").toLowerCase() + " for " + label(selected) + "?");
     if (!accepted) return;
