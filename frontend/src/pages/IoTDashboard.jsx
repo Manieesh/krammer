@@ -754,7 +754,7 @@ export default function IoTDashboard({ user, onLogout }) {
     return match ? decodeURIComponent(match[1]) : null;
   })();
   const [devices, setDevices] = useState([]),
-    [page, setPage] = useState(initialDeviceId ? "device" : "dashboard"),
+    [page, setPage] = useState(initialDeviceId ? "device" : (user?.role === "admin" || user?.role === "superadmin" ? "admin" : "dashboard")),
     [deviceReturnPage, setDeviceReturnPage] = useState("dashboard"),
     [selectedId, setSelectedId] = useState(initialDeviceId),
     [filter, setFilter] = useState("all"),
@@ -814,6 +814,7 @@ export default function IoTDashboard({ user, onLogout }) {
   // administrator unlock that was stored in the server-side session.
   useEffect(() => {
     let active = true;
+    if (hasOrganisationAdminRole) return undefined;
     apiRequest("/auth/admin-pin/lock", { method: "POST" })
       .catch(() => {
         // Local state remains locked if the server request fails.
@@ -852,9 +853,11 @@ export default function IoTDashboard({ user, onLogout }) {
     return () => window.clearTimeout(timer);
   }, [adminAccessExpiresAt]);
 
-  const hasAdminAccess = adminAccessExpiresAt > Date.now();
+  const hasOrganisationAdminRole = user?.role === "admin" || user?.role === "superadmin";
+  const hasAdminAccess = hasOrganisationAdminRole || adminAccessExpiresAt > Date.now();
 
   function requestAdminAccess() {
+    if (hasOrganisationAdminRole) { setPage("admin"); setSelectedId(null); return; }
     if (hasAdminAccess) {
       setPage("admin");
       setSelectedId(null);
@@ -1146,7 +1149,7 @@ export default function IoTDashboard({ user, onLogout }) {
   async function simulateControllerCommand(_previewCommand, feature, values = {}) {
     if (!selected) return;
     const customerFeatures = new Set(["alarminfo", "shutdown", "alarm"]);
-    if (!customerFeatures.has(feature) && adminAccessExpiresAt <= Date.now()) {
+    if (!customerFeatures.has(feature) && !hasAdminAccess) {
       setAdminPin("");
       setCurrentPassword("");
       setAdminPinError("");
@@ -1341,14 +1344,7 @@ export default function IoTDashboard({ user, onLogout }) {
               ← Back to Admin Dashboard
             </button>
           )}
-          <button type="button" className={page === "dashboard" || (page === "device" && deviceReturnPage === "dashboard") ? "active" : ""} onClick={() => {
-            const isAdminMode = page === "admin" || page === "manage" || (page === "device" && deviceReturnPage === "admin");
-            if (isAdminMode) {
-              setUserSwitchError("");
-              setUserSwitchConfirmOpen(true);
-            }
-          }}>User</button>
-          <button type="button" className={page === "admin" || page === "manage" || (page === "device" && deviceReturnPage === "admin") ? "active" : ""} onClick={requestAdminAccess}>Admin</button>
+          <span className="role-mode-indicator">{hasOrganisationAdminRole ? "Organisation Admin" : "User Account"}</span>
         </nav>
       </header>
       {operationConfirmation && (
@@ -1830,7 +1826,7 @@ export default function IoTDashboard({ user, onLogout }) {
             nightModeSaving={nightModeSaving}
             busy={busy}
             result={result}
-            isAdmin={adminAccessExpiresAt > Date.now()}
+            isAdmin={hasAdminAccess}
             onNotify={notify}
           />
         )}
@@ -1842,7 +1838,7 @@ export default function IoTDashboard({ user, onLogout }) {
           onClose={() => setEditing(null)}
         />
       )}
-      {adminPinModalOpen && (
+      {adminPinModalOpen && !hasOrganisationAdminRole && (
         <div className="admin-pin-overlay" role="presentation">
           <section className="admin-pin-dialog" role="dialog" aria-modal="true" aria-labelledby="admin-pin-title">
             <button type="button" className="admin-pin-close" onClick={() => setAdminPinModalOpen(false)} aria-label="Close">×</button>
