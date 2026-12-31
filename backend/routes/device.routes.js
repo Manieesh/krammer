@@ -1,4 +1,5 @@
 import { Router } from "express";
+import crypto from "node:crypto";
 import mongoose from "mongoose";
 import { z } from "zod";
 
@@ -10,6 +11,7 @@ import requireAdminAccess from "../middleware/requireAdminAccess.js";
 import requireOrganisationContext from "../middleware/requireOrganisationContext.js";
 import { csrfSynchronisedProtection } from "../config/csrf.js";
 import { buildControllerCommand, getSimulationResponse } from "../services/controllerCommand.service.js";
+import { getSmsProvider } from "../services/smsProvider.adapter.js";
 
 const router = Router();
 
@@ -371,14 +373,12 @@ router.post("/:id/commands", csrfSynchronisedProtection, async (req, res, next) 
         {
           _id: device._id,
           organisationId: req.organisationId,
-          open: !opening,
           $expr: { $or: [
             { $ne: ["$valveUsage.date", today] },
             { $lt: [`$valveUsage.${counter}`, `$valveLimits.${limit}`] },
           ] },
         },
         [{ $set: {
-          open: opening,
           valveUsage: {
             date: today,
             openCount: { $cond: [{ $eq: ["$valveUsage.date", today] }, { $add: [{ $ifNull: ["$valveUsage.openCount", 0] }, opening ? 1 : 0] }, opening ? 1 : 0] },
@@ -396,6 +396,8 @@ router.post("/:id/commands", csrfSynchronisedProtection, async (req, res, next) 
 
     const safeParameters = commandType === "CLIENT_KEY_UPDATE" ? { clientKey: "[REDACTED]" } : parameters;
     const safeCommandPayload = commandType === "CLIENT_KEY_UPDATE" ? "*KEY,[REDACTED],$" : commandPayload;
+    const provider = getSmsProvider();
+    const correlationId = "krammer-" + crypto.randomUUID();
     const command = await DeviceCommand.create({
       organisationId: req.organisationId,
       deviceId: device._id,
@@ -405,17 +407,55 @@ router.post("/:id/commands", csrfSynchronisedProtection, async (req, res, next) 
       commandType,
       commandPayload: safeCommandPayload,
       parameters: safeParameters,
-      status: "simulated_success",
-      transport: "software_simulation",
-      response: getSimulationResponse(commandType),
+      status: "Pending",
+      transport: "pending_sms",
+      providerCorrelationId: correlationId,
+      providerSource: process.env.SMS_PROVIDER === "airtel" ? "airtel" : "mock",
+      simulated: process.env.SMS_PROVIDER !== "airtel",
       processedAt: new Date(),
     });
+    let providerResult;
+    try {
+      providerResult = await provider.sendCommand({
+        device,
+        commandType,
+        commandPayload,
+        correlationId,
+      });
+    } catch (error) {
+      await DeviceCommand.updateOne(
+        { _id: command._id, organisationId: req.organisationId },
+        { $set: { status: "Failed", response: error.message, processedAt: new Date() } }
+      );
+      return res.status(503).json({
+        success: false,
+        code: "SMS_PROVIDER_PENDING",
+        message: error.message,
+      });
+    }
+    await DeviceCommand.updateOne(
+      { _id: command._id, organisationId: req.organisationId },
+      {
+        $set: {
+          status: providerResult.status || "Sent",
+          transport: providerResult.simulated ? "mock_sms" : "sms_provider",
+          providerCorrelationId: providerResult.providerCorrelationId || correlationId,
+          providerSource: providerResult.simulated ? "mock" : "airtel",
+          simulated: Boolean(providerResult.simulated),
+          response: providerResult.simulated ? "Simulated: command sent to mock provider." : "",
+          sentAt: new Date(),
+          processedAt: new Date(),
+        },
+      }
+    );
 
     return res.status(201).json({
       success: true,
-      message: "Command validated and recorded in simulation mode. No SMS was sent and no physical controller was contacted.",
+      message: providerResult.simulated
+        ? "Command sent to the mock provider. Reply flow is simulated."
+        : "Command sent to the SMS provider.",
       command,
-      device: ["VALVE_OPEN", "VALVE_CLOSE", "SERIAL_UPDATE", "NIGHT_MODE_UPDATE"].includes(commandType) ? await Device.findById(device._id) : device,
+      device,
     });
 
   } catch (error) {

@@ -705,7 +705,7 @@ function Details({ device, label, onBack, onCommand, onControllerCommand, onRemo
               {(showAllActivity ? device.activity : device.activity.slice(0, 3)).map((entry) => (
                 <div className="iot-message-row" key={entry.id}>
                   <span className={entry.direction === "INCOMING" ? "incoming" : "outgoing"}>{entry.direction}</span>
-                  <code>{entry.command}</code><small>{entry.time}</small><b>{entry.status}</b>
+                  <code>{entry.command}</code><small>{entry.time}</small><b>{entry.status}</b><small>{entry.reply || "No reply yet."}</small>
                 </div>
               ))}
               {device.activity.length > 3 && (
@@ -816,7 +816,16 @@ export default function IoTDashboard({ user, onLogout }) {
       if (!active) return;
       const activity = (data.commands || []).flatMap((entry) => {
         const time = formatDeviceDate(entry.createdAt);
-        const rows = [{ id: entry._id + "-out", time, direction: "SIMULATION", command: entry.commandPayload, status: entry.status === "simulated_success" ? "Validated · Simulation only" : entry.status }];
+        const rows = [{
+          id: entry._id + "-out",
+          time,
+          direction: entry.simulated ? "SIMULATED" : "OUTGOING",
+          command: entry.commandPayload,
+          status: entry.simulated || entry.status === "simulated_success"
+            ? "Simulated · " + (entry.status === "simulated_success" ? "Replied" : entry.status)
+            : entry.status,
+          reply: entry.response || entry.rawControllerResponse || "",
+        }];
         
         return rows;
       });
@@ -1022,7 +1031,10 @@ export default function IoTDashboard({ user, onLogout }) {
         time: formatDeviceDate(entry.createdAt),
         direction: "SIMULATION",
         command: entry.commandPayload,
-        status: entry.status === "simulated_success" ? "Validated · Simulation only" : entry.status,
+        status: entry.simulated || entry.status === "simulated_success"
+          ? "Simulated · " + (entry.status === "simulated_success" ? "Replied" : entry.status)
+          : entry.status,
+        reply: entry.response || entry.rawControllerResponse || "",
       }));
       setDevices((current) => current.map((d) => d.id === selected.id ? { ...d, activity } : d));
       notify(action === "open" ? "Valve OPEN command validated (simulation only)." : "Valve CLOSE command validated (simulation only).");
@@ -1153,7 +1165,10 @@ export default function IoTDashboard({ user, onLogout }) {
         time: formatDeviceDate(entry.createdAt),
         direction: "OUTGOING",
         command: entry.commandPayload,
-        status: entry.status === "simulated_success" ? "Validated · Simulation only" : entry.status,
+        status: entry.simulated || entry.status === "simulated_success"
+          ? "Simulated · " + (entry.status === "simulated_success" ? "Replied" : entry.status)
+          : entry.status,
+        reply: entry.response || entry.rawControllerResponse || "",
       }));
       setDevices((current) => current.map((d) => d.id === selected.id ? { ...d, activity } : d));
       notify((featureLabels[feature] || "Controller operation") + " validated (simulation only).");
@@ -1547,7 +1562,7 @@ export default function IoTDashboard({ user, onLogout }) {
           </section>
         )}
         {page === "history" && (
-          <section className="manage-devices-page"><header className="dashboard-header"><div className="dashboard-heading"><h1>Command History</h1><p>Organisation command audit · simulated operations only.</p></div></header><section className="content dashboard-content"><div className="manage-table-card"><div className="table-scroll"><table className="manage-table"><thead><tr><th>When</th><th>Who</th><th>Device</th><th>Action</th><th>Result</th></tr></thead><tbody>{historyRows.map((item) => <tr key={item._id}><td>{formatDeviceDate(item.createdAt)}</td><td>{item.userName || "Unknown"}</td><td>{item.deviceName} · {item.hardwareId}</td><td>{item.commandType}</td><td>{item.status} · simulation</td></tr>)}{!historyRows.length && <tr><td colSpan="5">No command history yet.</td></tr>}</tbody></table></div></div></section></section>
+          <section className="manage-devices-page"><header className="dashboard-header"><div className="dashboard-heading"><h1>Command History</h1><p>Organisation command audit · simulated operations only.</p></div></header><section className="content dashboard-content"><div className="manage-table-card"><div className="table-scroll"><table className="manage-table"><thead><tr><th>When</th><th>Who</th><th>Device</th><th>Action</th><th>Status</th><th>Reply</th></tr></thead><tbody>{historyRows.map((item) => <tr key={item._id}><td>{formatDeviceDate(item.createdAt)}</td><td>{item.userName || "Unknown"}</td><td>{item.deviceName} · {item.hardwareId}</td><td>{item.commandType}</td><td>{item.simulated || item.status === "simulated_success" ? "Simulated · " + (item.status === "simulated_success" ? "Replied" : item.status) : item.status}</td><td>{item.response || item.rawControllerResponse || "—"}</td></tr>)}{!historyRows.length && <tr><td colSpan="6">No command history yet.</td></tr>}</tbody></table></div></div></section></section>
         )}
         {page === "gateway" && hasOrganisationAdminRole && (
           <section className="manage-devices-page"><header className="dashboard-header"><div className="dashboard-heading"><h1>SMS Gateway</h1><p>Organisation Airtel IQ settings · simulated delivery only.</p></div></header><section className="content dashboard-content"><div className="manage-table-card gateway-admin-panel"><h2>Airtel IQ Setup</h2><p role="status">Setup status: {gateway?.setupStatus || "Loading…"}</p><p className="gateway-simulation-note">SIMULATION ONLY · Saving credentials does not send SMS or connect to Airtel IQ.</p><form onSubmit={saveGateway}><Input label="API key" type="password" value={gatewayForm.apiKey} onChange={(value) => setGatewayForm((old) => ({ ...old, apiKey: value }))} required={!gateway?.configured} minLength="8" placeholder={gateway?.configured ? "Saved securely · leave blank to keep current key" : "Enter API key"} autoComplete="off"/><Input label="API secret (optional)" type="password" value={gatewayForm.apiSecret} onChange={(value) => setGatewayForm((old) => ({ ...old, apiSecret: value }))} autoComplete="off"/><Input label="Sender ID (optional)" value={gatewayForm.senderId} onChange={(value) => setGatewayForm((old) => ({ ...old, senderId: value }))}/><Input label="HTTPS endpoint (optional)" value={gatewayForm.endpoint} onChange={(value) => setGatewayForm((old) => ({ ...old, endpoint: value }))} type="url"/><div className="dialog-actions"><button className="add-device-btn" disabled={gatewayBusy}>{gatewayBusy ? "Saving…" : "Save Settings"}</button></div></form></div></section></section>

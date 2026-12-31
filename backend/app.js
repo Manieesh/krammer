@@ -10,6 +10,7 @@ import managementRoutes from "./routes/management.routes.js";
 import deviceRoutes from "./routes/device.routes.js";
 import healthRoutes from "./routes/health.routes.js";
 import gatewayRoutes from "./routes/gateway.routes.js";
+import webhookRoutes from "./routes/webhook.routes.js";
 import notFound from "./middleware/notFound.js";
 import errorHandler from "./middleware/errorHandler.js";
 import sessionMiddleware from "./config/session.js";
@@ -51,7 +52,12 @@ app.use(
   })
 );
 
-app.use(express.json({ limit: "10kb" }));
+app.use(express.json({
+  limit: "10kb",
+  verify(req, _res, buffer) {
+    req.rawBody = buffer;
+  },
+}));
 app.use(cookieParser());
 
 // Session must be initialized before routes and CSRF token generation.
@@ -77,6 +83,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/management", managementRoutes);
 app.use("/api/devices", deviceRoutes);
 app.use("/api/gateway", gatewayRoutes);
+app.use("/api/webhooks", webhookRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
