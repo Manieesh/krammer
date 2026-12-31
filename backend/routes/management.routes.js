@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import User from "../models/User.js";
 import Organisation from "../models/Organisation.js";
+import Device from "../models/Device.js";
 import requireAuth from "../middleware/requireAuth.js";
 import { csrfSynchronisedProtection } from "../config/csrf.js";
 
@@ -18,7 +19,7 @@ router.get("/organisations", superOnly, async (_req, res, next) => {
       ...org,
       admins: await User.find({ organisationId: org._id, role: "admin" }).select("name email accountStatus createdAt").lean(),
       userCount: await User.countDocuments({ organisationId: org._id, role: "user" }),
-      deviceCount: 0,
+      deviceCount: await Device.countDocuments({ organisationId: org._id }),
     })));
     res.json({ success: true, organisations: result });
   } catch (error) { next(error); }
@@ -112,7 +113,7 @@ router.patch("/organisations/:id/status", superOnly, csrfSynchronisedProtection,
   } catch (error) { next(error); }
 });
 
-router.get("/users", (req, res, next) => (req.user.role === "admin" || (req.user.role === "superadmin" && req.user.organisationId)) ? next() : res.status(403).json({ success: false, message: "Select an organisation first." }), async (req, res, next) => {
+router.get("/users", (req, res, next) => (req.user.role === "admin" || (req.user.role === "superadmin" && req.session?.activeOrganisationId)) ? next() : res.status(403).json({ success: false, message: "Select an organisation first." }), async (req, res, next) => {
   try {
     const organisationId = req.user.role === "superadmin" ? req.session.activeOrganisationId : req.user.organisationId;
     if (!organisationId) return res.status(409).json({ success: false, code: "ORGANISATION_NOT_SELECTED", message: "Select an organisation first." });
