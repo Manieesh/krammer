@@ -49,7 +49,8 @@ export default function RoleManagement({ role, user, onLogout }) {
       setAdminOrg(null); setAdminForm(emptyAdmin); setMessage("Admin account created and linked successfully."); await load();
     } catch (error) { setMessage(error.message); } finally { setBusy(false); }
   }
-\n  async function toggleOrganisation(org) {
+
+  async function toggleOrganisation(org) {
     try { await apiRequest(`/management/organisations/${org._id}/status`, { method: "PATCH", body: JSON.stringify({ status: org.status === "active" ? "suspended" : "active" }) }); await load(); }
     catch (error) { setMessage(error.message); }
   }
