@@ -339,6 +339,11 @@ router.post("/:id/commands", csrfSynchronisedProtection, async (req, res, next) 
       }
     }
 
+    if (commandType === "NIGHT_MODE_UPDATE") {
+      device.nightModeEnabled = parameters.enabled;
+      await device.save();
+    }
+
     if (commandType === "ALARM_UPDATE") {
       const alarmNumber = Number(parameters.alarmNumber);
       const alarm = {
@@ -411,7 +416,7 @@ router.post("/:id/commands", csrfSynchronisedProtection, async (req, res, next) 
       success: true,
       message: "Command validated and recorded in simulation mode. No SMS was sent and no physical controller was contacted.",
       command,
-      device: ["VALVE_OPEN", "VALVE_CLOSE", "SERIAL_UPDATE"].includes(commandType) ? await Device.findById(device._id) : device,
+      device: ["VALVE_OPEN", "VALVE_CLOSE", "SERIAL_UPDATE", "NIGHT_MODE_UPDATE"].includes(commandType) ? await Device.findById(device._id) : device,
     });
 
   } catch (error) {
