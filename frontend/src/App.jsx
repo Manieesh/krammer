@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
+import RoleManagement from "./pages/RoleManagement";
 
 function App() {
   const [pathname, setPathname] = useState(window.location.pathname);
