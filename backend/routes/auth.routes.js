@@ -89,50 +89,8 @@ router.get("/csrf-token", (req, res, next) => {
 });
 
 
-// POST /api/auth/register
-// A Krammer account is the organisation boundary for devices and gateway settings.
-router.post("/register", registerLimiter, csrfSynchronisedProtection, async (req, res, next) => {
-  try {
-    const schema = z.object({
-      name: z.string().trim().min(2).max(80),
-      email: z.string().trim().email().max(254),
-      password: z.string().min(8).max(128),
-    });
-    const validation = schema.safeParse(req.body);
-    if (!validation.success) {
-      return res.status(400).json({ success: false, message: "Enter your name, a valid email and a password with at least 8 characters." });
-    }
-    const email = validation.data.email.toLowerCase();
-    const existing = await User.findOne({ email }).select("_id");
-    if (existing) {
-      return res.status(409).json({ success: false, code: "ACCOUNT_EXISTS", message: "An account with this email already exists. Please sign in." });
-    }
-    const user = await User.create({
-      name: validation.data.name,
-      email,
-      passwordHash: await bcrypt.hash(validation.data.password, 12),
-      accountStatus: "active",
-    });
-    req.session.regenerate((error) => {
-      if (error) return next(error);
-      req.session.userId = user._id.toString();
-      req.session.sessionVersion = user.sessionVersion || 0;
-      req.session.authenticatedAt = Date.now();
-      req.session.save((saveError) => {
-        if (saveError) return next(saveError);
-        return res.status(201).json({
-          success: true,
-          message: "Krammer account created.",
-          authenticated: true,
-          user: { id: user._id, name: user.name, email: user.email },
-        });
-      });
-    });
-  } catch (error) {
-    if (error?.code === 11000) return res.status(409).json({ success: false, code: "ACCOUNT_EXISTS", message: "An account with this email already exists. Please sign in." });
-    next(error);
-  }
-});
+// Public self-registration is disabled. Admins create User accounts and Super Admins create Admin accounts.
+router.post("/register", registerLimiter, csrfSynchronisedProtection, async (_req, res) => res.status(403).json({ success: false, code: "INVITE_REQUIRED", message: "Public registration is disabled. Ask your organisation Admin for an account." }));
 
 // POST /api/auth/login
 router.post("/login", loginLimiter, csrfSynchronisedProtection, async (req, res, next) => {
@@ -170,7 +128,15 @@ router.post("/login", loginLimiter, csrfSynchronisedProtection, async (req, res,
     }
 
     const email = validation.data.email.toLowerCase();
-    const user = await User.findOne({ email }).select("+passwordHash");
+    let user = await User.findOne({ email }).select("+passwordHash");
+    const bootstrapEmail = (process.env.SUPER_ADMIN_EMAIL || "").trim().toLowerCase();
+    const bootstrapPassword = process.env.SUPER_ADMIN_PASSWORD || "";
+    if (!user && bootstrapEmail && bootstrapPassword && email === bootstrapEmail && validation.data.password === bootstrapPassword) {
+      user = await User.create({ name: process.env.SUPER_ADMIN_NAME || "Krammer Super Admin", email, passwordHash: await bcrypt.hash(bootstrapPassword, 12), role: "superadmin", accountStatus: "active" });
+      user = await User.findById(user._id).select("+passwordHash");
+    }
+    if (user && !user.role) user.role = "admin";
+    if (user && bootstrapEmail && email === bootstrapEmail && user.role !== "superadmin") { user.role = "superadmin"; await user.save(); }
 
     // Give detailed account feedback only in development. In production, use
     // one generic message to avoid revealing which email addresses are registered.
@@ -211,7 +177,7 @@ router.post("/login", loginLimiter, csrfSynchronisedProtection, async (req, res,
           success: true,
           message: "Login successful",
           authenticated: true,
-          user: { id: user._id, name: user.name, email: user.email },
+          user: { id: user._id, name: user.name, email: user.email, role: user.role || "admin", organisationId: user.organisationId || null },
         });
       });
     });
@@ -408,6 +374,8 @@ router.get("/me", async (req, res, next) => {
         id: user._id,
         name: user.name,
         email: user.email,
+        role: user.role || "admin",
+        organisationId: user.organisationId || null,
         adminPinConfigured: Boolean(await User.exists({ _id: user._id, adminPinHash: { $exists: true, $ne: null } })),
         adminAccessExpiresAt: req.session.adminAccessExpiresAt || null,
       },
