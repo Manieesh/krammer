@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { apiRequest } from "../../api.js";
 import { navigate } from "../../navigation.js";
-import { Card, Table, Badge, Button, Modal, ConfirmDialog, toast } from "../../components/ui";
+import { Card, Table, Badge, Button, Input, Modal, ConfirmDialog, toast } from "../../components/ui";
 import SharedLayout from "../../layouts/SharedLayout.jsx";
 
 export default function SuperAdminOrganisations({ user, onLogout }) {
@@ -230,20 +230,17 @@ export default function SuperAdminOrganisations({ user, onLogout }) {
                   placeholder="Enter admin email"
                 />
               </div>
-              <div className="form-field">
-                <label className="input-label">Temporary Password <span className="required">*</span></label>
-                <input
-                  type="password"
-                  className="input"
-                  value={orgForm.adminPassword}
-                  onChange={(e) => setOrgForm({ ...orgForm, adminPassword: e.target.value })}
-                  required
-                  minLength="8"
-                  maxLength="128"
-                  autoComplete="new-password"
-                  placeholder="Enter temporary password"
-                />
-              </div>
+              <Input
+                label="Temporary Password"
+                type="password"
+                value={orgForm.adminPassword}
+                onChange={(e) => setOrgForm({ ...orgForm, adminPassword: e.target.value })}
+                required
+                minLength={8}
+                maxLength={128}
+                autoComplete="new-password"
+                placeholder="Enter temporary password"
+              />
             </div>
             <div className="modal-footer">
               <Button variant="secondary" type="button" onClick={() => setCreateOrgOpen(false)}>Cancel</Button>
@@ -285,20 +282,17 @@ export default function SuperAdminOrganisations({ user, onLogout }) {
                   placeholder="Enter admin email"
                 />
               </div>
-              <div className="form-field">
-                <label className="input-label">Temporary Password <span className="required">*</span></label>
-                <input
-                  type="password"
-                  className="input"
-                  value={adminForm.adminPassword}
-                  onChange={(e) => setAdminForm({ ...adminForm, adminPassword: e.target.value })}
-                  required
-                  minLength="8"
-                  maxLength="128"
-                  autoComplete="new-password"
-                  placeholder="Enter temporary password"
-                />
-              </div>
+              <Input
+                label="Temporary Password"
+                type="password"
+                value={adminForm.adminPassword}
+                onChange={(e) => setAdminForm({ ...adminForm, adminPassword: e.target.value })}
+                required
+                minLength={8}
+                maxLength={128}
+                autoComplete="new-password"
+                placeholder="Enter temporary password"
+              />
               <div className="modal-footer">
                 <Button variant="secondary" type="button" onClick={() => setCreateAdminOpen(null)}>Cancel</Button>
                 <Button type="submit" disabled={creating}>{creating ? "Creating..." : "Create Admin Account"}</Button>

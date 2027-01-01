@@ -51,7 +51,7 @@ function isValidDashboardPath(pathname) {
   ) {
     return true;
   }
-  return /^\/dashboard\/devices\/[^/]+(?:\/(configuration|alarm|controller|firmware))?$/.test(pathname);
+  return /^\/dashboard\/devices\/[^/]+(?:\/(configuration|alarm|controller|firmware|status))?$/.test(pathname);
 }
 
 function ProtectedShell({ pathname }) {

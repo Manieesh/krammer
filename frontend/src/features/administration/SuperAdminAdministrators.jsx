@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import { apiRequest } from "../../api.js";
-import { Card, Table, Badge, Button, Modal, ConfirmDialog, toast } from "../../components/ui";
+import { Card, Table, Badge, Button, Input, Modal, ConfirmDialog, toast } from "../../components/ui";
 import SharedLayout from "../../layouts/SharedLayout.jsx";
 
 export default function SuperAdminAdministrators({ user, onLogout }) {
@@ -95,34 +95,25 @@ export default function SuperAdminAdministrators({ user, onLogout }) {
 
         {error && <div className="alert alert-error" role="alert">{error}</div>}
 
-        {loading ? (
-          <Card>
-            <div className="page-loading" role="status" aria-live="polite">
-              <div className="loading-spinner" />
-              <p>Loading administrators...</p>
-            </div>
-          </Card>
-        ) : (
-          <Card>
-            <Table
-              columns={[
-                { field: "name", header: "Administrator", render: (val) => <strong>{val}</strong> },
-                { field: "email", header: "Email" },
-                { field: "organisationName", header: "Organisation" },
-                { field: "accountStatus", header: "Status", render: (val) => <Badge variant={val === "active" ? "success" : "neutral"}>{val}</Badge> },
-                { field: "createdAt", header: "Created", render: (val) => new Date(val).toLocaleDateString() },
-                { field: "actions", header: "Actions", render: (_, row) => (
-                  <div className="table-actions">
-                    <Button variant="danger" size="sm" onClick={() => setDeleteConfirm(row)}>Delete</Button>
-                  </div>
-                )},
-              ]}
-              data={administrators}
-              keyField="_id"
-              emptyMessage="No administrator accounts created yet."
-            />
-          </Card>
-        )}
+        <Card>
+          <Table
+            columns={[
+              { field: "name", header: "Administrator", render: (val) => <strong>{val}</strong> },
+              { field: "email", header: "Email" },
+              { field: "organisationName", header: "Organisation" },
+              { field: "accountStatus", header: "Status", render: (val) => <Badge variant={val === "active" ? "success" : "neutral"}>{val}</Badge> },
+              { field: "createdAt", header: "Created", render: (val) => new Date(val).toLocaleDateString() },
+              { field: "actions", header: "Actions", render: (_, row) => (
+                <div className="table-actions">
+                  <Button variant="danger" size="sm" onClick={() => setDeleteConfirm(row)}>Delete</Button>
+                </div>
+              )},
+            ]}
+            data={administrators}
+            keyField="_id"
+            emptyMessage="No administrator accounts created yet."
+          />
+        </Card>
 
         {createAdminOpen && (
           <Modal
@@ -169,20 +160,17 @@ export default function SuperAdminAdministrators({ user, onLogout }) {
                   placeholder="Enter administrator email"
                 />
               </div>
-              <div className="form-field">
-                <label className="input-label">Temporary Password <span className="required">*</span></label>
-                <input
-                  type="password"
-                  className="input"
-                  value={adminForm.adminPassword}
-                  onChange={(e) => setAdminForm({ ...adminForm, adminPassword: e.target.value })}
-                  required
-                  minLength="8"
-                  maxLength="128"
-                  autoComplete="new-password"
-                  placeholder="Enter temporary password"
-                />
-              </div>
+              <Input
+                label="Temporary Password"
+                type="password"
+                value={adminForm.adminPassword}
+                onChange={(e) => setAdminForm({ ...adminForm, adminPassword: e.target.value })}
+                required
+                minLength={8}
+                maxLength={128}
+                autoComplete="new-password"
+                placeholder="Enter temporary password"
+              />
               <div className="modal-footer">
                 <Button variant="secondary" type="button" onClick={() => setCreateAdminOpen(false)}>Cancel</Button>
                 <Button type="submit" disabled={creating}>{creating ? "Creating..." : "Create Administrator"}</Button>

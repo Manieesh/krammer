@@ -26,7 +26,7 @@ const mapApiDevice = (device) => ({
 
 export default function IoTDashboard({ user, onLogout }) {
   const route = (() => {
-    const match = window.location.pathname.match(/^\/dashboard\/devices\/([^/]+)(?:\/(configuration|alarm|controller|firmware))?$/);
+    const match = window.location.pathname.match(/^\/dashboard\/devices\/([^/]+)(?:\/(configuration|alarm|controller|firmware|status))?$/);
     if (match) return { page: "device", deviceId: decodeURIComponent(match[1]), section: match[2] || "configuration" };
     const isAdminRole = user?.role === "admin" || user?.role === "superadmin";
     const canOpenAdminPages = isAdminRole;
@@ -181,7 +181,7 @@ export default function IoTDashboard({ user, onLogout }) {
   }
   useEffect(() => {
     const syncDeviceRoute = (event) => {
-      const match = window.location.pathname.match(/^\/dashboard\/devices\/([^/]+)(?:\/(configuration|alarm|controller|firmware))?$/);
+      const match = window.location.pathname.match(/^\/dashboard\/devices\/([^/]+)(?:\/(configuration|alarm|controller|firmware|status))?$/);
       if (match) {
         setSelectedId(decodeURIComponent(match[1]));
         setDeviceReturnPage(event.state?.krammerReturnPath || "/dashboard");
