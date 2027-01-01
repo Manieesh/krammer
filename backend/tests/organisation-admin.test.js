@@ -155,21 +155,24 @@ before(async () => {
 });
 
 after(async () => {
-  const emails = [
-    admin.email,
-    otherAdmin.email,
-    limitAdmin.email,
-    targetUser.email,
-    `phase1-created-${suffix}@example.test`,
-    `phase1-concurrent-a-${suffix}@example.test`,
-    `phase1-concurrent-b-${suffix}@example.test`,
-    `phase1-sixth-${suffix}@example.test`,
-    ...limitUsers.map((user) => user.email),
-  ];
-  await User.deleteMany({ email: { $in: emails } });
-  await Device.deleteMany({ organisationId: { $in: [organisation?._id, otherOrganisation?._id, limitOrganisation?._id] } });
-  await Organisation.deleteMany({ _id: { $in: [organisation?._id, otherOrganisation?._id, limitOrganisation?._id] } });
-  await mongoose.disconnect();
+  if (mongoose.connection.readyState === 1) {
+    const emails = [
+      admin?.email,
+      otherAdmin?.email,
+      limitAdmin?.email,
+      targetUser?.email,
+      `phase1-created-${suffix}@example.test`,
+      `phase1-concurrent-a-${suffix}@example.test`,
+      `phase1-concurrent-b-${suffix}@example.test`,
+      `phase1-sixth-${suffix}@example.test`,
+      ...(limitUsers || []).map((user) => user?.email),
+    ].filter(Boolean);
+    const orgIds = [organisation?._id, otherOrganisation?._id, limitOrganisation?._id].filter(Boolean);
+    if (User && emails.length) await User.deleteMany({ email: { $in: emails } });
+    if (Device && orgIds.length) await Device.deleteMany({ organisationId: { $in: orgIds } });
+    if (Organisation && orgIds.length) await Organisation.deleteMany({ _id: { $in: orgIds } });
+    await mongoose.disconnect();
+  }
   if (server) {
     server.closeAllConnections?.();
     await new Promise((resolve) => server.close(resolve));

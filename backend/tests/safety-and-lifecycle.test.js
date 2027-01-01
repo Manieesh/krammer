@@ -82,11 +82,13 @@ before(async () => {
 after(async () => {
   process.env.NODE_ENV = "test";
   process.env.SMS_PROVIDER = "mock";
-  await IncomingReply.deleteMany({ sim: "919876500001" });
-  await DeviceCommand.deleteMany({ organisationId: organisation?._id });
-  await Device.deleteMany({ organisationId: organisation?._id });
-  await Organisation.deleteMany({ _id: organisation?._id });
-  await mongoose.disconnect();
+  if (mongoose.connection.readyState === 1) {
+    if (IncomingReply) await IncomingReply.deleteMany({ sim: "919876500001" });
+    if (DeviceCommand && organisation?._id) await DeviceCommand.deleteMany({ organisationId: organisation._id });
+    if (Device && organisation?._id) await Device.deleteMany({ organisationId: organisation._id });
+    if (Organisation && organisation?._id) await Organisation.deleteMany({ _id: organisation._id });
+    await mongoose.disconnect();
+  }
   if (server) {
     server.closeAllConnections?.();
     await new Promise((resolve) => server.close(resolve));

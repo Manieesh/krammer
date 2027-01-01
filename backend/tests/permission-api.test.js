@@ -152,10 +152,13 @@ before(async () => {
 });
 
 after(async () => {
-  await User.deleteMany({ email: { $in: [userEmail, adminEmail, targetEmail, otherEmail, createdEmail] } });
-  await Device.deleteMany({ organisationId: { $in: [organisation?._id, otherOrganisation?._id] } });
-  await Organisation.deleteMany({ _id: { $in: [organisation?._id, otherOrganisation?._id] } });
-  await mongoose.disconnect();
+  if (mongoose.connection.readyState === 1) {
+    const orgIds = [organisation?._id, otherOrganisation?._id].filter(Boolean);
+    if (User) await User.deleteMany({ email: { $in: [userEmail, adminEmail, targetEmail, otherEmail, createdEmail] } });
+    if (Device && orgIds.length) await Device.deleteMany({ organisationId: { $in: orgIds } });
+    if (Organisation && orgIds.length) await Organisation.deleteMany({ _id: { $in: orgIds } });
+    await mongoose.disconnect();
+  }
   if (server) {
     server.closeAllConnections?.();
     await new Promise((resolve) => server.close(resolve));

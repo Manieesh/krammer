@@ -135,11 +135,14 @@ before(async () => {
 });
 
 after(async () => {
-  await IncomingReply.deleteMany({ providerMessageId: { $in: ["reply-message-1", "reply-message-failed", "reply-message-duplicate", "reply-message-unmatched", "reply-message-ambiguous"] } });
-  await DeviceCommand.deleteMany({ organisationId: { $in: [organisation?._id, otherOrganisation?._id] } });
-  await Device.deleteMany({ organisationId: { $in: [organisation?._id, otherOrganisation?._id] } });
-  await Organisation.deleteMany({ _id: { $in: [organisation?._id, otherOrganisation?._id] } });
-  await mongoose.disconnect();
+  if (mongoose.connection.readyState === 1) {
+    const orgIds = [organisation?._id, otherOrganisation?._id].filter(Boolean);
+    if (IncomingReply) await IncomingReply.deleteMany({ providerMessageId: { $in: ["reply-message-1", "reply-message-failed", "reply-message-duplicate", "reply-message-unmatched", "reply-message-ambiguous"] } });
+    if (DeviceCommand && orgIds.length) await DeviceCommand.deleteMany({ organisationId: { $in: orgIds } });
+    if (Device && orgIds.length) await Device.deleteMany({ organisationId: { $in: orgIds } });
+    if (Organisation && orgIds.length) await Organisation.deleteMany({ _id: { $in: orgIds } });
+    await mongoose.disconnect();
+  }
   if (server) {
     server.closeAllConnections?.();
     await new Promise((resolve) => server.close(resolve));
