@@ -371,26 +371,56 @@ router.post("/:id/commands", csrfSynchronisedProtection, async (req, res, next) 
       });
     }
 
-    let valveQuotaReserved = false;
-    if (commandType === "VALVE_OPEN" || commandType === "VALVE_CLOSE") {
+    const isValveCommand = commandType === "VALVE_OPEN" || commandType === "VALVE_CLOSE";
+    const safeParameters = commandType === "CLIENT_KEY_UPDATE" ? { clientKey: "[REDACTED]" } : parameters;
+    const safeCommandPayload = commandType === "CLIENT_KEY_UPDATE" ? "*KEY,[REDACTED],$" : commandPayload;
+    const correlationId = "krammer-" + crypto.randomUUID();
+
+    if (isValveCommand) {
       await expireTimedOutCommands({ organisationId: req.organisationId, deviceId: device._id });
-      const pendingValveCommand = await DeviceCommand.findOne({
+      const opening = commandType === "VALVE_OPEN";
+      if (device.open === opening) {
+        return res.status(409).json({
+          success: false,
+          code: "VALVE_ALREADY_IN_STATE",
+          message: `Valve is already ${opening ? "open" : "closed"}.`,
+        });
+      }
+    }
+
+    let command;
+    try {
+      command = await DeviceCommand.create({
         organisationId: req.organisationId,
         deviceId: device._id,
-        commandType: { $in: ["VALVE_OPEN", "VALVE_CLOSE"] },
-        status: { $in: PENDING_COMMAND_STATUSES },
-      }).select("_id commandType status createdAt sentAt").lean();
-      if (pendingValveCommand) {
+        deviceName: device.name,
+        hardwareId: device.hardwareId,
+        userName: req.user.name,
+        commandType,
+        commandPayload: safeCommandPayload,
+        parameters: safeParameters,
+        status: "Pending",
+        transport: "pending_sms",
+        providerCorrelationId: correlationId,
+        providerSource: process.env.SMS_PROVIDER === "airtel" ? "airtel" : "mock",
+        simulated: process.env.SMS_PROVIDER !== "airtel",
+        valveQuotaReserved: false,
+        processedAt: new Date(),
+      });
+    } catch (error) {
+      if (error?.code === 11000 && isValveCommand) {
         return res.status(409).json({
           success: false,
           code: "VALVE_COMMAND_PENDING",
           message: "A valve command is already pending for this device. Wait for a reply or timeout before sending another.",
         });
       }
+      throw error;
+    }
+
+    let valveQuotaReserved = false;
+    if (isValveCommand) {
       const opening = commandType === "VALVE_OPEN";
-      if (device.open === opening) {
-        return res.status(409).json({ success: false, code: "VALVE_ALREADY_IN_STATE", message: `Valve is already ${opening ? "open" : "closed"}.` });
-      }
       const today = getIndiaDateKey();
       const counter = opening ? "openCount" : "closeCount";
       const limit = opening ? "open" : "close";
@@ -398,6 +428,7 @@ router.post("/:id/commands", csrfSynchronisedProtection, async (req, res, next) 
         {
           _id: device._id,
           organisationId: req.organisationId,
+          open: !opening,
           $expr: { $or: [
             { $ne: ["$valveUsage.date", today] },
             { $lt: [`$valveUsage.${counter}`, `$valveLimits.${limit}`] },
@@ -413,33 +444,28 @@ router.post("/:id/commands", csrfSynchronisedProtection, async (req, res, next) 
         { returnDocument: "after", updatePipeline: true }
       );
       if (!changed) {
+        await DeviceCommand.deleteOne({ _id: command._id, organisationId: req.organisationId });
         const current = await Device.findById(device._id).select("open valveLimits valveUsage").lean();
-        if (current?.open === opening) return res.status(409).json({ success: false, code: "VALVE_ALREADY_IN_STATE", message: `Valve is already ${opening ? "open" : "closed"}.` });
-        return res.status(429).json({ success: false, code: "DAILY_VALVE_LIMIT", message: `Daily ${opening ? "opening" : "closing"} limit reached.` });
+        if (current?.open === opening) {
+          return res.status(409).json({
+            success: false,
+            code: "VALVE_ALREADY_IN_STATE",
+            message: `Valve is already ${opening ? "open" : "closed"}.`,
+          });
+        }
+        return res.status(429).json({
+          success: false,
+          code: "DAILY_VALVE_LIMIT",
+          message: `Daily ${opening ? "opening" : "closing"} limit reached.`,
+        });
       }
       valveQuotaReserved = true;
+      await DeviceCommand.updateOne(
+        { _id: command._id, organisationId: req.organisationId },
+        { $set: { valveQuotaReserved: true } }
+      );
+      command.valveQuotaReserved = true;
     }
-
-    const safeParameters = commandType === "CLIENT_KEY_UPDATE" ? { clientKey: "[REDACTED]" } : parameters;
-    const safeCommandPayload = commandType === "CLIENT_KEY_UPDATE" ? "*KEY,[REDACTED],$" : commandPayload;
-    const correlationId = "krammer-" + crypto.randomUUID();
-    const command = await DeviceCommand.create({
-      organisationId: req.organisationId,
-      deviceId: device._id,
-      deviceName: device.name,
-      hardwareId: device.hardwareId,
-      userName: req.user.name,
-      commandType,
-      commandPayload: safeCommandPayload,
-      parameters: safeParameters,
-      status: "Pending",
-      transport: "pending_sms",
-      providerCorrelationId: correlationId,
-      providerSource: process.env.SMS_PROVIDER === "airtel" ? "airtel" : "mock",
-      simulated: process.env.SMS_PROVIDER !== "airtel",
-      valveQuotaReserved,
-      processedAt: new Date(),
-    });
     let providerResult;
     try {
       providerResult = await provider.sendCommand({

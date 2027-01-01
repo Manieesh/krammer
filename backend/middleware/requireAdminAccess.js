@@ -1,5 +1,13 @@
 function requireAdminAccess(req, res, next) {
-  const role = req.user?.role || "admin";
+  if (!req.user) {
+    return res.status(401).json({
+      success: false,
+      code: "AUTH_REQUIRED",
+      message: "Authentication required.",
+    });
+  }
+
+  const role = req.user.role;
   const hasRoleAccess = role === "admin" || role === "superadmin";
   if (!hasRoleAccess) {
     return res.status(403).json({

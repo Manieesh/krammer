@@ -20,6 +20,15 @@ function createMockRes() {
   };
 }
 
+test("requireAdminAccess rejects missing authentication with 401 (no permissive fallback)", () => {
+  const resMissing = createMockRes();
+  let nextCalled = false;
+  requireAdminAccess({}, resMissing, () => { nextCalled = true; });
+  assert.equal(nextCalled, false);
+  assert.equal(resMissing.statusCode, 401);
+  assert.equal(resMissing.body.code, "AUTH_REQUIRED");
+});
+
 test("requireAdminAccess blocks user role with 403 and allows admin/superadmin", () => {
   const resUser = createMockRes();
   let nextCalled = false;
@@ -39,32 +48,54 @@ test("requireAdminAccess blocks user role with 403 and allows admin/superadmin",
   assert.equal(nextCalled, true);
 });
 
-test("requireOrganisationContext rejects superadmin without activeOrganisationId with 409", async () => {
-  const res = createMockRes();
+test("requireOrganisationContext rejects superadmin without activeOrganisationId (409) and user without org (403)", async () => {
+  const resSuper = createMockRes();
   let nextCalled = false;
   await requireOrganisationContext(
     { user: { role: "superadmin", organisationId: null }, session: {} },
-    res,
+    resSuper,
     () => { nextCalled = true; }
   );
   assert.equal(nextCalled, false);
-  assert.equal(res.statusCode, 409);
-  assert.equal(res.body.code, "ORGANISATION_NOT_SELECTED");
+  assert.equal(resSuper.statusCode, 409);
+  assert.equal(resSuper.body.code, "ORGANISATION_NOT_SELECTED");
+
+  const resUser = createMockRes();
+  await requireOrganisationContext(
+    { user: { role: "user", organisationId: null }, session: {} },
+    resUser,
+    () => { nextCalled = true; }
+  );
+  assert.equal(nextCalled, false);
+  assert.equal(resUser.statusCode, 403);
+  assert.equal(resUser.body.code, "ORGANISATION_SETUP_REQUIRED");
 });
 
-test("controllerCommand builds expected command strings", () => {
+test("controllerCommand builds expected command strings for all documented commands", () => {
   assert.equal(buildControllerCommand("VALVE_OPEN"), "*OPEN_VALVE,$");
   assert.equal(buildControllerCommand("VALVE_CLOSE"), "*CLOSE_VALVE,$");
   assert.equal(buildControllerCommand("VALVE_STATUS"), "*GET_STATUS,$");
+  assert.equal(buildControllerCommand("ALARM_INFO"), "*ALARMINFO$");
+  assert.equal(buildControllerCommand("SHUTDOWN_UPDATE"), "*SHUTDOWN,$");
+  assert.equal(buildControllerCommand("CLEAR_MESSAGES"), "*CLEARMSG,$");
+  assert.equal(buildControllerCommand("FOTA_UPDATE"), "*FOTA_START,$");
+  assert.equal(buildControllerCommand("FLASH_ERASE"), "*FMC_ERASE,$");
+  assert.equal(buildControllerCommand("EXTERNAL_FLASH_ERASE"), "*SPI_FLASH_ERASE");
   assert.equal(buildControllerCommand("SERIAL_UPDATE", { serialNumber: "ABC1234567" }), "*SL,ABC1234567,$");
   assert.equal(buildControllerCommand("CLIENT_KEY_UPDATE", { clientKey: "A1B2C3" }), "*KEY,A1B2C3,$");
+  assert.equal(buildControllerCommand("NIGHT_MODE_UPDATE", { enabled: true }), "*NIGHT_MODE,1,$");
+  assert.throws(() => buildControllerCommand("SERIAL_UPDATE", { serialNumber: "BAD" }));
 });
 
-test("nightMode blocks 23:00-03:59 IST and allows daytime IST", () => {
-  // 23:30 IST = 18:00 UTC
-  assert.equal(isNightModeWindow(new Date("2026-01-01T18:00:00Z")), true);
-  assert.equal(shouldBlockValveCommand({ nightModeEnabled: true }, "VALVE_OPEN", new Date("2026-01-01T18:00:00Z")), true);
-  // 12:00 IST = 06:30 UTC
-  assert.equal(isNightModeWindow(new Date("2026-01-01T06:30:00Z")), false);
+test("nightMode enforces 23:00-03:59 IST boundaries", () => {
+  // 22:59 IST = 17:29 UTC
+  assert.equal(isNightModeWindow(new Date("2026-01-01T17:29:00Z")), false);
+  // 23:00 IST = 17:30 UTC
+  assert.equal(isNightModeWindow(new Date("2026-01-01T17:30:00Z")), true);
+  assert.equal(shouldBlockValveCommand({ nightModeEnabled: true }, "VALVE_OPEN", new Date("2026-01-01T17:30:00Z")), true);
+  // 03:59 IST = 22:29 UTC (previous day)
+  assert.equal(isNightModeWindow(new Date("2025-12-31T22:29:00Z")), true);
+  // 04:00 IST = 22:30 UTC (previous day)
+  assert.equal(isNightModeWindow(new Date("2025-12-31T22:30:00Z")), false);
   assert.equal(shouldBlockAlarmUpdate({ nightModeEnabled: true }, { enabled: true, hour: 23, minute: 30 }), true);
 });

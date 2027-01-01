@@ -85,19 +85,27 @@ router.post("/incoming-sms", async (req, res, next) => {
       else device = null;
     }
 
-    const incoming = await IncomingReply.create({
-      providerMessageId: parsed.providerMessageId,
-      organisationId: device?.organisationId || null,
-      deviceId: device?._id || null,
-      commandId: command?._id || null,
-      sim,
-      correlationId: parsed.correlationId,
-      success: parsed.success,
-      reply: parsed.reply,
-      raw: parsed.raw,
-      providerSource: parsed.simulated ? "mock" : "airtel",
-      status,
-    });
+    let incoming;
+    try {
+      incoming = await IncomingReply.create({
+        providerMessageId: parsed.providerMessageId,
+        organisationId: device?.organisationId || null,
+        deviceId: device?._id || null,
+        commandId: command?._id || null,
+        sim,
+        correlationId: parsed.correlationId,
+        success: parsed.success,
+        reply: parsed.reply,
+        raw: parsed.raw,
+        providerSource: parsed.simulated ? "mock" : "airtel",
+        status,
+      });
+    } catch (error) {
+      if (error?.code === 11000) {
+        return res.status(200).json({ success: true, duplicate: true, status: "duplicate" });
+      }
+      throw error;
+    }
 
     if (!command) return res.status(200).json({ success: true, unmatched: true, status: "unmatched", incomingReplyId: incoming._id });
 

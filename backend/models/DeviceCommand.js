@@ -44,5 +44,17 @@ deviceCommandSchema.index({ organisationId: 1, deviceId: 1, createdAt: -1 });
 deviceCommandSchema.index({ deviceId: 1, status: 1, createdAt: -1 });
 // Supports webhook reply matching by tenant, device, correlation ID and lifecycle status.
 deviceCommandSchema.index({ organisationId: 1, deviceId: 1, providerCorrelationId: 1, status: 1 });
+// Enforce at most one pending valve command per device across concurrent requests.
+deviceCommandSchema.index(
+  { organisationId: 1, deviceId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      commandType: { $in: ["VALVE_OPEN", "VALVE_CLOSE"] },
+      status: { $in: ["Pending", "Sent", "Delivered"] },
+    },
+    name: "unique_pending_valve_command_per_device",
+  }
+);
 
 export default mongoose.model("DeviceCommand", deviceCommandSchema);
