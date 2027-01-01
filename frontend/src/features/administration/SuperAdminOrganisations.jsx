@@ -10,6 +10,8 @@ export default function SuperAdminOrganisations({ user, onLogout }) {
   const [error, setError] = useState("");
   const [deleteConfirm, setDeleteConfirm] = useState(null);
   const [createOrgOpen, setCreateOrgOpen] = useState(false);
+  const [editOrgOpen, setEditOrgOpen] = useState(null);
+  const [editOrgName, setEditOrgName] = useState("");
   const [createAdminOpen, setCreateAdminOpen] = useState(null);
   const [orgForm, setOrgForm] = useState({ organisationName: "", adminName: "", adminEmail: "", adminPassword: "" });
   const [adminForm, setAdminForm] = useState({ adminName: "", adminEmail: "", adminPassword: "" });
@@ -85,6 +87,26 @@ export default function SuperAdminOrganisations({ user, onLogout }) {
     }
   };
 
+  const handleEditOrg = async (e) => {
+    e.preventDefault();
+    if (!editOrgOpen) return;
+    setCreating(true);
+    try {
+      await apiRequest(`/management/organisations/${editOrgOpen._id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ name: editOrgName }),
+      });
+      toast.success("Organisation updated");
+      setEditOrgOpen(null);
+      setEditOrgName("");
+      load();
+    } catch (err) {
+      toast.error(err.message || "Failed to update organisation");
+    } finally {
+      setCreating(false);
+    }
+  };
+
   const handleCreateAdmin = async (e) => {
     e.preventDefault();
     if (!createAdminOpen) return;
@@ -143,6 +165,7 @@ export default function SuperAdminOrganisations({ user, onLogout }) {
                     {row.status === "active" && (
                       <Button variant="secondary" size="sm" onClick={() => handleEnterWorkspace(row)}>Open Workspace</Button>
                     )}
+                    <Button variant="secondary" size="sm" onClick={() => { setEditOrgOpen(row); setEditOrgName(row.name || ""); }}>Edit</Button>
                     {!row.admins?.length && (
                       <Button variant="secondary" size="sm" onClick={() => { setCreateAdminOpen(row); setAdminForm({ adminName: "", adminEmail: "", adminPassword: "" }); }}>Create Admin</Button>
                     )}
@@ -279,6 +302,35 @@ export default function SuperAdminOrganisations({ user, onLogout }) {
               <div className="modal-footer">
                 <Button variant="secondary" type="button" onClick={() => setCreateAdminOpen(null)}>Cancel</Button>
                 <Button type="submit" disabled={creating}>{creating ? "Creating..." : "Create Admin Account"}</Button>
+              </div>
+            </form>
+          </Modal>
+        )}
+
+        {editOrgOpen && (
+          <Modal
+            isOpen={!!editOrgOpen}
+            onClose={() => setEditOrgOpen(null)}
+            title={`Edit ${editOrgOpen.name}`}
+            size="md"
+          >
+            <form onSubmit={handleEditOrg}>
+              <div className="form-field">
+                <label className="input-label">Organisation Name <span className="required">*</span></label>
+                <input
+                  type="text"
+                  className="input"
+                  value={editOrgName}
+                  onChange={(e) => setEditOrgName(e.target.value)}
+                  required
+                  minLength="2"
+                  maxLength="80"
+                  placeholder="Enter organisation name"
+                />
+              </div>
+              <div className="modal-footer">
+                <Button variant="secondary" type="button" onClick={() => setEditOrgOpen(null)}>Cancel</Button>
+                <Button type="submit" disabled={creating}>{creating ? "Saving..." : "Save Changes"}</Button>
               </div>
             </form>
           </Modal>

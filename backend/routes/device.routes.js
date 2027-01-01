@@ -56,8 +56,8 @@ const isObjectId = (value) => mongoose.isValidObjectId(value);
 
 
 
-// GET /api/devices
-router.get("/commands", requireAdminAccess, async (req, res, next) => {
+// GET /api/devices/commands (organisation-scoped for admin and user)
+router.get("/commands", async (req, res, next) => {
   try {
     await expireTimedOutCommands({ organisationId: req.organisationId });
     const commands = await DeviceCommand.find({ organisationId: req.organisationId }).sort({ createdAt: -1 }).limit(100).lean();

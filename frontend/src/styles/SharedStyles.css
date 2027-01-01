@@ -1,8 +1,6 @@
 .shared-layout-content {
-  width: calc(100% - 220px) !important;
-  max-width: none !important;
-  min-width: 0 !important;
-  margin-left: 220px !important;
+  min-width: 0;
+  overflow-x: hidden;
 }
 .shared-layout-content .iot-dashboard > main {
   width: 100% !important;
@@ -92,11 +90,7 @@
   max-height: calc(100dvh - 32px) !important;
   overflow-y: auto !important;
 }
-@media (max-width: 900px) {
-  .shared-layout-content {
-    width: 100% !important;
-    margin-left: 0 !important;
-  }
+@media (max-width: 768px) {
   .shared-layout-content .role-management {
     padding: 18px 14px 48px !important;
   }

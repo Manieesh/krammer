@@ -29,8 +29,11 @@ const NAV_ITEMS = {
   ],
 };
 
-function getNavItems(role, hasWorkspace) {
+function getNavItems(role, hasWorkspace, inWorkspaceRoute) {
   if (role === "superadmin") {
+    if (hasWorkspace && inWorkspaceRoute) {
+      return NAV_ITEMS.admin;
+    }
     return hasWorkspace
       ? [{ id: "workspace", label: "Organisation Workspace", icon: "🏢", path: "/dashboard" }, ...NAV_ITEMS.superadmin]
       : NAV_ITEMS.superadmin;
@@ -47,12 +50,15 @@ export default function SharedLayout({ user, onLogout, currentPage, onNavigate, 
     : isAdmin
       ? Boolean(user?.organisationId)
       : false;
+  const inWorkspaceRoute =
+    typeof window !== "undefined" &&
+    (window.location.pathname.startsWith("/dashboard") || window.location.pathname.startsWith("/admin"));
 
-  const navItems = getNavItems(user?.role, hasActiveWorkspace);
+  const navItems = getNavItems(user?.role, hasActiveWorkspace, inWorkspaceRoute);
 
   const handleNavClick = useCallback(async (item) => {
     setSidebarOpen(false);
-    if (item.id === "workspace" && isSuperAdmin && hasActiveWorkspace) {
+    if (item.id === "workspace-exit" && isSuperAdmin && hasActiveWorkspace) {
       try {
         await apiRequest("/management/organisation-context", {
           method: "DELETE",
@@ -65,14 +71,12 @@ export default function SharedLayout({ user, onLogout, currentPage, onNavigate, 
         return;
       }
     }
-    // For dashboard sub-pages, IoTDashboard handles internal navigation
-    if (item.path && (item.path.startsWith("/dashboard") || item.path.startsWith("/admin"))) {
-      onNavigate?.(item.id);
-      navigate(item.path, { replace: true });
+    if (item.path && (item.path.startsWith("/dashboard") || item.path.startsWith("/admin")) && onNavigate) {
+      onNavigate(item.id);
       return;
     }
     if (item.path) {
-      navigate(item.path, { replace: true });
+      navigate(item.path);
     }
   }, [isSuperAdmin, hasActiveWorkspace, onNavigate]);
 
@@ -104,7 +108,7 @@ export default function SharedLayout({ user, onLogout, currentPage, onNavigate, 
               <button
                 type="button"
                 className="shared-layout-workspace-back"
-                onClick={() => handleNavClick({ id: "workspace" })}
+                onClick={() => handleNavClick({ id: "workspace-exit" })}
               >
                 Platform Control Center
               </button>

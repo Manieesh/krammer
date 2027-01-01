@@ -30,7 +30,12 @@ export default function IoTDashboard({ user, onLogout }) {
     if (match) return { page: "device", deviceId: decodeURIComponent(match[1]), section: match[2] || "configuration" };
     const isAdminRole = user?.role === "admin" || user?.role === "superadmin";
     const canOpenAdminPages = isAdminRole;
-    const pageByPath = { "/dashboard": canOpenAdminPages ? "admin" : "dashboard", "/dashboard/manage-devices": canOpenAdminPages ? "manage" : "dashboard", "/dashboard/commands": canOpenAdminPages ? "history" : "dashboard", "/dashboard/sms-gateway": canOpenAdminPages ? "gateway" : "dashboard" };
+    const pageByPath = {
+      "/dashboard": canOpenAdminPages ? "admin" : "dashboard",
+      "/dashboard/manage-devices": canOpenAdminPages ? "manage" : "dashboard",
+      "/dashboard/commands": "history",
+      "/dashboard/sms-gateway": canOpenAdminPages ? "gateway" : "dashboard",
+    };
     return { page: pageByPath[window.location.pathname] || (user?.role === "admin" || user?.role === "superadmin" ? "admin" : "dashboard"), deviceId: null };
   })();
   const [devices, setDevices] = useState([]),
@@ -186,7 +191,11 @@ export default function IoTDashboard({ user, onLogout }) {
         setSelectedId(null);
         setPage(hasOrganisationAdminRole ? "admin" : "dashboard");
       } else {
-        const pages = { "/dashboard/manage-devices": hasOrganisationAdminRole ? "manage" : "dashboard", "/dashboard/commands": hasOrganisationAdminRole ? "history" : "dashboard", "/dashboard/sms-gateway": hasOrganisationAdminRole ? "gateway" : "dashboard" };
+        const pages = {
+          "/dashboard/manage-devices": hasOrganisationAdminRole ? "manage" : "dashboard",
+          "/dashboard/commands": "history",
+          "/dashboard/sms-gateway": hasOrganisationAdminRole ? "gateway" : "dashboard",
+        };
         if (pages[window.location.pathname]) { setSelectedId(null); setPage(pages[window.location.pathname]); }
       }
     };
@@ -200,9 +209,9 @@ export default function IoTDashboard({ user, onLogout }) {
     setPage(nextPage);
   }
   function handleLayoutNavigate(item) {
-    if (item === "dashboard") goTo("/dashboard", hasOrganisationAdminRole ? "admin" : "dashboard");
-    if (item === "manage") goTo("/dashboard/manage-devices", "manage");
-    if (item === "history") goTo("/dashboard/commands", "history");
+    if (item === "dashboard" || item === "devices") goTo("/dashboard", hasOrganisationAdminRole ? "admin" : "dashboard");
+    if (item === "manage-devices" || item === "manage") goTo("/dashboard/manage-devices", "manage");
+    if (item === "commands" || item === "history") goTo("/dashboard/commands", "history");
     if (item === "gateway") goTo("/dashboard/sms-gateway", "gateway");
     if (item === "users") navigate("/admin/users");
   }
@@ -211,7 +220,9 @@ export default function IoTDashboard({ user, onLogout }) {
     apiRequest("/management/users").then(setAccountSummary).catch(() => {});
   }, [hasOrganisationAdminRole]);
   useEffect(() => {
-    if (hasOrganisationAdminRole && ["history", "admin", "dashboard"].includes(page)) apiRequest("/devices/commands").then((data) => setHistoryRows(data.commands || [])).catch((error) => notify(error.message, "error"));
+    if (page === "history" || (hasOrganisationAdminRole && ["admin", "dashboard"].includes(page))) {
+      apiRequest("/devices/commands").then((data) => setHistoryRows(data.commands || [])).catch((error) => notify(error.message, "error"));
+    }
     if (page === "gateway" && hasOrganisationAdminRole) apiRequest("/gateway").then((data) => { setGateway(data); setGatewayForm({ apiKey: "", apiSecret: "", senderId: data.credentials?.senderId || "", endpoint: data.credentials?.endpoint || "" }); }).catch((error) => notify(error.message, "error"));
   }, [page, hasOrganisationAdminRole]);
 
@@ -487,7 +498,15 @@ export default function IoTDashboard({ user, onLogout }) {
     <SharedLayout
       user={user}
       onLogout={onLogout}
-      currentPage={page === "device" || page === "admin" || page === "dashboard" ? "dashboard" : page}
+      currentPage={
+        page === "manage"
+          ? "manage-devices"
+          : page === "history"
+            ? "commands"
+            : page === "gateway"
+              ? "gateway"
+              : "dashboard"
+      }
       onNavigate={handleLayoutNavigate}
       workspaceName={accountSummary?.organisation?.name}
     >

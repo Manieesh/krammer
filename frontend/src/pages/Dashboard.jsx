@@ -5,12 +5,17 @@ import { navigate } from "../navigation.js";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
-function Dashboard({ managementRole = "" }) {
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
+function Dashboard({ managementRole = "", authenticatedUser = null, onAuthenticatedLogout = null }) {
+  const [user, setUser] = useState(authenticatedUser);
+  const [loading, setLoading] = useState(!authenticatedUser);
   const [error, setError] = useState("");
 
   useEffect(() => {
+    if (authenticatedUser) {
+      setUser(authenticatedUser);
+      setLoading(false);
+      return undefined;
+    }
     let active = true;
     const loadCurrentUser = async () => {
       setLoading(true);
@@ -35,7 +40,7 @@ function Dashboard({ managementRole = "" }) {
     };
     loadCurrentUser();
     return () => { active = false; };
-  }, [managementRole]);
+  }, [managementRole, authenticatedUser]);
 
   useEffect(() => {
     if (user?.role === "superadmin" && !user.activeOrganisationId && window.location.pathname !== "/superadmin") {
@@ -43,7 +48,7 @@ function Dashboard({ managementRole = "" }) {
     }
   }, [user]);
 
-  const handleLogout = async () => {
+  const handleLogout = onAuthenticatedLogout || (async () => {
     try {
       const tokenResponse = await fetch(`${API_URL}/auth/csrf-token`, { credentials: "include" });
       const tokenData = await tokenResponse.json();
@@ -60,7 +65,7 @@ function Dashboard({ managementRole = "" }) {
     } catch (logoutError) {
       window.alert(logoutError.message || "Unable to sign out. Please try again.");
     }
-  };
+  });
 
   if (loading) {
     return (

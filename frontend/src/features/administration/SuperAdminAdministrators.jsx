@@ -9,7 +9,7 @@ export default function SuperAdminAdministrators({ user, onLogout }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [deleteConfirm, setDeleteConfirm] = useState(null);
-  const [createAdminOpen, setCreateAdminOpen] = useState(null);
+  const [createAdminOpen, setCreateAdminOpen] = useState(false);
   const [adminForm, setAdminForm] = useState({ organisationId: "", adminName: "", adminEmail: "", adminPassword: "" });
   const [creating, setCreating] = useState(false);
 
@@ -34,13 +34,23 @@ export default function SuperAdminAdministrators({ user, onLogout }) {
 
   const handleCreateAdmin = async (e) => {
     e.preventDefault();
-    if (!createAdminOpen) return;
+    if (!adminForm.organisationId) {
+      toast.error("Please select an organisation");
+      return;
+    }
     setCreating(true);
     try {
-      await apiRequest(`/management/organisations/${createAdminOpen._id}/admins`, { method: "POST", body: JSON.stringify(adminForm) });
+      await apiRequest(`/management/organisations/${adminForm.organisationId}/admins`, {
+        method: "POST",
+        body: JSON.stringify({
+          adminName: adminForm.adminName,
+          adminEmail: adminForm.adminEmail,
+          adminPassword: adminForm.adminPassword,
+        }),
+      });
       toast.success("Administrator account created and linked successfully");
       setAdminForm({ organisationId: "", adminName: "", adminEmail: "", adminPassword: "" });
-      setCreateAdminOpen(null);
+      setCreateAdminOpen(false);
       load();
     } catch (err) {
       toast.error(err.message || "Failed to create administrator");
@@ -49,10 +59,12 @@ export default function SuperAdminAdministrators({ user, onLogout }) {
     }
   };
 
-  const handleDeleteAdmin = async (admin) => {
+  const confirmDeleteAdmin = async (admin) => {
+    if (!admin) return;
     try {
       await apiRequest(`/management/administrators/${admin._id}`, { method: "DELETE" });
       toast.success("Administrator account deleted");
+      setDeleteConfirm(null);
       load();
     } catch (err) {
       toast.error(err.message || "Failed to delete administrator");
@@ -78,7 +90,7 @@ export default function SuperAdminAdministrators({ user, onLogout }) {
             <h1 className="page-title">Administrator Management</h1>
             <p className="page-subtitle">Manage platform administrators across all organisations</p>
           </div>
-          <Button onClick={() => { setCreateAdminOpen(organisations[0] || null); setAdminForm({ organisationId: "", adminName: "", adminEmail: "", adminPassword: "" }); }}>Create Administrator</Button>
+          <Button onClick={() => { setCreateAdminOpen(true); setAdminForm({ organisationId: organisations[0]?._id || "", adminName: "", adminEmail: "", adminPassword: "" }); }}>Create Administrator</Button>
         </header>
 
         {error && <div className="alert alert-error" role="alert">{error}</div>}
@@ -101,7 +113,7 @@ export default function SuperAdminAdministrators({ user, onLogout }) {
                 { field: "createdAt", header: "Created", render: (val) => new Date(val).toLocaleDateString() },
                 { field: "actions", header: "Actions", render: (_, row) => (
                   <div className="table-actions">
-                    <Button variant="danger" size="sm" onClick={() => handleDeleteAdmin(row)}>Delete</Button>
+                    <Button variant="danger" size="sm" onClick={() => setDeleteConfirm(row)}>Delete</Button>
                   </div>
                 )},
               ]}
@@ -115,8 +127,8 @@ export default function SuperAdminAdministrators({ user, onLogout }) {
         {createAdminOpen && (
           <Modal
             isOpen={!!createAdminOpen}
-            onClose={() => setCreateAdminOpen(null)}
-            title={`Create Administrator for ${createAdminOpen.name}`}
+            onClose={() => setCreateAdminOpen(false)}
+            title="Create Administrator"
             size="md"
           >
             <form onSubmit={handleCreateAdmin}>
@@ -172,7 +184,7 @@ export default function SuperAdminAdministrators({ user, onLogout }) {
                 />
               </div>
               <div className="modal-footer">
-                <Button variant="secondary" type="button" onClick={() => setCreateAdminOpen(null)}>Cancel</Button>
+                <Button variant="secondary" type="button" onClick={() => setCreateAdminOpen(false)}>Cancel</Button>
                 <Button type="submit" disabled={creating}>{creating ? "Creating..." : "Create Administrator"}</Button>
               </div>
             </form>
@@ -182,7 +194,7 @@ export default function SuperAdminAdministrators({ user, onLogout }) {
         <ConfirmDialog
           isOpen={!!deleteConfirm}
           onClose={() => setDeleteConfirm(null)}
-          onConfirm={() => handleDeleteAdmin(deleteConfirm)}
+          onConfirm={() => confirmDeleteAdmin(deleteConfirm)}
           title="Delete Administrator"
           message={`Are you sure you want to delete administrator "${deleteConfirm?.name}"? This action cannot be undone.`}
           confirmLabel="Delete"

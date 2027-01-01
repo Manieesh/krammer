@@ -219,6 +219,20 @@
   transition: margin-left var(--transition-base);
 }
 
+.shared-layout-content > [class^="superadmin-"] {
+  padding: var(--space-6) clamp(var(--space-4), 3vw, var(--space-8)) var(--space-12);
+  max-width: var(--content-max-width);
+  margin: 0 auto;
+}
+
+.shared-layout-content > [class^="superadmin-"] .page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
 /* Sidebar Overlay (Mobile) */
 .sidebar-overlay {
   display: none;

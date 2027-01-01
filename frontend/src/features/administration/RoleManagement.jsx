@@ -114,9 +114,9 @@ export default function RoleManagement({ role, user, onLogout }) {
   }
 
   function handleLayoutNavigate(item) {
-    if (item === "dashboard") navigate("/dashboard");
-    if (item === "manage") navigate("/dashboard/manage-devices");
-    if (item === "history") navigate("/dashboard/commands");
+    if (item === "dashboard" || item === "devices") navigate("/dashboard");
+    if (item === "manage-devices" || item === "manage") navigate("/dashboard/manage-devices");
+    if (item === "commands" || item === "history") navigate("/dashboard/commands");
     if (item === "gateway") navigate("/dashboard/sms-gateway");
     if (item === "users") navigate("/admin/users");
   }

@@ -50,6 +50,110 @@ router.get("/organisations", superOnly, async (_req, res, next) => {
   } catch (error) { return next(error); }
 });
 
+router.get("/overview", superOnly, async (_req, res, next) => {
+  try {
+    const [organisations, totalDevices, totalAdmins, totalUsers, recentCommands] = await Promise.all([
+      Organisation.find().select("_id name status").lean(),
+      Device.countDocuments(),
+      User.countDocuments({ role: "admin" }),
+      User.countDocuments({ role: "user" }),
+      DeviceCommand.find().sort({ createdAt: -1 }).limit(15).lean(),
+    ]);
+    const orgMap = new Map(organisations.map((o) => [String(o._id), o.name]));
+    return res.json({
+      success: true,
+      stats: {
+        totalOrgs: organisations.length,
+        activeOrgs: organisations.filter((o) => o.status === "active").length,
+        suspendedOrgs: organisations.filter((o) => o.status === "suspended").length,
+        totalDevices,
+        totalAdmins,
+        totalUsers,
+        recentCommandsCount: recentCommands.length,
+      },
+      recentActivity: recentCommands.map((cmd) => ({
+        ...cmd,
+        organisationName: orgMap.get(String(cmd.organisationId)) || "Unknown",
+      })),
+    });
+  } catch (error) { return next(error); }
+});
+
+router.get("/devices", superOnly, async (req, res, next) => {
+  try {
+    const query = {};
+    if (req.query.organisationId && mongoose.isValidObjectId(req.query.organisationId)) {
+      query.organisationId = req.query.organisationId;
+    }
+    const [devices, organisations] = await Promise.all([
+      Device.find(query).sort({ createdAt: -1 }).lean(),
+      Organisation.find().select("_id name status").lean(),
+    ]);
+    const orgMap = new Map(organisations.map((o) => [String(o._id), o]));
+    let result = devices.map((d) => {
+      const org = orgMap.get(String(d.organisationId));
+      return {
+        ...d,
+        organisationName: org?.name || "Unknown",
+        organisationStatus: org?.status || "unknown",
+      };
+    });
+    const search = String(req.query.search || "").trim().toLowerCase();
+    if (search) {
+      result = result.filter((d) =>
+        `${d.name || ""} ${d.hardwareId || ""} ${d.sim || ""} ${d.organisationName || ""}`.toLowerCase().includes(search)
+      );
+    }
+    return res.json({ success: true, devices: result });
+  } catch (error) { return next(error); }
+});
+
+router.get("/commands", superOnly, async (req, res, next) => {
+  try {
+    const limit = Math.min(Math.max(Number.parseInt(req.query.limit, 10) || 50, 1), 200);
+    const query = {};
+    if (req.query.organisationId && mongoose.isValidObjectId(req.query.organisationId)) {
+      query.organisationId = req.query.organisationId;
+    }
+    if (req.query.commandType) {
+      query.commandType = String(req.query.commandType);
+    }
+    const [commands, organisations] = await Promise.all([
+      DeviceCommand.find(query).sort({ createdAt: -1 }).limit(limit).lean(),
+      Organisation.find().select("_id name").lean(),
+    ]);
+    const orgMap = new Map(organisations.map((o) => [String(o._id), o.name]));
+    return res.json({
+      success: true,
+      commands: commands.map((cmd) => ({
+        ...cmd,
+        organisationName: orgMap.get(String(cmd.organisationId)) || "Unknown",
+      })),
+    });
+  } catch (error) { return next(error); }
+});
+
+router.get("/system", superOnly, async (_req, res, next) => {
+  try {
+    return res.json({
+      success: true,
+      config: {
+        environment: process.env.NODE_ENV || "development",
+        databaseConnected: mongoose.connection.readyState === 1,
+        smsProvider: "Airtel IQ",
+        smsMode: process.env.AIRTEL_SMS_MODE || "simulation",
+        simulated: true,
+        nightModeWindow: "23:00 - 04:00 IST",
+        maxUsersPerOrganisation: 5,
+        commandTimeoutMs: Number.parseInt(process.env.COMMAND_TIMEOUT_MS || "120000", 10),
+        apiRateLimitMax: Number.parseInt(process.env.API_RATE_LIMIT_MAX || "1000", 10),
+        apiRateLimitWindowMs: Number.parseInt(process.env.API_RATE_LIMIT_WINDOW_MS || String(15 * 60 * 1000), 10),
+        frontendOriginsConfigured: (process.env.FRONTEND_URL || "").split(",").filter(Boolean).length,
+      },
+    });
+  } catch (error) { return next(error); }
+});
+
 router.get("/administrators", superOnly, async (_req, res, next) => {
   try {
     const administrators = await User.find({ role: "admin" })
@@ -169,6 +273,25 @@ router.delete("/organisation-context", superOnly, csrfSynchronisedProtection, (r
     if (error) return next(error);
     return res.json({ success: true });
   });
+});
+
+router.patch("/organisations/:id", superOnly, csrfSynchronisedProtection, async (req, res, next) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ success: false, message: "Invalid organisation ID." });
+    }
+    const parsed = z.object({ name: z.string().trim().min(2).max(80) }).safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ success: false, message: "Enter a valid organisation name (2 to 80 characters)." });
+    }
+    const organisation = await Organisation.findByIdAndUpdate(
+      req.params.id,
+      { $set: { name: parsed.data.name } },
+      { returnDocument: "after", runValidators: true }
+    );
+    if (!organisation) return res.status(404).json({ success: false, message: "Organisation not found." });
+    return res.json({ success: true, organisation: { id: organisation._id, name: organisation.name, status: organisation.status } });
+  } catch (error) { return next(error); }
 });
 
 router.patch("/organisations/:id/status", superOnly, csrfSynchronisedProtection, async (req, res, next) => {
