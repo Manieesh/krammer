@@ -2,9 +2,13 @@ import { Router } from "express";
 import bcrypt from "bcryptjs";
 import crypto from "node:crypto";
 import { z } from "zod";
+import mongoose from "mongoose";
 import User from "../models/User.js";
 import Organisation from "../models/Organisation.js";
 import Device from "../models/Device.js";
+import DeviceCommand from "../models/DeviceCommand.js";
+import FirmwareDeployment from "../models/FirmwareDeployment.js";
+import IncomingReply from "../models/IncomingReply.js";
 import requireAuth from "../middleware/requireAuth.js";
 import { csrfSynchronisedProtection } from "../config/csrf.js";
 
@@ -43,6 +47,38 @@ router.get("/organisations", superOnly, async (_req, res, next) => {
       deviceCount: await Device.countDocuments({ organisationId: org._id }),
     })));
     return res.json({ success: true, organisations: result });
+  } catch (error) { return next(error); }
+});
+
+router.get("/administrators", superOnly, async (_req, res, next) => {
+  try {
+    const administrators = await User.find({ role: "admin" })
+      .select("name email accountStatus createdAt organisationId")
+      .sort({ createdAt: -1 })
+      .lean();
+    const orgIds = [...new Set(administrators.map(a => a.organisationId).filter(Boolean))];
+    const organisations = await Organisation.find({ _id: { $in: orgIds } }).select("name").lean();
+    const orgMap = new Map(organisations.map(o => [String(o._id), o.name]));
+    const result = administrators.map(admin => ({
+      ...admin,
+      organisationName: orgMap.get(String(admin.organisationId)) || "Unknown",
+    }));
+    return res.json({ success: true, administrators: result });
+  } catch (error) { return next(error); }
+});
+
+router.delete("/administrators/:id", superOnly, csrfSynchronisedProtection, async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({ success: false, message: "Invalid administrator ID." });
+    }
+    const admin = await User.findOne({ _id: id, role: "admin" });
+    if (!admin) {
+      return res.status(404).json({ success: false, message: "Administrator not found." });
+    }
+    await User.deleteOne({ _id: id });
+    return res.json({ success: true, message: "Administrator account deleted." });
   } catch (error) { return next(error); }
 });
 
@@ -161,6 +197,60 @@ router.patch("/organisations/:id/status", superOnly, csrfSynchronisedProtection,
       }
     }
     return res.json({ success: true, organisation: { id: organisation._id, name: organisation.name, status: organisation.status } });
+  } catch (error) { return next(error); }
+});
+
+router.delete("/organisations/:id", superOnly, csrfSynchronisedProtection, async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({ success: false, message: "Invalid organisation ID." });
+    }
+
+    const organisation = await Organisation.findById(id);
+    if (!organisation) {
+      return res.status(404).json({ success: false, message: "Organisation not found." });
+    }
+
+    const session = await mongoose.startSession();
+    session.startTransaction();
+
+    try {
+      // Delete all users in the organisation (this will invalidate their sessions via sessionVersion increment)
+      const users = await User.find({ organisationId: id }).select("_id").session(session);
+      const userIds = users.map(u => u._id);
+      await User.deleteMany({ organisationId: id }).session(session);
+
+      // Delete all devices in the organisation
+      await Device.deleteMany({ organisationId: id }).session(session);
+
+      // Delete all device commands in the organisation
+      await DeviceCommand.deleteMany({ organisationId: id }).session(session);
+
+      // Delete all firmware deployments in the organisation
+      await FirmwareDeployment.deleteMany({ organisationId: id }).session(session);
+
+      // Delete all incoming replies in the organisation
+      await IncomingReply.deleteMany({ organisationId: id }).session(session);
+
+      // Delete the organisation itself
+      await Organisation.deleteOne({ _id: id }).session(session);
+
+      await session.commitTransaction();
+
+      // Audit log (console for now - can be extended to a proper audit collection)
+      console.info(`[AUDIT] Organisation deleted: ${organisation.name} (${id}) by Super Admin ${req.user.email} at ${new Date().toISOString()}`);
+
+      return res.json({
+        success: true,
+        message: "Organisation and all associated data permanently deleted.",
+      });
+    } catch (error) {
+      await session.abortTransaction();
+      throw error;
+    } finally {
+      await session.endSession();
+    }
   } catch (error) { return next(error); }
 });
 

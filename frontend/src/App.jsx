@@ -1,7 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, Suspense, lazy } from "react";
 import Login from "./features/authentication/Login.jsx";
-import Dashboard from "./pages/Dashboard";
+import Dashboard from "./pages/Dashboard.jsx";
 import { navigate } from "./navigation.js";
+
+const SuperAdminDashboard = lazy(() => import("./features/administration/SuperAdminDashboard.jsx"));
+const SuperAdminOrganisations = lazy(() => import("./features/administration/SuperAdminOrganisations.jsx"));
+const SuperAdminAdministrators = lazy(() => import("./features/administration/SuperAdminAdministrators.jsx"));
+const SuperAdminPlaceholder = lazy(() => import("./features/administration/SuperAdminPlaceholder.jsx"));
 
 function App() {
   const [pathname, setPathname] = useState(window.location.pathname);
@@ -12,43 +17,33 @@ function App() {
     return () => window.removeEventListener("popstate", updatePath);
   }, []);
 
-  if (pathname === "/superadmin") return <Dashboard managementRole="superadmin" />;
-  if (pathname === "/admin/users") return <Dashboard managementRole="admin" />;
-  if (["/dashboard", "/dashboard/manage-devices", "/dashboard/commands", "/dashboard/sms-gateway"].includes(pathname) || /^\/dashboard\/devices\/[^/]+(?:\/(?:configuration|alarm|controller|firmware))?$/.test(pathname)) return <Dashboard />;
-  if (pathname === "/" || pathname === "/login") return <Login />;
+  const isSuperAdminRoute = pathname.startsWith("/superadmin");
+  const isDashboardRoute = pathname.startsWith("/dashboard");
+  const isLoginRoute = pathname === "/" || pathname === "/login";
+
+  if (isSuperAdminRoute) {
+    if (pathname === "/superadmin/organisations") return <SuperAdminOrganisations />;
+    if (pathname === "/superadmin/administrators") return <SuperAdminAdministrators />;
+    if (pathname === "/superadmin") return <SuperAdminDashboard />;
+    return <SuperAdminPlaceholder />;
+  }
+
+  if (isDashboardRoute) {
+    return <Dashboard />;
+  }
+
+  if (isLoginRoute) return <Login />;
 
   return (
-    <main
-      style={{
-        minHeight: "100vh",
-        display: "grid",
-        placeContent: "center",
-        justifyItems: "center",
-        gap: "12px",
-        padding: "24px",
-        textAlign: "center",
-        color: "#172033",
-      }}
-    >
-      <p style={{ color: "#10069F", fontSize: "14px", fontWeight: 700 }}>KRAMMER</p>
-      <h1 style={{ fontSize: "clamp(48px, 10vw, 80px)", lineHeight: 1 }}>404</h1>
-      <h2>Page not found</h2>
-      <p>The page you are looking for doesn't exist or may have moved.</p>
-      <button
-        type="button"
-        onClick={() => navigate("/", { replace: true })}
-        style={{
-          marginTop: "8px",
-          padding: "12px 20px",
-          borderRadius: "8px",
-          background: "#10069F",
-          color: "#fff",
-          fontWeight: 700,
-        }}
-      >
-        Back to login
-      </button>
-    </main>
+    <Suspense fallback={<div className="page-loading"><div className="loading-spinner" /><p>Loading...</p></div>}>
+      <main className="error-page">
+        <p className="error-brand">KRAMMER</p>
+        <h1>404</h1>
+        <h2>Page not found</h2>
+        <p>The page you are looking for doesn't exist or may have moved.</p>
+        <button type="button" className="btn btn-primary" onClick={() => navigate("/", { replace: true })}>Back to login</button>
+      </main>
+    </Suspense>
   );
 }
 

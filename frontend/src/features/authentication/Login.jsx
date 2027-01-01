@@ -1,22 +1,24 @@
-import { useEffect, useState } from "react";
-import { LoaderCircle, ShieldCheck } from "lucide-react";
-import InputField from "../../components/InputField";
+import { useState, useEffect } from "react";
+import { ShieldCheck } from "lucide-react";
+import { Input } from "../../components/ui";
 import { navigate } from "../../navigation.js";
 import "./Login.css";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+
 async function getCsrfToken() {
   const response = await fetch(`${API_URL}/auth/csrf-token`, { credentials: "include", signal: AbortSignal.timeout(15000) });
   const data = await response.json();
   if (!response.ok || !data.csrfToken) throw new Error(data.message || "Unable to start a secure request.");
   return data.csrfToken;
 }
-function Login() {
+
+export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [message, setMessage] = useState(() => window.history.state?.authMessage || "");
+  const [error, setError] = useState(() => window.history.state?.authMessage || "");
 
   useEffect(() => {
     let active = true;
@@ -24,7 +26,9 @@ function Login() {
       try {
         const response = await fetch(`${API_URL}/auth/me`, { credentials: "include", cache: "no-store", signal: AbortSignal.timeout(10000) });
         const data = await response.json().catch(() => ({}));
-        if (active && response.ok && data.authenticated) navigate(data.user?.role === "superadmin" ? "/superadmin" : "/dashboard", { replace: true });
+        if (active && response.ok && data.authenticated) {
+          navigate(data.user?.role === "superadmin" ? "/superadmin" : "/dashboard", { replace: true });
+        }
       } catch { /* Keep login available if API is offline. */ }
     };
     check();
@@ -35,8 +39,8 @@ function Login() {
   const submitForm = async (event) => {
     event.preventDefault();
     if (loading) return;
-    setMessage("");
-    if (!email.trim() || !password) { setMessage("Enter your email and password."); return; }
+    setError("");
+    if (!email.trim() || !password) { setError("Enter your email and password."); return; }
     setLoading(true);
     try {
       const csrfToken = await getCsrfToken();
@@ -49,26 +53,62 @@ function Login() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Login failed. Please try again.");
       navigate(data.user?.role === "superadmin" ? "/superadmin" : "/dashboard", { replace: true });
-    } catch (error) { setMessage(error.message || "Something went wrong."); }
+    } catch (err) { setError(err.message || "Something went wrong."); }
     finally { setLoading(false); }
   };
 
   return (
     <main className="login-page">
-      <section className="login-card">
-        <aside className="login-brand-panel"><div className="brand-logo-wrap"><img className="brand-logo" src="/krammer-logo.png" alt="Krammer" /></div></aside>
-        <div className="login-form-panel">
-          <header className="login-header"><h2>Welcome Back!</h2><p>Sign in to your Krammer account</p></header>
-          <form onSubmit={submitForm} noValidate>
-            <InputField label="Email Address" type="email" placeholder="Enter your email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="username" />
-            <InputField label="Password" type="password" placeholder="Enter your password" value={password} onChange={(event) => setPassword(event.target.value)} showPassword={showPassword} onTogglePassword={() => setShowPassword((value) => !value)} autoComplete="current-password" />
-            <button type="submit" className="login-button" disabled={loading}>{loading ? <span className="button-loading-content"><LoaderCircle className="loading-spinner" size={17} /><span>LOGGING IN...</span></span> : "LOGIN"}</button>
-            {message && <p className="status-message error" role="alert">{message}</p>}
-          </form>
-          <div className="security-note"><ShieldCheck size={15} /><span>Secure Authentication · Accounts are created by Krammer Admins</span></div>
+      <div className="login-card">
+        <div className="login-brand-panel">
+          <div className="brand-logo-wrap">
+            <img className="brand-logo" src="/krammer-logo.png" alt="Krammer" />
+          </div>
         </div>
-      </section>
+        <div className="login-form-panel">
+          <header className="login-header">
+            <h2>Welcome Back</h2>
+            <p>Sign in to your Krammer account</p>
+          </header>
+          <form onSubmit={submitForm} noValidate>
+            <Input
+              label="Email Address"
+              type="email"
+              placeholder="Enter your email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              autoComplete="username"
+              required
+            />
+            <Input
+              label="Password"
+              type="password"
+              placeholder="Enter your password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              showPassword={showPassword}
+              onTogglePassword={() => setShowPassword((v) => !v)}
+              autoComplete="current-password"
+              required
+            />
+            <button type="submit" className="btn btn-primary" style={{ width: "100%" }} disabled={loading}>
+              {loading ? (
+                <>
+                  <span className="loading-spinner" aria-hidden="true" />
+                  <span>Signing in...</span>
+                </>
+              ) : (
+                "Sign In"
+              )}
+            </button>
+            {error && <p className="status-message error" role="alert">{error}</p>}
+          </form>
+          <div className="security-note">
+            <ShieldCheck size={16} />
+            <span>Secure Authentication · Accounts are created by Krammer Admins</span>
+          </div>
+        </div>
+      </div>
     </main>
   );
 }
-export default Login;

@@ -1,8 +1,6 @@
 import { useEffect, useState } from "react";
 import { LoaderCircle } from "lucide-react";
-import "../features/authentication/Login.css";
 import IoTDashboard from "../features/dashboard/IoTDashboard.jsx";
-import RoleManagement from "../features/administration/RoleManagement.jsx";
 import { navigate } from "../navigation.js";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
@@ -44,39 +42,6 @@ function Dashboard({ managementRole = "" }) {
       navigate("/superadmin", { replace: true });
     }
   }, [user]);
-
-  // Do not redirect until /auth/me has completed. While user is null, the
-  // previous role check treated an unknown role as unauthorized and bounced
-  // Super Admin between /superadmin and /dashboard, aborting organisation loads.
-  const wrongRoleRedirectTarget = !user
-    ? null
-    : managementRole === "superadmin" && user.role !== "superadmin"
-      ? "/dashboard"
-      : managementRole === "admin" && user.role !== "admin" && !(user.role === "superadmin" && user.activeOrganisationId)
-        ? (user.role === "superadmin" ? "/superadmin" : "/dashboard")
-        : null;
-  const wrongRoleRedirectMessage = !user
-    ? ""
-    : managementRole === "superadmin" && user.role !== "superadmin"
-      ? "Super Admin access is required for that page."
-      : managementRole === "admin" && user.role !== "admin" && !(user.role === "superadmin" && user.activeOrganisationId)
-        ? (user.role === "superadmin"
-            ? "Select an organisation workspace before opening Organisation Admin."
-            : "Organisation Admin access is required for that page.")
-        : "";
-  const adminOnlyPath = ["/dashboard/manage-devices", "/dashboard/commands", "/dashboard/sms-gateway"].includes(window.location.pathname);
-  const directAdminRouteRedirect = user?.role === "user" && adminOnlyPath;
-
-  useEffect(() => {
-    const target = wrongRoleRedirectTarget || (directAdminRouteRedirect ? "/dashboard" : null);
-    if (!target) return;
-    navigate(target, {
-      replace: true,
-      state: {
-        routeMessage: wrongRoleRedirectMessage || "Organisation Admin access is required for that page.",
-      },
-    });
-  }, [wrongRoleRedirectTarget, wrongRoleRedirectMessage, directAdminRouteRedirect]);
 
   const handleLogout = async () => {
     try {
@@ -121,12 +86,14 @@ function Dashboard({ managementRole = "" }) {
     );
   }
 
-  if (managementRole) {
-    if (wrongRoleRedirectTarget) return null;
-    return <RoleManagement role={managementRole} user={user} onLogout={handleLogout} />;
+  // Superadmin with active workspace goes to IoTDashboard (organisation workspace)
+  // Superadmin without workspace should be redirected to /superadmin (handled above)
+  if (user.role === "superadmin" && !user.activeOrganisationId) {
+    return null; // Will be redirected by useEffect above
   }
-  if (directAdminRouteRedirect) return null;
-  if (user.role === "superadmin" && !user.activeOrganisationId) return null;
+
+  // Admin and User roles (and superadmin with workspace) use IoTDashboard
+  // IoTDashboard handles role-based feature restrictions internally
   return <IoTDashboard user={user} onLogout={handleLogout} />;
 }
 

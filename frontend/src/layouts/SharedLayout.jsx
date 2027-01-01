@@ -1,20 +1,45 @@
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import { apiRequest } from "../api.js";
 import { navigate } from "../navigation.js";
+import { UserMenu } from "../components/ui";
 import "../styles/SharedLayout.css";
 
-const menuItems = {
-  dashboard: { label: "Dashboard", path: "/dashboard" },
-  manage: { label: "Manage Devices", path: "/dashboard/manage-devices" },
-  history: { label: "Command History", path: "/dashboard/commands" },
-  gateway: { label: "SMS Gateway", path: "/dashboard/sms-gateway" },
-  users: { label: "User Accounts", path: "/admin/users" },
-  platform: { label: "Platform Control Center", path: "/superadmin" },
+const NAV_ITEMS = {
+  superadmin: [
+    { id: "overview", label: "Global Overview", icon: "📊", path: "/superadmin" },
+    { id: "organisations", label: "Organisations", icon: "🏢", path: "/superadmin/organisations" },
+    { id: "administrators", label: "Administrators", icon: "👥", path: "/superadmin/administrators" },
+    { id: "devices", label: "All Devices", icon: "📱", path: "/superadmin/devices" },
+    { id: "controllers", label: "Controller Mgmt", icon: "⚙️", path: "/superadmin/controllers" },
+    { id: "features", label: "Feature Status", icon: "✓", path: "/superadmin/features" },
+    { id: "system", label: "System Config", icon: "🔧", path: "/superadmin/system" },
+    { id: "activity", label: "Platform Activity", icon: "📋", path: "/superadmin/activity" },
+  ],
+  admin: [
+    { id: "dashboard", label: "Dashboard", icon: "📊", path: "/dashboard" },
+    { id: "manage-devices", label: "Manage Devices", icon: "📱", path: "/dashboard/manage-devices" },
+    { id: "commands", label: "Command History", icon: "📋", path: "/dashboard/commands" },
+    { id: "gateway", label: "SMS Gateway", icon: "📡", path: "/dashboard/sms-gateway" },
+    { id: "users", label: "User Accounts", icon: "👥", path: "/admin/users" },
+  ],
+  user: [
+    { id: "dashboard", label: "Dashboard", icon: "📊", path: "/dashboard" },
+    { id: "devices", label: "My Devices", icon: "📱", path: "/dashboard" },
+    { id: "commands", label: "Command History", icon: "📋", path: "/dashboard/commands" },
+  ],
 };
 
+function getNavItems(role, hasWorkspace) {
+  if (role === "superadmin") {
+    return hasWorkspace
+      ? [{ id: "workspace", label: "Organisation Workspace", icon: "🏢", path: "/dashboard" }, ...NAV_ITEMS.superadmin]
+      : NAV_ITEMS.superadmin;
+  }
+  return NAV_ITEMS[role] || [];
+}
+
 export default function SharedLayout({ user, onLogout, currentPage, onNavigate, workspaceName, children }) {
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [accountOpen, setAccountOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const isSuperAdmin = user?.role === "superadmin";
   const isAdmin = user?.role === "admin";
   const hasActiveWorkspace = isSuperAdmin
@@ -22,109 +47,129 @@ export default function SharedLayout({ user, onLogout, currentPage, onNavigate, 
     : isAdmin
       ? Boolean(user?.organisationId)
       : false;
-  const showOrganisationMenu = isAdmin || (isSuperAdmin && hasActiveWorkspace);
-  const items = [];
-  if (isSuperAdmin) items.push("platform");
-  if (showOrganisationMenu || user?.role === "user") items.push("dashboard");
-  if (showOrganisationMenu) items.push("manage", "history", "gateway", "users");
 
-  async function selectItem(item) {
-    setMenuOpen(false);
-    if (item === "platform") {
-      if (isSuperAdmin && hasActiveWorkspace) {
-        try {
-          await apiRequest("/management/organisation-context", {
-            method: "DELETE",
-            body: JSON.stringify({}),
-          });
-        } catch (error) {
-          window.alert(error.message || "Unable to return to the Platform Control Center.");
-          return;
-        }
-        // Reload after clearing the server-side workspace context so /auth/me
-        // and every role guard use the refreshed Super Admin session.
+  const navItems = getNavItems(user?.role, hasActiveWorkspace);
+
+  const handleNavClick = useCallback(async (item) => {
+    setSidebarOpen(false);
+    if (item.id === "workspace" && isSuperAdmin && hasActiveWorkspace) {
+      try {
+        await apiRequest("/management/organisation-context", {
+          method: "DELETE",
+          body: JSON.stringify({}),
+        });
         window.location.assign("/superadmin");
         return;
+      } catch (error) {
+        window.alert(error.message || "Unable to return to the Platform Control Center.");
+        return;
       }
-      navigate("/superadmin", { replace: true });
+    }
+    // For dashboard sub-pages, IoTDashboard handles internal navigation
+    if (item.path && (item.path.startsWith("/dashboard") || item.path.startsWith("/admin"))) {
+      onNavigate?.(item.id);
+      navigate(item.path, { replace: true });
       return;
     }
-    onNavigate?.(item);
-  }
+    if (item.path) {
+      navigate(item.path, { replace: true });
+    }
+  }, [isSuperAdmin, hasActiveWorkspace, onNavigate]);
 
-  function logout() {
-    if (window.confirm("Sign out of Krammer?")) onLogout();
-  }
+  const handleLogout = useCallback(() => {
+    if (window.confirm("Sign out of Krammer?")) {
+      onLogout();
+    }
+  }, [onLogout]);
 
-  async function backToPlatform() {
-    await selectItem("platform");
-  }
+  const isActive = (itemId) => {
+    if (itemId === "workspace") return false;
+    return currentPage === itemId;
+  };
 
   return (
     <div className="shared-layout">
       <header className="shared-layout-header">
         <div className="shared-layout-brand">
           <img src="/krammer-k-logo.webp" alt="Krammer" />
-          <div><strong>KRAMMER</strong><span>DEVICE MANAGEMENT</span></div>
+          <div>
+            <strong>KRAMMER</strong>
+            <span>DEVICE MANAGEMENT</span>
+          </div>
         </div>
         <div className="shared-layout-header-actions">
-          {isSuperAdmin && hasActiveWorkspace && <span className="shared-layout-workspace">Super Admin workspace</span>}
-          {isSuperAdmin && hasActiveWorkspace && <button type="button" className="shared-layout-workspace-back" onClick={backToPlatform}>Platform Control Center</button>}
-          <div className="shared-layout-account-menu-wrap">
-            <button
-              type="button"
-              className="shared-layout-account-trigger"
-              aria-expanded={accountOpen}
-              aria-haspopup="menu"
-              onClick={() => setAccountOpen((open) => !open)}
-            >
-              <span className="shared-layout-account-avatar">{(user?.name || "U").trim().charAt(0).toUpperCase()}</span>
-              <span className="shared-layout-account-trigger-text">
-                <strong>{user?.name || "Account"}</strong>
-                <small>{isSuperAdmin ? "Super Admin" : isAdmin ? "Admin" : "User"}</small>
-              </span>
-              <span className="shared-layout-account-chevron" aria-hidden="true">⌄</span>
-            </button>
-            {accountOpen && (
-              <div className="shared-layout-account-menu" role="menu">
-                <div className="shared-layout-account-details">
-                  <strong>{user?.name || "Krammer account"}</strong>
-                  <span>{user?.email || ""}</span>
-                  <small>{isSuperAdmin ? "Super Admin" : isAdmin ? "Admin" : "User"}</small>
-                  {workspaceName && <small className="shared-layout-account-org">{workspaceName}</small>}
-                </div>
-                <button type="button" role="menuitem" onClick={logout}>Log out</button>
-              </div>
-            )}
-          </div>
+          {isSuperAdmin && hasActiveWorkspace && (
+            <>
+              <span className="shared-layout-workspace">Super Admin Workspace</span>
+              <button
+                type="button"
+                className="shared-layout-workspace-back"
+                onClick={() => handleNavClick({ id: "workspace" })}
+              >
+                Platform Control Center
+              </button>
+            </>
+          )}
+          <UserMenu
+            user={user}
+            workspaceName={workspaceName}
+            role={user?.role}
+            onLogout={handleLogout}
+          />
           <button
             type="button"
             className="shared-layout-menu-toggle"
-            aria-expanded={menuOpen}
+            aria-expanded={sidebarOpen}
             aria-controls="shared-layout-side-navigation"
-            onClick={() => setMenuOpen((open) => !open)}
+            onClick={() => setSidebarOpen((open) => !open)}
           >
-            {menuOpen ? "Close menu" : "Menu"}
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+              {sidebarOpen ? (
+                <line x1="18" y1="6" x2="6" y2="18" />
+              ) : (
+                <line x1="3" y1="12" x2="21" y2="12" />
+              )}
+              {sidebarOpen ? (
+                <line x1="6" y1="18" x2="18" y2="6" />
+              ) : (
+                <>
+                  <line x1="3" y1="6" x2="21" y2="6" />
+                  <line x1="3" y1="18" x2="21" y2="18" />
+                </>
+              )}
+            </svg>
+            <span className="sr-only">{sidebarOpen ? "Close menu" : "Open menu"}</span>
           </button>
         </div>
       </header>
       <nav
         id="shared-layout-side-navigation"
-        className={`shared-layout-side-navigation${menuOpen ? " is-open" : ""}`}
+        className={`shared-layout-side-navigation${sidebarOpen ? " is-open" : ""}`}
         aria-label="Main navigation"
       >
-        {items.map((item) => (
-          <button
-            type="button"
-            key={item}
-            className={currentPage === item ? "active" : ""}
-            onClick={() => selectItem(item)}
-          >
-            {menuItems[item].label}
-          </button>
-        ))}
+        <div className="sidebar-nav">
+          {navItems.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className={`sidebar-nav-item ${isActive(item.id) ? "active" : ""}`}
+              onClick={() => handleNavClick(item)}
+              aria-current={isActive(item.id) ? "page" : undefined}
+            >
+              <span className="sidebar-nav-icon" aria-hidden="true">{item.icon}</span>
+              <span className="sidebar-nav-label">{item.label}</span>
+            </button>
+          ))}
+        </div>
       </nav>
       <main className="shared-layout-content">{children}</main>
+      {sidebarOpen && (
+        <div
+          className="sidebar-overlay"
+          onClick={() => setSidebarOpen(false)}
+          aria-hidden="true"
+        />
+      )}
     </div>
   );
 }
