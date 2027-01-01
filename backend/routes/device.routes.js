@@ -10,7 +10,7 @@ import requireAuth from "../middleware/requireAuth.js";
 import requireAdminAccess from "../middleware/requireAdminAccess.js";
 import requireOrganisationContext from "../middleware/requireOrganisationContext.js";
 import { csrfSynchronisedProtection } from "../config/csrf.js";
-import { buildControllerCommand, getSimulationResponse } from "../services/controllerCommand.service.js";
+import { buildControllerCommand, getSimulationResponse, isCommandAllowedForRole } from "../services/controllerCommand.service.js";
 import { getSmsProvider } from "../services/smsProvider.adapter.js";
 import {
   PENDING_COMMAND_STATUSES,
@@ -283,24 +283,7 @@ router.post("/:id/commands", csrfSynchronisedProtection, async (req, res, next) 
       : req.user.role === "admin"
         ? "admin"
         : "user";
-    const commandPermissions = {
-      VALVE_OPEN: ["user", "admin", "superadmin"],
-      VALVE_CLOSE: ["user", "admin", "superadmin"],
-      VALVE_STATUS: ["user", "admin", "superadmin"],
-      CONTROLLER_INFO: ["user", "admin", "superadmin"],
-      ALARM_INFO: ["user", "admin", "superadmin"],
-      ALARM_UPDATE: ["user", "admin", "superadmin"],
-      CLOCK_UPDATE: ["user", "admin", "superadmin"],
-      SHUTDOWN_UPDATE: ["user", "admin", "superadmin"],
-      SERIAL_UPDATE: ["admin", "superadmin"],
-      NIGHT_MODE_UPDATE: ["admin", "superadmin"],
-      CLEAR_MESSAGES: ["admin", "superadmin"],
-      FOTA_UPDATE: ["superadmin"],
-      CLIENT_KEY_UPDATE: ["superadmin"],
-      FLASH_ERASE: ["admin", "superadmin"],
-      EXTERNAL_FLASH_ERASE: ["superadmin"],
-    };
-    if (!commandPermissions[commandType]?.includes(effectiveRole)) {
+    if (!isCommandAllowedForRole(commandType, effectiveRole)) {
       return res.status(403).json({
         success: false,
         code: "COMMAND_ROLE_FORBIDDEN",

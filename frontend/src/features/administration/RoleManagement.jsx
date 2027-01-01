@@ -22,6 +22,9 @@ export default function RoleManagement({ role, user, onLogout }) {
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [resetCredential, setResetCredential] = useState(null);
+  const [userSearch, setUserSearch] = useState("");
+  const [editingUser, setEditingUser] = useState(null);
+  const [editUserForm, setEditUserForm] = useState({ name: "", email: "" });
 
   const load = useCallback(async (signal) => {
     if (role === "superadmin") {
@@ -104,6 +107,30 @@ export default function RoleManagement({ role, user, onLogout }) {
     finally { setBusy(false); }
   }
 
+  async function saveEditUser(event) {
+    event.preventDefault();
+    if (!editingUser) return;
+    setBusy(true); setMessage("");
+    try {
+      await apiRequest(`/management/users/${editingUser._id}`, { method: "PATCH", body: JSON.stringify(editUserForm) });
+      setEditingUser(null);
+      setMessage("User details updated.");
+      await load();
+    } catch (error) { setMessage(error.message || "Unable to update user."); }
+    finally { setBusy(false); }
+  }
+
+  async function deleteUser(item) {
+    if (!window.confirm(`Permanently delete user "${item.name}" (${item.email})? This frees 1 user slot and cannot be undone.`)) return;
+    setBusy(true); setMessage("");
+    try {
+      await apiRequest(`/management/users/${item._id}`, { method: "DELETE" });
+      setMessage("User account deleted.");
+      await load();
+    } catch (error) { setMessage(error.message || "Unable to delete user."); }
+    finally { setBusy(false); }
+  }
+
   async function copyTemporaryPassword(password) {
     try {
       await navigator.clipboard.writeText(password);
@@ -155,10 +182,12 @@ export default function RoleManagement({ role, user, onLogout }) {
           <button disabled={busy || remaining<=0}>{busy ? "Please wait..." : remaining<=0 ? "User Limit Reached" : "Create User Account"}</button>
         </form>
       </section>
-      <section className="role-panel"><h2>Users in {organisation?.name || "Your Organisation"}</h2><div className="role-table-wrap"><table><thead><tr><th>Name</th><th>Email</th><th>Status</th><th>Action</th></tr></thead><tbody>
-        {users.map(item=><tr key={item._id}><td>{item.name}</td><td>{item.email}</td><td><span className={item.accountStatus==="active"?"role-status-active":"role-status-disabled"}>{item.accountStatus}</span></td><td><button disabled={busy} className="role-secondary-button" onClick={()=>toggleUser(item)}>{item.accountStatus==="active"?"Deactivate":"Activate"}</button> <button disabled={busy} className="role-secondary-button" onClick={()=>resetUserAccess(item)}>Reset Access</button></td></tr>)}
+      <section className="role-panel"><div className="role-panel-title"><h2>Users in {organisation?.name || "Your Organisation"}</h2><input type="search" value={userSearch} onChange={(e) => setUserSearch(e.target.value)} placeholder="Search name or email" style={{ maxWidth: "240px", padding: "8px 12px", borderRadius: "8px", border: "1px solid var(--color-border)" }} /></div><div className="role-table-wrap"><table><thead><tr><th>Name</th><th>Email</th><th>Status</th><th>Action</th></tr></thead><tbody>
+        {users.filter((item) => `${item.name} ${item.email}`.toLowerCase().includes(userSearch.trim().toLowerCase())).map(item=><tr key={item._id}><td>{item.name}</td><td>{item.email}</td><td><span className={item.accountStatus==="active"?"role-status-active":"role-status-disabled"}>{item.accountStatus}</span></td><td><button disabled={busy} className="role-secondary-button" onClick={()=>{setEditingUser(item);setEditUserForm({name:item.name,email:item.email});}}>Edit</button> <button disabled={busy} className="role-secondary-button" onClick={()=>toggleUser(item)}>{item.accountStatus==="active"?"Deactivate":"Activate"}</button> <button disabled={busy} className="role-secondary-button" onClick={()=>resetUserAccess(item)}>Reset Access</button> <button disabled={busy} className="role-secondary-button" style={{ color: "var(--color-error-text)" }} onClick={()=>deleteUser(item)}>Delete</button></td></tr>)}
         {!users.length && <tr><td colSpan="4">No user accounts created yet.</td></tr>}
-      </tbody></table></div></section>
+      </tbody></table></div>
+      {editingUser && <form className="role-form role-admin-form" onSubmit={saveEditUser}><div className="role-admin-form-heading"><h3>Edit {editingUser.name}</h3><button type="button" className="role-secondary-button" onClick={()=>setEditingUser(null)}>Cancel</button></div><label>Full name<input required minLength="2" maxLength="80" value={editUserForm.name} onChange={e=>setEditUserForm({...editUserForm,name:e.target.value})}/></label><label>Email<input required type="email" maxLength="254" value={editUserForm.email} onChange={e=>setEditUserForm({...editUserForm,email:e.target.value})}/></label><button disabled={busy}>{busy ? "Saving..." : "Save Changes"}</button></form>}
+      </section>
       {resetCredential && <section className="role-reset-credential" role="status"><strong>Temporary access for {resetCredential.name}</strong><code>{resetCredential.password}</code><p>Copy and share this password securely. It will not be shown again.</p><button className="role-secondary-button" onClick={() => copyTemporaryPassword(resetCredential.password)}>Copy password</button><button className="role-secondary-button" onClick={() => setResetCredential(null)}>Close</button></section>}
     </>}
     </main>

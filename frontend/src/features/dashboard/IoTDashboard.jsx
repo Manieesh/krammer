@@ -484,7 +484,11 @@ export default function IoTDashboard({ user, onLogout }) {
   async function remove(id) {
     const device = devices.find((item) => item.id === id);
     if (!device) return;
-    const accepted = await confirmOperation("Delete Device?", "Delete " + label(device) + " from Krammer? Its command history will be retained.");
+    const accepted = await confirmOperation(
+      "Delete Device?",
+      `Delete "${label(device)}" (Serial ID: ${device.hardwareId || "N/A"}) from Krammer? Its command history will be retained for audit purposes.`,
+      "Confirm Delete"
+    );
     if (!accepted) return;
     try {
       await apiRequest("/devices/" + id, { method: "DELETE" });

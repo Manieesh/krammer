@@ -11,6 +11,7 @@ import deviceRoutes from "./routes/device.routes.js";
 import healthRoutes from "./routes/health.routes.js";
 import gatewayRoutes from "./routes/gateway.routes.js";
 import webhookRoutes from "./routes/webhook.routes.js";
+import notificationRoutes from "./routes/notification.routes.js";
 import notFound from "./middleware/notFound.js";
 import errorHandler from "./middleware/errorHandler.js";
 import sessionMiddleware from "./config/session.js";
@@ -84,6 +85,7 @@ app.use("/api/management", managementRoutes);
 app.use("/api/devices", deviceRoutes);
 app.use("/api/gateway", gatewayRoutes);
 app.use("/api/webhooks", webhookRoutes);
+app.use("/api/notifications", notificationRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

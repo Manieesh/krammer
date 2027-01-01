@@ -21,7 +21,8 @@ function Select({ label, value, onChange, options }) {
 
 export default function Controller({ device, label, onExecute, onRemoveAlarm, onNightModeToggle, onNotify, nightModeSaving, isAdmin, role, activeTab, onTabChange }) {
   const isSuperAdmin = role === "superadmin";
-  const isOrganisationAdmin = role === "admin" || role === "superadmin";
+  const isPureAdmin = role === "admin";
+  const isCustomerRole = role === "admin" || role === "user";
   const tab = isAdmin ? (activeTab === "firmware" && !isSuperAdmin ? "controller" : activeTab) : "operations";
   const setTab = (id) => onTabChange?.(id);
   const [preview, setPreview] = useState(""),
@@ -239,7 +240,7 @@ export default function Controller({ device, label, onExecute, onRemoveAlarm, on
                 placeholder: "e.g. PMV0000004",
               })
             )}
-            {card(
+            {isCustomerRole && card(
               "02",
               "Set Date & Time",
               "Configure the controller real-time clock.",
@@ -268,14 +269,14 @@ export default function Controller({ device, label, onExecute, onRemoveAlarm, on
               </div>) : <p className="feature-note">No saved alarms. Add one below; up to four are supported.</p>}
             </article>
 
-            {card(
+            {isCustomerRole && card(
               "04",
               "Get Alarm Information",
               "Request configured alarm timings, days and valve operations.",
               "alarminfo",
               <p className="feature-note">The request is validated and recorded in simulation mode.</p>
             )}
-            {!isAdmin && card(
+            {!isAdmin && isCustomerRole && card(
               "02",
               "Set Date & Time",
               "Synchronise the controller real-time clock.",
@@ -286,7 +287,7 @@ export default function Controller({ device, label, onExecute, onRemoveAlarm, on
                 {sel("Weekday", "weekday", dayOpts)}
               </>
             )}
-            {card(
+            {isCustomerRole && card(
               "08",
               "Shutdown Controller",
               "Request remote controller shutdown. This is a one-way shutdown command.",
@@ -300,7 +301,7 @@ export default function Controller({ device, label, onExecute, onRemoveAlarm, on
               "info",
               <p className="feature-note">The status request is validated and recorded in simulation mode.</p>
             )}
-            {card(
+            {isCustomerRole && card(
               "03",
               "Alarm Configuration",
               "Admin and User accounts can configure up to four alarms.",
@@ -357,7 +358,7 @@ export default function Controller({ device, label, onExecute, onRemoveAlarm, on
                 <input type="checkbox" required /> I confirm clearing stored messages.
               </label>
             )}
-            {isOrganisationAdmin && card(
+            {isPureAdmin && card(
               "12",
               "Flash Erase",
               "Erase old data stored in the controller flash memory. Admin access only.",

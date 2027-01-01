@@ -3,6 +3,33 @@ import { apiRequest } from "../../api.js";
 import { Card, Table, Badge, Button } from "../../components/ui";
 import SharedLayout from "../../layouts/SharedLayout.jsx";
 
+function exportActivityCsv(rows) {
+  const escape = (val) => `"${String(val ?? "").replace(/"/g, '""')}"`;
+  const header = ["Time", "Organisation", "User", "Device", "Serial ID", "Command", "Status", "Response"];
+  const lines = [
+    header.map(escape).join(","),
+    ...rows.map((r) =>
+      [
+        new Date(r.createdAt).toISOString(),
+        r.organisationName || "",
+        r.userName || "",
+        r.deviceName || "",
+        r.hardwareId || "",
+        r.commandType || "",
+        r.status || "",
+        r.response || r.rawControllerResponse || "",
+      ].map(escape).join(",")
+    ),
+  ];
+  const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `krammer-platform-activity-${new Date().toISOString().slice(0, 10)}.csv`;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
 export default function SuperAdminActivity({ user, onLogout }) {
   const [commands, setCommands] = useState([]);
   const [organisations, setOrganisations] = useState([]);
@@ -38,7 +65,12 @@ export default function SuperAdminActivity({ user, onLogout }) {
             <h1 className="page-title">Platform Activity</h1>
             <p className="page-subtitle">Global controller command audit across all organisations (simulation only)</p>
           </div>
-          <Button variant="secondary" onClick={load} disabled={loading}>Refresh</Button>
+          <div style={{ display: "flex", gap: "var(--space-2)" }}>
+            {commands.length > 0 && (
+              <Button variant="secondary" onClick={() => exportActivityCsv(commands)}>Export CSV</Button>
+            )}
+            <Button variant="secondary" onClick={load} disabled={loading}>Refresh</Button>
+          </div>
         </header>
 
         {error && <div className="alert alert-error" role="alert">{error}</div>}

@@ -63,6 +63,132 @@
   flex-shrink: 0;
 }
 
+.shared-layout-notif-wrap {
+  position: relative;
+}
+
+.shared-layout-notif-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+}
+
+.shared-layout-notif-btn:hover {
+  border-color: var(--color-brand-primary);
+  color: var(--color-brand-primary);
+}
+
+.shared-layout-notif-badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--color-brand-primary);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.shared-layout-notif-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: min(340px, calc(100vw - 24px));
+  max-height: 400px;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xl);
+  z-index: 600;
+}
+
+.shared-layout-notif-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.shared-layout-notif-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.shared-layout-notif-actions button {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-brand-primary);
+}
+
+.shared-layout-notif-list {
+  overflow-y: auto;
+  max-height: 320px;
+}
+
+.shared-layout-notif-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.shared-layout-notif-item.unread {
+  background: var(--color-brand-50);
+}
+
+.shared-layout-notif-copy {
+  flex: 1;
+  cursor: pointer;
+}
+
+.shared-layout-notif-copy strong {
+  display: block;
+  font-size: 12px;
+}
+
+.shared-layout-notif-copy p {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  margin: 2px 0;
+}
+
+.shared-layout-notif-copy small {
+  font-size: 10px;
+  color: var(--color-text-muted);
+}
+
+.shared-layout-notif-del {
+  font-size: 16px;
+  line-height: 1;
+  color: var(--color-text-muted);
+  padding: 2px 6px;
+}
+
+.shared-layout-notif-empty {
+  padding: 20px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
 .shared-layout-workspace {
   display: inline-flex;
   align-items: center;

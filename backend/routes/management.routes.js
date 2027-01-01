@@ -171,6 +171,80 @@ router.get("/administrators", superOnly, async (_req, res, next) => {
   } catch (error) { return next(error); }
 });
 
+router.patch("/administrators/:id", superOnly, csrfSynchronisedProtection, async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({ success: false, message: "Invalid administrator ID." });
+    }
+    const schema = z.object({
+      name: z.string().trim().min(2).max(80).optional(),
+      email: z.string().trim().email().max(254).optional(),
+      organisationId: z.string().optional(),
+    }).refine((v) => Object.keys(v).length > 0);
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ success: false, message: "Enter valid administrator details." });
+    }
+    const admin = await User.findOne({ _id: id, role: "admin" });
+    if (!admin) return res.status(404).json({ success: false, message: "Administrator not found." });
+
+    if (parsed.data.email) {
+      const normalized = parsed.data.email.toLowerCase();
+      if (normalized !== admin.email && await User.exists({ email: normalized })) {
+        return res.status(409).json({ success: false, code: "ACCOUNT_EXISTS", message: "An account with this email already exists." });
+      }
+      admin.email = normalized;
+    }
+    if (parsed.data.name) admin.name = parsed.data.name;
+    if (parsed.data.organisationId) {
+      if (!mongoose.isValidObjectId(parsed.data.organisationId)) {
+        return res.status(400).json({ success: false, message: "Invalid organisation ID." });
+      }
+      const org = await Organisation.findById(parsed.data.organisationId).select("_id").lean();
+      if (!org) return res.status(404).json({ success: false, message: "Organisation not found." });
+      admin.organisationId = org._id;
+    }
+    await admin.save();
+    return res.json({ success: true, message: "Administrator updated.", administrator: { _id: admin._id, name: admin.name, email: admin.email, organisationId: admin.organisationId, accountStatus: admin.accountStatus } });
+  } catch (error) { return next(error); }
+});
+
+router.patch("/administrators/:id/status", superOnly, csrfSynchronisedProtection, async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({ success: false, message: "Invalid administrator ID." });
+    }
+    const parsed = z.enum(["active", "disabled"]).safeParse(req.body?.status);
+    if (!parsed.success) return res.status(400).json({ success: false, message: "Invalid administrator status." });
+    const admin = await User.findOne({ _id: id, role: "admin" });
+    if (!admin) return res.status(404).json({ success: false, message: "Administrator not found." });
+    if (admin.accountStatus !== parsed.data) {
+      admin.accountStatus = parsed.data;
+      admin.sessionVersion = (admin.sessionVersion || 0) + 1;
+      await admin.save();
+    }
+    return res.json({ success: true, message: "Administrator status updated.", administrator: { _id: admin._id, accountStatus: admin.accountStatus } });
+  } catch (error) { return next(error); }
+});
+
+router.post("/administrators/:id/reset-access", superOnly, csrfSynchronisedProtection, async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({ success: false, message: "Invalid administrator ID." });
+    }
+    const admin = await User.findOne({ _id: id, role: "admin" });
+    if (!admin) return res.status(404).json({ success: false, message: "Administrator not found." });
+    const temporaryPassword = crypto.randomBytes(24).toString("base64url");
+    admin.passwordHash = await bcrypt.hash(temporaryPassword, 12);
+    admin.sessionVersion = (admin.sessionVersion || 0) + 1;
+    await admin.save();
+    return res.json({ success: true, message: "Administrator access reset. Share this temporary password securely; it is shown only once.", temporaryPassword });
+  } catch (error) { return next(error); }
+});
+
 router.delete("/administrators/:id", superOnly, csrfSynchronisedProtection, async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -437,6 +511,48 @@ router.post("/users", requireActiveAdminWorkspace, csrfSynchronisedProtection, a
     if (error?.code === 11000) return res.status(409).json({ success: false, code: "ACCOUNT_EXISTS", message: "An account with this email already exists." });
     return next(error);
   }
+});
+
+router.patch("/users/:id", requireActiveAdminWorkspace, csrfSynchronisedProtection, async (req, res, next) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ success: false, message: "Invalid user ID." });
+    }
+    const schema = z.object({
+      name: z.string().trim().min(2).max(80).optional(),
+      email: z.string().trim().email().max(254).optional(),
+    }).refine((v) => Object.keys(v).length > 0);
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ success: false, message: "Enter valid user details." });
+    const user = await User.findOne({ _id: req.params.id, organisationId: req.organisationId, role: "user" });
+    if (!user) return res.status(404).json({ success: false, message: "User account not found in your organisation." });
+    if (parsed.data.email) {
+      const normalized = parsed.data.email.toLowerCase();
+      if (normalized !== user.email && await User.exists({ email: normalized })) {
+        return res.status(409).json({ success: false, code: "ACCOUNT_EXISTS", message: "An account with this email already exists." });
+      }
+      user.email = normalized;
+    }
+    if (parsed.data.name) user.name = parsed.data.name;
+    await user.save();
+    return res.json({ success: true, message: "User updated.", user: { _id: user._id, name: user.name, email: user.email, accountStatus: user.accountStatus } });
+  } catch (error) { return next(error); }
+});
+
+router.delete("/users/:id", requireActiveAdminWorkspace, csrfSynchronisedProtection, async (req, res, next) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ success: false, message: "Invalid user ID." });
+    }
+    const deleted = await User.findOneAndDelete({ _id: req.params.id, organisationId: req.organisationId, role: "user" });
+    if (!deleted) return res.status(404).json({ success: false, message: "User account not found in your organisation." });
+    await Organisation.updateOne(
+      { _id: req.organisationId },
+      [{ $set: { userAccountCount: { $max: [0, { $subtract: [{ $ifNull: ["$userAccountCount", 1] }, 1] }] } } }],
+      { updatePipeline: true }
+    );
+    return res.json({ success: true, message: "User account deleted." });
+  } catch (error) { return next(error); }
 });
 
 router.patch("/users/:id/status", requireActiveAdminWorkspace, csrfSynchronisedProtection, async (req, res, next) => {

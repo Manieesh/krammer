@@ -98,14 +98,14 @@ export default function DeviceDetails({ device, label, onCommand, onControllerCo
           <div className="control-buttons">
             <button
               className="command-btn open-command"
-              disabled={!device.online || busy || device.open || (usage.openCount || 0) >= openLimit}
+              disabled={role === "superadmin" || !device.online || busy || device.open || (usage.openCount || 0) >= openLimit}
               onClick={() => onCommand("open")}
             >
               + <span>OPEN VALVE</span>
             </button>
             <button
               className="command-btn close-command"
-              disabled={!device.online || busy || !device.open || (usage.closeCount || 0) >= closeLimit}
+              disabled={role === "superadmin" || !device.online || busy || !device.open || (usage.closeCount || 0) >= closeLimit}
               onClick={() => onCommand("close")}
             >
               × <span>CLOSE VALVE</span>

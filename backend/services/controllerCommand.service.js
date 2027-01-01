@@ -11,6 +11,29 @@ const fixedCommands = Object.freeze({
   EXTERNAL_FLASH_ERASE: "*SPI_FLASH_ERASE",
 });
 
+export const COMMAND_PERMISSIONS = Object.freeze({
+  VALVE_OPEN: ["admin", "user"],
+  VALVE_CLOSE: ["admin", "user"],
+  VALVE_STATUS: ["superadmin", "admin", "user"],
+  CONTROLLER_INFO: ["superadmin", "admin", "user"],
+  ALARM_INFO: ["admin", "user"],
+  ALARM_UPDATE: ["admin", "user"],
+  CLOCK_UPDATE: ["admin", "user"],
+  SHUTDOWN_UPDATE: ["admin", "user"],
+  SERIAL_UPDATE: ["superadmin", "admin"],
+  NIGHT_MODE_UPDATE: ["superadmin", "admin"],
+  CLEAR_MESSAGES: ["superadmin", "admin"],
+  FOTA_UPDATE: ["superadmin"],
+  CLIENT_KEY_UPDATE: ["superadmin"],
+  FLASH_ERASE: ["admin"],
+  EXTERNAL_FLASH_ERASE: ["superadmin"],
+});
+
+export function isCommandAllowedForRole(commandType, role) {
+  const allowed = COMMAND_PERMISSIONS[commandType];
+  return Array.isArray(allowed) && allowed.includes(role);
+}
+
 export function buildControllerCommand(commandType, parameters = {}) {
   if (commandType === "SERIAL_UPDATE") {
     const serial = String(parameters.serialNumber || "").trim().toUpperCase();

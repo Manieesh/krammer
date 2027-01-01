@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import requireAdminAccess from "../middleware/requireAdminAccess.js";
 import requireOrganisationContext from "../middleware/requireOrganisationContext.js";
-import { buildControllerCommand } from "../services/controllerCommand.service.js";
+import { buildControllerCommand, isCommandAllowedForRole } from "../services/controllerCommand.service.js";
 import { isNightModeWindow, shouldBlockValveCommand, shouldBlockAlarmUpdate } from "../services/nightMode.service.js";
 
 function createMockRes() {
@@ -85,6 +85,39 @@ test("controllerCommand builds expected command strings for all documented comma
   assert.equal(buildControllerCommand("CLIENT_KEY_UPDATE", { clientKey: "A1B2C3" }), "*KEY,A1B2C3,$");
   assert.equal(buildControllerCommand("NIGHT_MODE_UPDATE", { enabled: true }), "*NIGHT_MODE,1,$");
   assert.throws(() => buildControllerCommand("SERIAL_UPDATE", { serialNumber: "BAD" }));
+});
+
+test("authoritative controller command permissions match Khandapada spec", () => {
+  // Flash Erase: Admin only
+  assert.equal(isCommandAllowedForRole("FLASH_ERASE", "admin"), true);
+  assert.equal(isCommandAllowedForRole("FLASH_ERASE", "superadmin"), false);
+  assert.equal(isCommandAllowedForRole("FLASH_ERASE", "user"), false);
+
+  // Super Admin only: FOTA, Client Key, External Flash Erase
+  for (const cmd of ["FOTA_UPDATE", "CLIENT_KEY_UPDATE", "EXTERNAL_FLASH_ERASE"]) {
+    assert.equal(isCommandAllowedForRole(cmd, "superadmin"), true);
+    assert.equal(isCommandAllowedForRole(cmd, "admin"), false);
+    assert.equal(isCommandAllowedForRole(cmd, "user"), false);
+  }
+
+  // Super Admin + Admin: Serial, Night Mode, Clear Messages
+  for (const cmd of ["SERIAL_UPDATE", "NIGHT_MODE_UPDATE", "CLEAR_MESSAGES"]) {
+    assert.equal(isCommandAllowedForRole(cmd, "superadmin"), true);
+    assert.equal(isCommandAllowedForRole(cmd, "admin"), true);
+    assert.equal(isCommandAllowedForRole(cmd, "user"), false);
+  }
+
+  // Admin + User: Valve ON/OFF, Set Date & Time, Set Alarm, Alarm Info, Shutdown
+  for (const cmd of ["VALVE_OPEN", "VALVE_CLOSE", "CLOCK_UPDATE", "ALARM_UPDATE", "ALARM_INFO", "SHUTDOWN_UPDATE"]) {
+    assert.equal(isCommandAllowedForRole(cmd, "admin"), true);
+    assert.equal(isCommandAllowedForRole(cmd, "user"), true);
+    assert.equal(isCommandAllowedForRole(cmd, "superadmin"), false);
+  }
+
+  // All roles: Get Controller Status
+  assert.equal(isCommandAllowedForRole("VALVE_STATUS", "superadmin"), true);
+  assert.equal(isCommandAllowedForRole("VALVE_STATUS", "admin"), true);
+  assert.equal(isCommandAllowedForRole("VALVE_STATUS", "user"), true);
 });
 
 test("nightMode enforces 23:00-03:59 IST boundaries", () => {
