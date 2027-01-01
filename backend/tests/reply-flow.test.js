@@ -118,20 +118,6 @@ before(async () => {
     providerSource: "mock",
     simulated: true,
   });
-  failedCommand = await DeviceCommand.create({
-    organisationId: organisation._id,
-    deviceId: device._id,
-    deviceName: device.name,
-    hardwareId: device.hardwareId,
-    userName: "Reply Test",
-    commandType: "VALVE_OPEN",
-    commandPayload: "*OPEN_VALVE,$",
-    parameters: {},
-    status: "Sent",
-    providerCorrelationId: "reply-correlation-failed",
-    providerSource: "mock",
-    simulated: true,
-  });
   duplicateCommand = await DeviceCommand.create({
     organisationId: organisation._id,
     deviceId: duplicateDevice._id,
@@ -192,6 +178,20 @@ test("matched successful reply updates command and valve state", async () => {
 });
 
 test("failed reply updates command Failed and leaves valve state unchanged", async () => {
+  failedCommand = await DeviceCommand.create({
+    organisationId: organisation._id,
+    deviceId: device._id,
+    deviceName: device.name,
+    hardwareId: device.hardwareId,
+    userName: "Reply Test",
+    commandType: "VALVE_OPEN",
+    commandPayload: "*OPEN_VALVE,$",
+    parameters: {},
+    status: "Sent",
+    providerCorrelationId: "reply-correlation-failed",
+    providerSource: "mock",
+    simulated: true,
+  });
   const response = await webhook("{}", "reply-message-failed", "+919876543212", "reply-correlation-failed", false);
   assert.equal(response.status, 200);
   const responseData = await response.json();
